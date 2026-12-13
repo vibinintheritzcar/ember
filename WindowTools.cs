@@ -59,7 +59,7 @@ public partial class MainWindow
     async void InGame(int action)
     {
         if(capturing)return;
-        if (pending != null || reading!=null || Editor.Visibility == Visibility.Visible || Options.Visibility == Visibility.Visible){
+        if (action != 5 && (pending != null || reading!=null || Editor.Visibility == Visibility.Visible || Options.Visibility == Visibility.Visible)){
             RestoreOverlay();Warn("Finish the current edit or request before capturing.");return;
         }
         capturing=true;
@@ -86,14 +86,17 @@ public partial class MainWindow
             else
             {
                 var raw = await Game.CopyHovered(target);
-                if(pending!=null)return;
                 if(raw=="")throw new ArgumentException("Release the shortcut while hovering an item in PoE 2.");
+                if (action == 5) { PriceHovered(raw); return; }
+                if(pending!=null)return;
                 MakeRoom(target);
                 Context.ItemTitle(raw);
                 RestoreOverlay(); Cancel(this, new()); SetItem(raw); ShowTools(this, new());
             }
         }
+        catch (ArgumentException ex) when (action == 5) { ShowCard("PRICE CHECK", "", "", [ex.Message], "", []); }
         catch (ArgumentException ex) { RestoreOverlay(); Warn(ex.Message); }
+        catch when (action == 5) { ShowCard("PRICE CHECK", "", "", ["Could not copy the item. Hover it in game and press the price key again."], "", []); }
         catch { RestoreOverlay(); Warn(action == 2 ? "Game capture unavailable. Use Screenshot under the chat box to choose a saved image." : "Could not copy an item. Use Ctrl+Alt+C in game, then Attach item."); }
         finally{capturing=false;}
     }
@@ -113,11 +116,11 @@ public partial class MainWindow
     /// Every on-screen hotkey mention comes from the saved letters. Ctrl+Alt+C is the game's own copy and never changes.
     void KeyCopy(Preferences p)
     {
-        Shortcut.Text = $"Alt+{p.Analyze} item · Alt+{p.Capture} screenshot · Alt+{p.Toggle} hide";
+        Shortcut.Text = $"Alt+{p.Price} price · Alt+{p.Analyze} item · Alt+{p.Capture} screenshot · Alt+{p.Toggle} hide";
         StepAnalyze.Text = $"PRESS ALT+{p.Analyze}";
         CompareHint.Text = $"Press Alt+{p.Analyze} over an item in game, or copy it with Ctrl+Alt+C and paste it here. A compares with your saved slot unless you paste a second item.";
         CraftEmptyText.Text = $"Crafting checks need an item. Press Alt+{p.Analyze} over one in game, or paste one under Compare.";
-        KeyHint.Text = $"Alt+{p.Analyze} copies the hovered item with the game's Ctrl+Alt+C. Alt+{p.Capture} attaches a game screenshot. Alt+{p.Toggle} hides Ember. Check attachments before sending. Ctrl+1 to Ctrl+7 switch panels.";
+        KeyHint.Text = $"Alt+{p.Price} checks live trade prices for the hovered item, without AI. Alt+{p.Analyze} copies the hovered item with the game's Ctrl+Alt+C. Alt+{p.Capture} attaches a game screenshot. Alt+{p.Toggle} hides Ember. Check attachments before sending. Ctrl+1 to Ctrl+7 switch panels.";
         ToolsHint.Text = $"Alt+{p.Capture} captures the game window. Screenshots are sent once with your question.";
     }
     void ConfigureKeys()
@@ -125,10 +128,10 @@ public partial class MainWindow
         var p = profile.Prefs;
         KeyCopy(p);
         if (handle == 0) return;
-        for (int i = 1; i <= 4; i++) UnregisterHotKey(handle, i);
-        var keys = new[] { p.Toggle, p.Capture, p.Analyze, p.Pass };
+        for (int i = 1; i <= 5; i++) UnregisterHotKey(handle, i);
+        var keys = new[] { p.Toggle, p.Capture, p.Analyze, p.Pass, p.Price };
         var failed = new List<string>();
-        for (int i = 0; i < 4; i++) if ((i == 0 || i == 3 || inGame) && !RegisterHotKey(handle, i + 1, 0x4001, keys[i][0]))
+        for (int i = 0; i < 5; i++) if ((i == 0 || i == 3 || inGame) && !RegisterHotKey(handle, i + 1, 0x4001, keys[i][0]))
         {
             failed.Add("Alt+" + keys[i]); if (i == 0) Shortcut.Text = "Show/hide shortcut unavailable. Change it in Settings.";
         }
@@ -181,18 +184,18 @@ public partial class MainWindow
         StyleChoice.ItemsSource = new[] { "Friendly coach", "Direct analyst", "Patient teacher", "In-character guide" }.Select(x => new Option(x, x));
         DetailChoice.ItemsSource = new[] { "Brief", "Balanced", "Detailed" }.Select(x => new Option(x, x));
         StyleChoice.SelectedValue = p.Style; DetailChoice.SelectedValue = p.Length;
-        SaveHistory.IsChecked = p.SaveChats; Live.IsChecked = p.Research; League.Text = p.League;
+        SaveHistory.IsChecked = p.SaveChats; Live.IsChecked = p.Research; League.Text = p.League; ShareTools.IsChecked = p.ShareTools;
         Alpha.Value = p.Opacity; Small.IsChecked = p.Compact; Float.IsChecked = p.Floating;
-        ToggleKey.Text = p.Toggle; CaptureKey.Text = p.Capture; ItemKey.Text = p.Analyze; PassKey.Text = p.Pass;
+        ToggleKey.Text = p.Toggle; CaptureKey.Text = p.Capture; ItemKey.Text = p.Analyze; PassKey.Text = p.Pass; PriceKey.Text = p.Price;
     }
     Preferences? ReadPreferences()
     {
-        var keys = new[] { ToggleKey.Text, CaptureKey.Text, ItemKey.Text, PassKey.Text }.Select(k => k.Trim().ToUpperInvariant()).ToArray();
-        if (keys.Distinct().Count() != 4 || keys.Any(k => k.Length != 1 || k[0] < 'A' || k[0] > 'Z'))
+        var keys = new[] { ToggleKey.Text, CaptureKey.Text, ItemKey.Text, PassKey.Text, PriceKey.Text }.Select(k => k.Trim().ToUpperInvariant()).ToArray();
+        if (keys.Distinct().Count() != 5 || keys.Any(k => k.Length != 1 || k[0] < 'A' || k[0] > 'Z'))
         {
-            Warn("Choose four different shortcut letters from A to Z."); return null;
+            Warn("Choose five different shortcut letters from A to Z."); return null;
         }
-        return new(Live.IsChecked == true, SaveHistory.IsChecked == true, StyleChoice.SelectedValue as string ?? "Friendly coach", DetailChoice.SelectedValue as string ?? "Balanced", League.Text.Trim(), Alpha.Value, Small.IsChecked == true, Float.IsChecked == true, keys[0], keys[1], keys[2], keys[3]);
+        return new(Live.IsChecked == true, SaveHistory.IsChecked == true, StyleChoice.SelectedValue as string ?? "Friendly coach", DetailChoice.SelectedValue as string ?? "Balanced", League.Text.Trim(), Alpha.Value, Small.IsChecked == true, Float.IsChecked == true, keys[0], keys[1], keys[2], keys[3], keys[4], [.. starred], ShareTools.IsChecked == true);
     }
 }
 public class GameInput

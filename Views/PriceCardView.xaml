@@ -1,0 +1,28 @@
+<UserControl x:Class="Ember.Views.PriceCardView" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:e="clr-namespace:Ember"
+             Width="{DynamicResource CardWidth}" FontFamily="{x:Static e:Palette.Body}" FontSize="{DynamicResource BodySize}" Foreground="{x:Static e:Palette.Text}">
+ <!-- Price card shown at the cursor by the price key: one label with the figure, then the two ways onward. -->
+ <Border Background="{x:Static e:Palette.Ground}" BorderBrush="{x:Static e:Palette.Edge}" BorderThickness="1" Padding="10">
+  <StackPanel>
+   <ContentControl Style="{StaticResource Label}">
+    <StackPanel>
+     <DockPanel Margin="0,2,0,0">
+      <Button x:Name="CardClose" DockPanel.Dock="Right" Style="{StaticResource Ghost}" Padding="3" Margin="6,-2,-6,0" VerticalAlignment="Top" ToolTip="Close" AutomationProperties.Name="Close price card">
+       <e:Icon Kind="close" Width="14" Height="14" TextElement.Foreground="{x:Static e:Palette.InkSoft}"/>
+      </Button>
+      <TextBlock x:Name="CardTitle" TextWrapping="Wrap" Margin="0,2,0,0"/>
+     </DockPanel>
+     <StackPanel x:Name="CardFigureRow" Orientation="Horizontal" Margin="0,2,0,6"><TextBlock x:Name="CardFigure" Style="{StaticResource Figure}"/><TextBlock x:Name="CardUnit" Style="{StaticResource Unit}"/></StackPanel>
+     <StackPanel x:Name="CardLines"/>
+     <StackPanel x:Name="CardAsks"/>
+    </StackPanel>
+   </ContentControl>
+   <TextBlock x:Name="CardBasis" Style="{StaticResource Roomy}" Margin="0,8,0,0"/>
+   <DockPanel Margin="0,10,0,0">
+    <Button x:Name="CardTrade" DockPanel.Dock="Left" Margin="0,0,8,0" ToolTip="Open this search on the trade site in your browser" AutomationProperties.Name="Trade site">
+     <StackPanel Orientation="Horizontal"><TextBlock Text="Trade site" VerticalAlignment="Center" Margin="0,0,7,0" Visibility="{DynamicResource RoomyVis}"/><e:Icon Kind="external" Width="14" Height="14"/></StackPanel>
+    </Button>
+    <Button x:Name="CardOpen" Style="{StaticResource Primary}" Content="Open in workbench"/>
+   </DockPanel>
+  </StackPanel>
+ </Border>
+</UserControl>

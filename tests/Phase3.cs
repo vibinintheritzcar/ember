@@ -37,6 +37,15 @@ class Phase3
         var rates = know.Table(league, "Currency").GetAwaiter().GetResult();
         var uniques = know.Table(league, "UniqueAccessories").GetAwaiter().GetResult();
         Check(rates["Divine Orb"].Value == 1 && rates["Exalted Orb"].Value > 0 && uniques["Headhunter"].Value > 0, "live markets");
+        // Live trade API: anonymous search + fetch of the cheapest listings, converted through poe.ninja rates.
+        var market = new Market(new HttpClient(), Path.Combine(Path.GetTempPath(), "ember-trade-test"));
+        var index = market.Stats().GetAwaiter().GetResult();
+        var (built, mods) = Market.Query(normal, index);
+        Check(mods == 2 && index.ContainsKey("explicit:# to maximum life") && JsonSerializer.Serialize(built).Contains("explicit.stat_3299347043"), "trade stat index");
+        var priced = market.Check(normal, league, rates).GetAwaiter().GetResult();
+        Console.WriteLine($"{priced.Total} listed · {priced.Listings.Count} fetched · {priced.Band?.Median:0.##} {priced.Band?.Currency} · {priced.Basis}");
+        Check(priced.Total > 0 && priced.Listings.Count > 0 && priced.Band != null && priced.Url.Contains("trade2/search/poe2"), "live price check");
+        Check(market.Check(normal, league, rates).GetAwaiter().GetResult() == priced, "price check cache");
         var text = string.Join("\n", new[] { Simple + "\nNote: ~price 10 exalted", Simple + "\nNote: ~price 15 exalted", Simple + "\nNote: ~price 20 exalted", Rare + "\nNote: ~price 1 exalted", Simple + "\nNote: ~price 999 exalted" });
         var offers = Trade.ListingPrices(text, "exalted", "Gold Ring", "Rare", 25, Trade.Stats(normal), 25, rates);
         Check(offers.prices.Count == 3 && offers.skipped == 2 && Trade.Estimate(offers.prices, "exalted", rates).Median == 15, "filter pasted listings by stats and cap");
@@ -86,7 +95,7 @@ class Phase3
         Check(Control<TextBlock>("EstimateLabel").Text.Contains("10 exalted"), "rare estimate panel");
         Render("trade3");
         var rows = Control<StackPanel>("TradeRows");
-        ((CheckBox)((DockPanel)rows.Children[0]).Children[1]).IsChecked = false;
+        ((DockPanel)rows.Children[0]).Children.OfType<CheckBox>().Single().IsChecked = false;
         ((TextBox)((DockPanel)rows.Children[1]).Children[0]).Text = "17";
         Control<TextBox>("MaxPrice").Text = "20";
         var url = (string)typeof(MainWindow).GetMethod("SearchUrl", flags).Invoke(win, []);

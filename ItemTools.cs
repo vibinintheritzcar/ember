@@ -85,7 +85,7 @@ public partial class MainWindow
         var original = item;
         if (original == "") return;
         var league = currentLeague;
-        Quote.Text = "Checking poe.ninja…"; PriceButton.IsEnabled = false;
+        Quote.Text = "Checking poe.ninja…"; QuoteCard.Visibility = Visibility.Visible; PriceButton.IsEnabled = false;
         try
         {
             var source = await knowledge.Market(Context.ItemTitle(original), league, default, Knowledge.Category(original));
@@ -116,7 +116,8 @@ public partial class MainWindow
             foreach (var property in data.Properties()) target.Children.Add(Line($"{property.Value:0.##} {property.Key}", true));
             foreach (var roll in data.Rolls.Take(30))
             {
-                target.Children.Add(Line(Roll.Plain(roll.Text)));
+                if (Worth.Mark(data, roll) is { } mark) { var marked = new DockPanel(); DockPanel.SetDock(mark, Dock.Right); marked.Children.Add(mark); marked.Children.Add(Line(Roll.Plain(roll.Text))); target.Children.Add(marked); }
+                else target.Children.Add(Line(Roll.Plain(roll.Text)));
                 if (roll.Label != "") target.Children.Add(new TextBlock { Text = roll.Label.Replace("Range ", "Range\u00A0").Replace("–", "\u2060–\u2060"), Style = (Style)FindResource("Hint"), Foreground = Palette.Faint });
                 if (target == FirstItem && ItemData.Explain(roll.Text) is { Length: > 0 } hint) target.Children.Add(new TextBlock { Text = hint, Style = (Style)FindResource("Hint") });
             }
@@ -137,6 +138,7 @@ public partial class MainWindow
         ClearSecond.Visibility = Shown(comparison != "");
         CompareActions.Visibility = SaveActions.Visibility = Shown(item != "");
         CraftEmpty.Visibility = Shown(candidate == null);
+        if (candidate != null && candidate.Base != "" && candidate.Rarity != "Unique") { BaseType.Text = candidate.Base; BaseLevel.Text = candidate.Level > 0 ? candidate.Level.ToString() : ""; }
         CraftCard.Visibility = CraftAction.Visibility = CraftNote.Visibility = PoolLink.Visibility = Shown(candidate != null);
         ShowCraft(candidate?.Craft([]) ?? "");
         PoolLink.Inlines.Clear();

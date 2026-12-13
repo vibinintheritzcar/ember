@@ -42,7 +42,7 @@ public partial class MainWindow
     }
     protected override void OnClosed(EventArgs e)
     {
-        focusTimer.Stop(); timer.Stop(); reading?.Cancel(); pending?.Cancel(); for (int i = 1; i <= 4; i++) UnregisterHotKey(handle, i); exiting = true; orb?.Close(); base.OnClosed(e);
+        focusTimer.Stop(); timer.Stop(); reading?.Cancel(); pending?.Cancel(); for (int i = 1; i <= 5; i++) UnregisterHotKey(handle, i); exiting = true; orb?.Close(); base.OnClosed(e);
     }
     IntPtr Hook(IntPtr hwnd, int msg, IntPtr w, IntPtr l, ref bool handled)
     {
@@ -51,7 +51,7 @@ public partial class MainWindow
         {
             handled = true;
             if (w == 4) { if (IsVisible) PassThrough(!passing); return 0; }
-            if (w == 2 || w == 3) { InGame((int)w); return 0; }
+            if (w == 2 || w == 3 || w == 5) { InGame((int)w); return 0; }
             if (IsVisible && WindowState != WindowState.Minimized) HideOverlay();
             else RestoreOverlay();
         }
@@ -112,7 +112,8 @@ public partial class MainWindow
     }
     void Save(object s, RoutedEventArgs e)
     {
-        if (Model.SelectedValue is not string modelId) { Warn("Choose a model from the list."); return; }
+        var modelId = chosen;
+        if (modelId == "") { Warn("Choose a model from the list."); return; }
         var prefs = ReadPreferences(); if (prefs == null) return;
         try
         {

@@ -12,8 +12,13 @@
     <PasswordBox x:Name="ApiKey" AutomationProperties.Name="OpenRouter API key"/>
     <TextBlock Style="{StaticResource Hint}"><Hyperlink x:Name="KeyLink">Get a key</Hyperlink>   ·   Encrypted for your Windows account</TextBlock>
     <DockPanel Margin="0,12,0,0"><CheckBox x:Name="VisionOnly" DockPanel.Dock="Right" Content="Vision only" Margin="0"/><TextBlock Text="Model" FontWeight="Medium"/></DockPanel>
-    <ComboBox x:Name="Model" DisplayMemberPath="Label" SelectedValuePath="id" TextSearch.TextPath="name" MaxDropDownHeight="310" ToolTip="Type a model's name to jump through the list." AutomationProperties.Name="Model"/>
-    <TextBlock x:Name="ModelHint" Style="{StaticResource Hint}" Text="Free models appear first. Paid models use your credits."/>
+    <Grid Margin="0,6,0,4">
+     <TextBox x:Name="ModelSearch" Padding="32,7,9,7" TextWrapping="NoWrap" MaxLength="80" AutomationProperties.Name="Search models"/>
+     <e:Icon Kind="search" Width="16" Height="16" HorizontalAlignment="Left" Margin="11,0,0,0" IsHitTestVisible="False" TextElement.Foreground="{x:Static e:Palette.Faint}"/>
+     <TextBlock x:Name="ModelSearchHint" Text="Search models" Margin="33,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False" Foreground="{x:Static e:Palette.Faint}"/>
+    </Grid>
+    <ListBox x:Name="Model" Style="{StaticResource Picker}" Height="224" SelectedValuePath="id" AutomationProperties.Name="Model"/>
+    <TextBlock x:Name="ModelHint" Style="{StaticResource Hint}" Margin="0,4,0,0" Text="Free first, then paid, each by use on OpenRouter. Starred models stay on top."/>
     <TextBlock Style="{StaticResource Field}" Text="Tone and reply length"/>
     <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="3*"/><ColumnDefinition Width="2*"/></Grid.ColumnDefinitions>
      <ComboBox x:Name="StyleChoice" SelectedValuePath="id" Margin="0,6,6,4" AutomationProperties.Name="Tone"/><ComboBox x:Name="DetailChoice" SelectedValuePath="id" Grid.Column="1" AutomationProperties.Name="Reply length"/>
@@ -21,6 +26,8 @@
     <CheckBox x:Name="SaveHistory" Content="Save encrypted chat history on this PC"/>
     <CheckBox x:Name="Live" Content="Look up game references and exchange rates"/>
     <TextBlock Style="{StaticResource Hint}" Margin="28,2,0,0" Text="Matched game terms go to PoE 2 Wiki and PoE2DB. Market quotes come from poe.ninja."/>
+    <CheckBox x:Name="ShareTools" Content="Share workbench results with the helper" Margin="0,8,0,0"/>
+    <TextBlock Style="{StaticResource Hint}" Margin="28,2,0,0" Text="Your latest price check, saved estimate, value hints and stash total go with each question."/>
     <TextBlock Style="{StaticResource Field}" Text="Market league"/>
     <TextBox x:Name="League" MaxLength="72" TextWrapping="NoWrap" AutomationProperties.Name="Market league"/>
     <TextBlock Style="{StaticResource Hint}" Text="Leave blank for the featured league."/>
@@ -31,11 +38,12 @@
     <CheckBox x:Name="Small" Content="Compact layout"/>
     <CheckBox x:Name="Float" Content="Show a floating button when hidden by shortcut"/>
     <TextBlock Style="{StaticResource Field}" Text="Shortcuts · Alt + letter"/>
-    <UniformGrid Columns="4">
-     <StackPanel><TextBlock Text="Show" Style="{StaticResource Hint}" Margin="0,6,0,0"/><TextBox x:Name="ToggleKey" MaxLength="1" CharacterCasing="Upper" TextAlignment="Center" AutomationProperties.Name="Show shortcut"/></StackPanel>
-     <StackPanel><TextBlock Text="Capture" Style="{StaticResource Hint}" Margin="0,6,0,0"/><TextBox x:Name="CaptureKey" MaxLength="1" CharacterCasing="Upper" TextAlignment="Center" AutomationProperties.Name="Capture shortcut"/></StackPanel>
-     <StackPanel><TextBlock Text="Analyze" Style="{StaticResource Hint}" Margin="0,6,0,0"/><TextBox x:Name="ItemKey" MaxLength="1" CharacterCasing="Upper" TextAlignment="Center" AutomationProperties.Name="Analyze shortcut"/></StackPanel>
-     <StackPanel><TextBlock Text="Pass clicks" Style="{StaticResource Hint}" Margin="0,6,0,0"/><TextBox x:Name="PassKey" MaxLength="1" CharacterCasing="Upper" TextAlignment="Center" AutomationProperties.Name="Click-through shortcut"/></StackPanel>
+    <UniformGrid Columns="5">
+     <StackPanel Margin="0,0,6,0"><TextBlock Text="Show" Style="{StaticResource Hint}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" Margin="0,6,0,0"/><TextBox x:Name="ToggleKey" MaxLength="1" CharacterCasing="Upper" TextAlignment="Center" AutomationProperties.Name="Show shortcut"/></StackPanel>
+     <StackPanel Margin="0,0,6,0"><TextBlock Text="Capture" Style="{StaticResource Hint}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" Margin="0,6,0,0"/><TextBox x:Name="CaptureKey" MaxLength="1" CharacterCasing="Upper" TextAlignment="Center" AutomationProperties.Name="Capture shortcut"/></StackPanel>
+     <StackPanel Margin="0,0,6,0"><TextBlock Text="Analyze" Style="{StaticResource Hint}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" Margin="0,6,0,0"/><TextBox x:Name="ItemKey" MaxLength="1" CharacterCasing="Upper" TextAlignment="Center" AutomationProperties.Name="Analyze shortcut"/></StackPanel>
+     <StackPanel Margin="0,0,6,0"><TextBlock Text="Price" Style="{StaticResource Hint}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" Margin="0,6,0,0"/><TextBox x:Name="PriceKey" MaxLength="1" CharacterCasing="Upper" TextAlignment="Center" AutomationProperties.Name="Price check shortcut"/></StackPanel>
+     <StackPanel><TextBlock Text="Pass" Style="{StaticResource Hint}" ToolTip="Pass clicks through the overlay" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" Margin="0,6,0,0"/><TextBox x:Name="PassKey" MaxLength="1" CharacterCasing="Upper" TextAlignment="Center" AutomationProperties.Name="Click-through shortcut"/></StackPanel>
     </UniformGrid>
     <TextBlock x:Name="KeyHint" Style="{StaticResource Hint}"/>
 

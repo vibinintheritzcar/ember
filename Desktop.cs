@@ -1,3 +1,4 @@
+using System.Windows.Controls;
 using System.Net.Http;
 using System.Text.Json;
 using System.Windows;
@@ -33,23 +34,61 @@ public partial class MainWindow
         if (Chat.IsVisible) Input.Focus();
     }
 
-    public record Choice(string id, string name, bool free, bool vision = false, decimal input = 0, decimal output = 0)
+    public record Choice(string id, string name, bool free, bool vision = false, decimal input = 0, decimal output = 0, int rank = 0)
     {
-        public string Label => System.Text.RegularExpressions.Regex.Replace(name, @"\s*\(free\)\s*$", "", System.Text.RegularExpressions.RegexOptions.IgnoreCase) + (vision ? " · Vision" : "") + (free ? " · Free" : " · Paid");
+        public string Label => Short + (vision ? " · Vision" : "") + (free ? " · Free" : " · Paid");
+        public string Short => System.Text.RegularExpressions.Regex.Replace(name, @"\s*\(free\)\s*$", "", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        /// Usage rank, then what it costs: "#3 · Free", "$3/M · Vision".
+        public string Meta => string.Join(" · ", new[] { rank > 0 ? "#" + rank : null, vision ? "Vision" : null, free ? "Free" : input > 0 ? "$" + (input * 1_000_000m).ToString(input * 1_000_000m < 10 ? "0.##" : "0", System.Globalization.CultureInfo.InvariantCulture) + "/M" : "Paid" }.Where(x => x != null));
+        public bool Favorite { get; init; }
     }
     List<Choice>? catalog;
+    readonly HashSet<string> starred = [];
+    string chosen = "";
     static readonly HttpClient client = new() { Timeout = TimeSpan.FromSeconds(12) };
+    /// Starred first, then free, then paid; each by OpenRouter usage rank, unranked last (newest first, as OpenRouter lists them).
+    public static List<Choice> Order(IEnumerable<Choice> models, ICollection<string> favorites, string search = "", bool visionOnly = false)
+    {
+        var terms = search.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        return models.Where(c => !visionOnly || c.vision)
+            .Where(c => terms.All(t => c.name.Contains(t, StringComparison.OrdinalIgnoreCase) || c.id.Contains(t, StringComparison.OrdinalIgnoreCase)))
+            .Select((c, i) => (c: c with { Favorite = favorites.Contains(c.id) }, i))
+            .OrderByDescending(x => x.c.Favorite).ThenByDescending(x => x.c.free).ThenByDescending(x => x.c.id == "openrouter/free")
+            .ThenBy(x => x.c.rank == 0 ? int.MaxValue : x.c.rank).ThenBy(x => x.i)
+            .Select(x => x.c).ToList();
+    }
     void Populate(string selected)
     {
-        var options = catalog!.Where(c => VisionOnly.IsChecked != true || c.vision).OrderByDescending(c => c.id == "openrouter/free")
-            .ThenByDescending(c => c.free).ThenBy(c => c.name).ToList();
-        if (VisionOnly.IsChecked != true && !options.Any(c => c.id == selected))
-            options.Insert(0, new Choice(selected, selected + " (saved)", selected.EndsWith(":free") || selected == "openrouter/free"));
+        if (selected != "") chosen = selected;
+        var options = Order(catalog!, starred, ModelSearch.Text, VisionOnly.IsChecked == true);
+        if (VisionOnly.IsChecked != true && ModelSearch.Text.Trim() == "" && !options.Any(c => c.id == chosen))
+            options.Insert(0, new Choice(chosen, chosen + " (saved)", chosen.EndsWith(":free") || chosen == "openrouter/free"));
         Model.ItemsSource = options;
-        Model.SelectedValue = selected;
-        if (Model.SelectedIndex < 0) Model.SelectedIndex = 0;
+        Model.SelectedValue = chosen;
+        if (Model.SelectedIndex < 0 && ModelSearch.Text.Trim() == "" && options.Count > 0) Model.SelectedIndex = 0;
+        if (Model.SelectedItem != null) Model.ScrollIntoView(Model.SelectedItem);
+        ModelSearchHint.Visibility = ModelSearch.Text == "" ? Visibility.Visible : Visibility.Collapsed;
+        ModelHint.Text = options.Count == 0 ? "No model matches. Try part of the name, such as “gemini” or “free”." : modelNote;
     }
-    void FilterVision(object s, RoutedEventArgs e) { if (catalog != null) Populate(Model.SelectedValue as string ?? profile.Model); }
+    string modelNote = "Free first, then paid, each by use on OpenRouter. Starred models stay on top.";
+    void ModelPicked(object s, SelectionChangedEventArgs e) { if (Model.SelectedValue is string id) chosen = id; }
+    void StarModel(object s, RoutedEventArgs e)
+    {
+        if (e.OriginalSource is not Button { Tag: string id }) return;
+        e.Handled = true;
+        if (!starred.Remove(id)) starred.Add(id);
+        Populate(chosen);
+    }
+    void SearchModels(object s, TextChangedEventArgs e) { if (catalog != null) Populate(chosen); }
+    void ModelKeys(object s, System.Windows.Input.KeyEventArgs e)
+    {
+        if (e.Key != System.Windows.Input.Key.Down || Model.Items.Count == 0) return;
+        if (Model.SelectedIndex < 0) Model.SelectedIndex = 0;
+        Model.UpdateLayout();
+        (Model.ItemContainerGenerator.ContainerFromIndex(Model.SelectedIndex) as ListBoxItem)?.Focus();
+        e.Handled = true;
+    }
+    void FilterVision(object s, RoutedEventArgs e) { if (catalog != null) Populate(chosen); }
     Choice? ModelInfo()
     {
         if (catalog == null)
@@ -62,6 +101,7 @@ public partial class MainWindow
     public bool RefreshModels { get; init; } = true;
     async void LoadModels()
     {
+        starred.Clear(); starred.UnionWith(profile.Prefs.Favorites ?? []); ModelSearch.Text = ""; chosen = profile.Model;
         if (catalog != null) { Populate(profile.Model); return; }
         using var data = typeof(MainWindow).Assembly.GetManifestResourceStream("Ember.models.json")!;
         catalog = JsonSerializer.Deserialize<List<Choice>>(data)!;
@@ -70,6 +110,11 @@ public partial class MainWindow
         try
         {
             using var json = JsonDocument.Parse(await client.GetStringAsync("https://openrouter.ai/api/v1/models"));
+            // Usage order: OpenRouter publishes no ranking API, so read its public rankings page. On failure, keep the bundled ranks.
+            Dictionary<string, int>? ranks = null;
+            try { ranks = Ranks(await client.GetStringAsync("https://openrouter.ai/rankings?view=week")); } catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException) { }
+            var bundled = catalog.ToDictionary(c => c.id, c => c.rank);
+            int Ranked(string slug, string id) => ranks is { Count: > 0 } ? ranks.GetValueOrDefault(slug + "|" + Variant(id)) : bundled.GetValueOrDefault(id);
             var fresh = new List<Choice>();
             foreach (var model in json.RootElement.GetProperty("data").EnumerateArray())
             {
@@ -77,20 +122,30 @@ public partial class MainWindow
                 if (!arch.GetProperty("input_modalities").EnumerateArray().Any(v => v.GetString() == "text") ||
                     !arch.GetProperty("output_modalities").EnumerateArray().Any(v => v.GetString() == "text")) continue;
                 var price = model.GetProperty("pricing");
-                fresh.Add(new(model.GetProperty("id").GetString()!, model.GetProperty("name").GetString()!,
+                var id = model.GetProperty("id").GetString()!;
+                var slug = model.TryGetProperty("canonical_slug", out var canon) ? canon.GetString() ?? id : id;
+                fresh.Add(new(id, model.GetProperty("name").GetString()!,
                     price.GetProperty("prompt").GetString() == "0" && price.GetProperty("completion").GetString() == "0",
                     arch.GetProperty("input_modalities").EnumerateArray().Any(v => v.GetString() == "image"),
-                    Rate("prompt"), Rate("completion")));
+                    Rate("prompt"), Rate("completion"), Ranked(slug, id)));
                 decimal Rate(string field) => decimal.TryParse(price.GetProperty(field).GetString(), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var rate) ? rate : 0;
             }
             if (fresh.Count > 0)
             {
                 catalog = fresh;
-                if (!Model.IsDropDownOpen) Populate(Model.SelectedValue as string ?? profile.Model);
+                Populate(chosen);
             }
         }
         catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException or JsonException or KeyNotFoundException or InvalidOperationException)
-        { ModelHint.Text = "Using the bundled list. Prices and availability may change."; }
+        { modelNote = "Using the bundled list. Prices, availability and usage order may be out of date."; Populate(chosen); }
+    }
+    static string Variant(string id) => id.Contains(':') ? id[(id.IndexOf(':') + 1)..] : "standard";
+    /// Rankings page rows (model permaslug, variant, tokens) as "slug|variant" → rank by token use.
+    public static Dictionary<string, int> Ranks(string html)
+    {
+        var rows = System.Text.RegularExpressions.Regex.Matches(html.Replace("\\\"", "\""), "\"model_permaslug\":\"([^\"]+)\",\"variant\":\"([^\"]*)\",\"total_completion_tokens\":(\\d+),\"total_prompt_tokens\":(\\d+)");
+        return rows.Select(m => (key: m.Groups[1].Value + "|" + m.Groups[2].Value, tokens: decimal.Parse(m.Groups[3].Value) + decimal.Parse(m.Groups[4].Value)))
+            .GroupBy(r => r.key).Select(g => (g.Key, tokens: g.Sum(r => r.tokens))).OrderByDescending(r => r.tokens)
+            .Select((r, i) => (r.Key, rank: i + 1)).ToDictionary(r => r.Key, r => r.rank);
     }
 }
-

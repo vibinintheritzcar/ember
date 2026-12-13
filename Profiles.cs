@@ -9,7 +9,7 @@ public partial class MainWindow
     Dictionary<string, BuildData> drafts = [];
     record Option(string id, string Label);
     BuildData Current => profile.Builds?.GetValueOrDefault(active) ?? new BuildData(Goals: profile.Build);
-    List<Message> Preview(string q) => Router.Messages(profile, area, comparison == "" ? item : item + "\nComparison item:\n" + comparison, history, q, character, Current, game);
+    List<Message> Preview(string q) => Router.Messages(profile, area, comparison == "" ? item : item + "\nComparison item:\n" + comparison, history, q, character, Current, game, ToolContext());
 
     void UpdateGame()
     {

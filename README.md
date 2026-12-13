@@ -6,7 +6,12 @@ The icon rail on the left switches panels: Chat, Item workbench, Stash value, Ch
 
 ## Quick start
 
-1. Open **Settings** (gear icon) and save an [OpenRouter key](https://openrouter.ai/keys). The dropdown shows free and paid models, with a **Vision only** filter. The bundled catalog works offline and refreshes from OpenRouter without sending a key. The default [free router](https://openrouter.ai/openrouter/free) can select different providers.
+1. Open **Settings** (gear icon) and save an [OpenRouter key](https://openrouter.ai/keys). Pick a model from the list:
+   - Type in **Search models** to filter by name or id. Press Down to move into the list.
+   - Click the star on a model to keep it at the top. Stars are saved with **Save settings**.
+   - Free models come first, then paid ones. Within each group, models are ordered by recent token use on [OpenRouter's rankings](https://openrouter.ai/rankings), shown as #1, #2 and so on. OpenRouter publishes only its top models there, so unranked models follow, newest first. The [free router](https://openrouter.ai/openrouter/free), the default, which picks a free provider for you, stays first among free models.
+   - Each row shows the price per million input tokens and whether the model accepts images. **Vision only** hides the rest.
+   - The bundled catalog works offline. It refreshes from OpenRouter, rankings included, without sending a key.
 2. Open **My build** (person icon). Auto follows the latest English level-up entry. Pin a detected character or enter a name and select **Add character**. Enter skills, equipment, passives and goals manually. Save applies all edited profiles. Selecting a different character clears current chat and attachments. Saved chats remain accessible under their original profile.
 3. Use **Game context** (pin icon) to review the last logged class, level, location, inferred campaign act, session counts and six recent areas. Preview shows base messages, including the system prompt, recent exchanges and draft. Live references are added on send. The screenshot thumbnail identifies an image that will be sent once.
 4. **Enter** sends and **Shift+Enter** adds a line break. Stop cancels and restores your question. Open **Settings** to adjust tone and reply length. Answers stream, then render as Markdown. Right-click an answer to copy it. Select numbered references to open the retrieved pages.
@@ -19,10 +24,23 @@ The icon rail on the left switches panels: Chat, Item workbench, Stash value, Ch
 | Alt+Q | Show or hide the overlay. Drag the floating button to move it. Click it to restore the panel. |
 | Alt+P | Toggle click-through. Opening the panel from the tray also restores mouse input. |
 | Alt+S | With the game focused, attach a screenshot of the game client. |
+| Alt+W | With an item under the cursor in the focused game, copy it and show live trade prices in a card beside the cursor. The game keeps focus. |
 | Alt+D | With an item under the cursor in the focused game, copy it with Ctrl+Alt+C and open local analysis. |
 | Escape | Return from the current panel or minimize chat. |
 
-Change shortcut letters, compact layout (a narrower panel with secondary hints hidden), opacity and the floating button in **Settings**. Each shortcut requires a different letter. Capture and item shortcuts are registered only when a matching game window is in the foreground. Item copying replaces clipboard contents. No request to the model is sent by either shortcut.
+Change shortcut letters, compact layout (a narrower panel with secondary hints hidden), opacity and the floating button in **Settings**. Each shortcut requires a different letter. Capture, price and item shortcuts are registered only when a matching game window is in the foreground. Item copying replaces clipboard contents. No request to the model is sent by any shortcut.
+
+## Price check
+
+Hover an item in game and press **Alt+W**. Ember copies the item and searches the official PoE 2 trade site for online listings with the same base (or the same unique). It filters for each explicit modifier at 85% of its rolled value or more. When fewer than five rares match, it allows one modifier to be missing and says so. A card beside the cursor shows:
+
+- the median of the cheapest asks, in exalted or divine depending on size
+- the three cheapest asks, with their age
+- how many listings match, and which filters were used
+
+Mixed currencies are converted with current poe.ninja rates. Without rates, only asks in the most common currency count. Currency items show poe.ninja's exchange rate instead. **Open in workbench** carries the listings into the Trade tab, where you can loosen or tighten the filters. **Trade site** opens the same search in your browser.
+
+The card does not take focus. It closes when you move the cursor well away from it, after a minute, or on ×. Results are cached for three minutes, so pressing the key again on the same item sends nothing. Searches use the trade site's public endpoints anonymously and follow its published rate limits. If the site asks Ember to wait, the card says how long and nothing is sent until then. Asking prices are not sales: check a few listings before you trade.
 
 ## Item workbench
 
@@ -39,9 +57,12 @@ Press **Alt+D** over an item in the focused game or open the **Item workbench** 
 
 Inspect known affixes, possible additions at the item level and stop conditions. The suggested families depend on which sides are open. Check the game for base-specific restrictions. The AI button prepares a draft using these checks. You choose whether to send it. No game currency is spent automatically.
 
+**Find a base to craft on** searches online listings for one base type at or above an item level, as Normal, Magic or either, cheapest first. It fills in from the attached item.
+
 ### Trade
 
-- Choose the correct league. Adjust base, rarity, minimum item level, online status, currency, price ceiling and supported explicit stat minimums. Defaults use 80% of the displayed roll, rounded down. Click **Search PoE 2 trade** to open the generated query in your browser. If asked to sign in, reopen the search after signing in. No credentials or session cookies are read by the app.
+- Choose the correct league. Adjust base, rarity, minimum item level, online status, currency, price ceiling and explicit stat minimums. Defaults use 80% of the displayed roll, rounded down. Every explicit modifier the trade site knows can be filtered. Modifiers marked with a triangle usually drive the price on that slot (a hand-picked list per slot, brighter for top tiers). Compare shows the same marker beside each roll.
+- **Check live listings** runs the search inside Ember and lists the cheapest online asks. Their median becomes the item's recorded estimate. **Trade site** opens the same filters in your browser. If asked to sign in there, reopen the search afterward. No credentials or session cookies are read by the app.
 - For rares, paste at least three comparable asking prices such as **5 ex, 8 ex, 12 ex** or paste complete English item blocks with **~price** or **~b/o** notes. Full blocks are checked against base, rarity, level, stat thresholds and price cap locally. Plain prices must already be comparable. Use a single league. Mixed units use current poe.ninja rates. The estimate shows the median, middle 50%, sample count and time. It represents listing asks, not completed sales. Small samples are flagged.
 - Use **Check price on poe.ninja** for supported unique and currency listings. Check exact variants and rolls before trading.
 
@@ -55,6 +76,18 @@ The [official stash API](https://www.pathofexile.com/developer/docs/reference) i
 - For screenshot import, attach an image first. In Trade or Stash, use the explicit **Send screenshot to AI** button. This sends the image to the chosen vision provider and may cost credits. Check the suggested rows before calculating or adding them. If the model cannot identify icons, use text input. The image is detached on success.
 - Local gear, stash snapshots and recorded price bands are stored as JSON under %LOCALAPPDATA%\\EmberPoE2\\Inventory. Saved gear used as B is included with attached items in subsequent questions, even if the separate build notes are disabled. Detach the item before sending if needed.
 
+## The helper
+
+The helper is **Ember**, a veteran exile who keeps a fire going for anyone with a question. Ember leads with a verdict ("Keep it." "Sell it, about 3 ex."), then gives the numbers. Ember names modifiers and tiers instead of calling things "good", says plainly when it can't tell, and points you to the right tool and key when one answers better. Ember never pressures you to spend. **Tone** in Settings changes the delivery; the character stays the same.
+
+Ember knows the app's tools and your shortcut letters. With **Share workbench results with the helper** on (Settings, on by default), each question also carries a short summary of what you produced with them:
+- your latest price check or live listings (item, league, median, middle half, cheapest asks, filters, and how long ago)
+- your latest crafting-base search
+- the attached item's saved estimate and its price-driving modifiers
+- your latest stash total
+
+Results older than three hours are left out. Raw listings, seller names and account data are never sent. **Game context → Preview** shows exactly what goes with a question.
+
 ## Screenshots and references
 
 - **Attach item** attaches a copied item. Click its label to detach both items. The Context panel lists attachments.
@@ -65,7 +98,7 @@ The [official stash API](https://www.pathofexile.com/developer/docs/reference) i
 
 Settings control sharing of class, level, location and lookup terms. My build controls build sharing. The app checks the last 4 MiB of logs/Client.txt every four seconds. Turn off both log fields to stop reading it. Session counts use area loads and level-ups for the last recorded client process. Visits span characters and do not establish quest completion. The last known character may be stale after switching before a level-up.
 
-During lookup, reference sites receive requests for matched game pages, topics and league data. Explicit price checks work independently of automatic lookup. OpenRouter and its selected provider receive your submitted question, up to six previous exchanges, enabled context, reference excerpts, attached items and any selected screenshot. Existing answers can mention earlier context. Use + to clear it. The app does not automatically include the local profile name.
+During lookup, reference sites receive requests for matched game pages, topics and league data. Explicit price checks work independently of automatic lookup. The price key, **Check live listings** and **Find bases** send the league, the base type or unique name, and the modifier filters to pathofexile.com without signing in. The trade site's modifier list is cached for three days under %LOCALAPPDATA%\EmberPoE2\Cache. OpenRouter and its selected provider receive your submitted question, up to six previous exchanges, enabled context, workbench results (if shared), reference excerpts, attached items and any selected screenshot. Model rankings are read from openrouter.ai's public rankings page without a key. Existing answers can mention earlier context. Use + to clear it. The app does not automatically include the local profile name.
 
 The key and saved conversation files are encrypted for your Windows account. Settings and build notes are plain JSON under %LOCALAPPDATA%\EmberPoE2. Clear the key and save to remove it. Turning off history stops saving new replies. Existing saved files remain until deleted. Raw screenshot files are never written to chat history. Answers may describe their contents.
 

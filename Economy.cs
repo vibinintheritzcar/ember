@@ -65,17 +65,27 @@ public static class Trade
         ["#% increased rarity of items found"] = "3917489142",
         ["#% to all elemental resistances"] = "2901986750"
     };
-    public static IEnumerable<TradeStat> Stats(Gear g)
+    /// Explicit modifiers as trade filters at 80% of their rolled value. The live stat index covers every modifier; the built-in table works offline.
+    public static IEnumerable<TradeStat> Stats(Gear g, Dictionary<string, string>? index = null)
     {
         foreach (var r in g.Rolls.Where(r => r.Side is "" or "Prefix" or "Suffix"))
         {
             var k = Roll.Key(r.Text).TrimStart('+');
-            if (Ids.TryGetValue(k, out var id)) yield return new(Roll.Plain(r.Text), "explicit.stat_" + id, decimal.Floor(Roll.Values(r.Text)[0] * 0.8m));
+            var values = Roll.Values(r.Text);
+            if (values.Length == 0) continue;
+            string? id = Ids.TryGetValue(k, out var known) ? "explicit.stat_" + known : index?.GetValueOrDefault("explicit:" + Market.Normal(Roll.Plain(r.Text)));
+            if (id != null) yield return new(Roll.Plain(r.Text), id, decimal.Floor(values.Average() * 0.8m));
         }
     }
     public static string Link(string league, string baseType, string rarity, bool online, int minLevel, decimal maxPrice, string unit, IEnumerable<TradeStat> stats, string unique = "")
     {
         if (string.IsNullOrWhiteSpace(league)) throw new ArgumentException("Choose a league first.");
+        var json = JsonSerializer.Serialize(new { query = Query(baseType, rarity, online, minLevel, maxPrice, unit, stats, unique), sort = new { price = "asc" } });
+        return "https://www.pathofexile.com/trade2/search/poe2/" + Uri.EscapeDataString(league.Trim()) + "?q=" + Uri.EscapeDataString(json);
+    }
+    /// The workbench form as a trade query: shared by the browser link and the live search.
+    public static Dictionary<string, object> Query(string baseType, string rarity, bool online, int minLevel, decimal maxPrice, string unit, IEnumerable<TradeStat> stats, string unique = "")
+    {
         var filters = new Dictionary<string, object>();
         if (rarity != "Any") filters["type_filters"] = new { filters = new { rarity = new { option = rarity.ToLowerInvariant() } } };
         if (minLevel > 0) filters["misc_filters"] = new { filters = new { ilvl = new { min = minLevel } } };
@@ -84,8 +94,7 @@ public static class Trade
         var query = new Dictionary<string, object> { { "status", new { option = online ? "online" : "any" } }, { "filters", filters }, { "stats", new[] { new { type = "and", filters = selected } } } };
         if (!string.IsNullOrWhiteSpace(baseType)) query["type"] = baseType.Trim();
         if (rarity == "Unique" && unique != "") query["name"] = unique;
-        var json = JsonSerializer.Serialize(new { query, sort = new { price = "asc" } });
-        return "https://www.pathofexile.com/trade2/search/poe2/" + Uri.EscapeDataString(league.Trim()) + "?q=" + Uri.EscapeDataString(json);
+        return query;
     }
     public static List<Comparable> Parse(string text, string fallback)
     {

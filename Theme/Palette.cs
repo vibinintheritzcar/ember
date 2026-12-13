@@ -116,6 +116,7 @@ public static class Theme
         r["VerdictSize"] = compact ? 18.0 : 22.0;
         r["SectionSize"] = compact ? 15.0 : 17.0;
         r["CellSize"] = compact ? 12.5 : 13.5;
+        r["CardWidth"] = compact ? 270.0 : 310.0;
         r["FigureSize"] = compact ? 44.0 : 60.0;
         r["RailSize"] = compact ? 44.0 : 56.0;
         r["PanelPad"] = compact ? new Thickness(12, 10, 12, 10) : new Thickness(20, 16, 20, 16);

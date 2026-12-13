@@ -167,7 +167,9 @@
     <Border x:Name="Box" DockPanel.Dock="Left" Width="18" Height="18" CornerRadius="3" BorderThickness="1.5" BorderBrush="{x:Static e:Palette.Edge}" Background="{x:Static e:Palette.Field}" VerticalAlignment="Top" Margin="0,1,10,0">
      <Path x:Name="Mark" Data="M3.5,9 L7,12.5 L14,5" Stroke="{x:Static e:Palette.Amber}" StrokeThickness="2" Visibility="Collapsed" Margin="-1"/>
     </Border>
-    <ContentPresenter VerticalAlignment="Center" TextBlock.Foreground="{TemplateBinding Foreground}"/>
+    <ContentPresenter VerticalAlignment="Center" RecognizesAccessKey="False" TextBlock.Foreground="{TemplateBinding Foreground}">
+     <ContentPresenter.Resources><Style TargetType="TextBlock"><Setter Property="TextWrapping" Value="Wrap"/></Style></ContentPresenter.Resources>
+    </ContentPresenter>
    </DockPanel>
    <ControlTemplate.Triggers>
     <Trigger Property="IsChecked" Value="True"><Setter TargetName="Box" Property="Background" Value="{x:Static e:Palette.AmberTint}"/><Setter TargetName="Box" Property="BorderBrush" Value="{x:Static e:Palette.Amber}"/><Setter TargetName="Mark" Property="Visibility" Value="Visible"/></Trigger>
@@ -268,6 +270,46 @@
     <ScrollBar x:Name="PART_VerticalScrollBar" Orientation="Vertical" HorizontalAlignment="Right" Value="{TemplateBinding VerticalOffset}" Maximum="{TemplateBinding ScrollableHeight}" ViewportSize="{TemplateBinding ViewportHeight}" Visibility="{TemplateBinding ComputedVerticalScrollBarVisibility}"><ScrollBar.RenderTransform><TranslateTransform X="11"/></ScrollBar.RenderTransform></ScrollBar>
    </Grid>
   </ControlTemplate></Setter.Value></Setter>
+ </Style>
+ <!-- Model picker: an inline, searchable list. Selection is the one amber mark; a star keeps a model on top. -->
+ <Style x:Key="Picker" TargetType="ListBox">
+  <Setter Property="Background" Value="{x:Static e:Palette.Field}"/>
+  <Setter Property="BorderBrush" Value="{x:Static e:Palette.Edge}"/>
+  <Setter Property="BorderThickness" Value="1"/>
+  <Setter Property="Foreground" Value="{x:Static e:Palette.Text}"/>
+  <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled"/>
+  <Setter Property="VirtualizingPanel.IsVirtualizing" Value="True"/>
+  <Setter Property="VirtualizingPanel.ScrollUnit" Value="Pixel"/>
+  <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ListBox">
+   <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="4" Padding="0,3">
+    <ScrollViewer Style="{StaticResource Overlay}" Focusable="False" CanContentScroll="True"><ItemsPresenter/></ScrollViewer>
+   </Border>
+  </ControlTemplate></Setter.Value></Setter>
+  <Setter Property="ItemContainerStyle"><Setter.Value><Style TargetType="ListBoxItem">
+   <Setter Property="Foreground" Value="{x:Static e:Palette.Text}"/>
+   <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ListBoxItem">
+    <Border x:Name="Row" Background="Transparent" BorderThickness="3,0,0,0" BorderBrush="Transparent" Padding="4,5,10,5"><ContentPresenter/></Border>
+    <ControlTemplate.Triggers>
+     <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Row" Property="Background" Value="{x:Static e:Palette.Hover}"/></Trigger>
+     <Trigger Property="IsSelected" Value="True"><Setter TargetName="Row" Property="Background" Value="{x:Static e:Palette.AmberTint}"/><Setter TargetName="Row" Property="BorderBrush" Value="{x:Static e:Palette.Amber}"/></Trigger>
+    </ControlTemplate.Triggers>
+   </ControlTemplate></Setter.Value></Setter>
+  </Style></Setter.Value></Setter>
+  <Setter Property="ItemTemplate"><Setter.Value><DataTemplate>
+   <DockPanel>
+    <Button x:Name="Star" DockPanel.Dock="Left" Tag="{Binding id}" Style="{StaticResource Ghost}" Padding="5" Margin="0,0,4,0" VerticalAlignment="Center" Focusable="False" ToolTip="Keep this model at the top" AutomationProperties.Name="Star model">
+     <Path x:Name="Shape" Width="14" Height="14" Stretch="Uniform" Stroke="{x:Static e:Palette.Faint}" StrokeThickness="1.6" StrokeLineJoin="Round" Fill="Transparent" Data="M12,2 L15.1,8.3 L22,9.3 L17,14.1 L18.2,21 L12,17.8 L5.8,21 L7,14.1 L2,9.3 L8.9,8.3 Z"/>
+    </Button>
+    <TextBlock DockPanel.Dock="Right" Text="{Binding Meta}" Foreground="{x:Static e:Palette.Muted}" Margin="8,0,0,0" VerticalAlignment="Center" FontSize="{DynamicResource SmallSize}"/>
+    <TextBlock Text="{Binding Short}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" ToolTip="{Binding id}"/>
+   </DockPanel>
+   <DataTemplate.Triggers>
+    <DataTrigger Binding="{Binding Favorite}" Value="True">
+     <Setter TargetName="Shape" Property="Fill" Value="{x:Static e:Palette.Text}"/><Setter TargetName="Shape" Property="Stroke" Value="{x:Static e:Palette.Text}"/>
+     <Setter TargetName="Star" Property="ToolTip" Value="Unstar"/><Setter TargetName="Star" Property="AutomationProperties.Name" Value="Unstar model"/>
+    </DataTrigger>
+   </DataTemplate.Triggers>
+  </DataTemplate></Setter.Value></Setter>
  </Style>
  <Style TargetType="ToolTip">
   <Setter Property="Background" Value="{x:Static e:Palette.Raised}"/><Setter Property="Foreground" Value="{x:Static e:Palette.Text}"/><Setter Property="BorderBrush" Value="{x:Static e:Palette.Edge}"/><Setter Property="Padding" Value="8,5"/>

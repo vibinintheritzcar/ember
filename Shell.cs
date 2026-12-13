@@ -47,7 +47,8 @@ public partial class MainWindow
         PasteLeft.Click += PasteItem; PasteRight.Click += PasteItem; ClearSecond.Click += RemoveSecond;
         foreach (var b in new[] { CompareAction, ModAction, CraftAction, MarketAction }) b.Click += Prepare;
         SaveA.Click += SaveSlot; SaveRing.Click += SaveSlot;
-        PriceButton.Click += Price; TradeLeague.SelectionChanged += TradeChanged; OpenSearch.Click += OpenTrade;
+        PriceButton.Click += Price; TradeLeague.SelectionChanged += TradeChanged; OpenSearch.Click += OpenTrade; LiveButton.Click += CheckLive; BaseButton.Click += FindBases;
+        BaseRarity.ItemsSource = new[] { "Normal", "Magic", "Either" }.Select(x => new Option(x, x)); BaseRarity.SelectedIndex = 0;
         ReviewPrice.Click += ReadImage; ReviewStacks.Click += ReadImage;
         EstimateButton.Click += EstimateRare;
         AddStash.Click += AddHolding; AddStacks.Click += BulkStacks; SnapshotButton.Click += Reprice;
@@ -62,6 +63,7 @@ public partial class MainWindow
         // Settings
         CloseSettings.Click += Cancel; SaveSettings.Click += Save; KeyLink.Click += GetKey; BrowseButton.Click += Browse;
         VisionOnly.Checked += FilterVision; VisionOnly.Unchecked += FilterVision;
+        ModelSearch.TextChanged += SearchModels; ModelSearch.PreviewKeyDown += ModelKeys; Model.SelectionChanged += ModelPicked; Model.AddHandler(System.Windows.Controls.Primitives.ButtonBase.ClickEvent, new RoutedEventHandler(StarModel));
     }
     /// A label card only shows when it has something to say.
     /// Context's primary action: return to chat with the area question ready to send.

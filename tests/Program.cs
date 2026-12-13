@@ -52,6 +52,23 @@ class Check : HttpMessageHandler
         if (hidden.Contains("PRIVATE") || hidden.Contains("Next") || hidden.Contains("testbuild")) throw new Exception("Disabled context leaked");
         var shown = Router.Messages(p with { IncludeArea = true }, game.Area, "", [], "Hi", game.Characters["Other"].ToString(), new("Skill A"), game).Last().content;
         if (!shown.Contains("Skill A") || !shown.Contains("Monk") || !shown.Contains("Act 1") || shown.Contains("Other")) throw new Exception("Unexpected profile context");
+        // Workbench results reach the helper only while sharing is on; the persona and the player's own keys are in the system prompt.
+        var bench = new { priceCheck = new { item = "SECRETBENCH" } };
+        var benchOff = Router.Messages(p with { Options = new(ShareTools: false) }, "", "", [], "Hi", workbench: bench);
+        var benchOn = Router.Messages(p with { Options = new(Price: "K") }, "", "", [], "Hi", workbench: bench);
+        if (benchOff.Last().content.Contains("SECRETBENCH") || !benchOn.Last().content.Contains("SECRETBENCH")) throw new Exception("Workbench sharing toggle");
+        if (!benchOn[0].content.Contains("veteran exile") || !benchOn[0].content.Contains("Alt+K over an item") || !benchOn[0].content.Contains("you are still Ember")) throw new Exception("Persona");
+        // Model picker: starred, then free, then paid; each by usage rank, unranked last in listed order; search matches name or id.
+        var models = new List<MainWindow.Choice> { new("a/paid-top", "A: Paid Top", false, rank: 1), new("b/free-new", "B: Free New", true), new("c/free-top", "C: Free Top", true, rank: 3), new("openrouter/free", "Free router", true), new("d/paid-low", "D: Paid Low", false, true, rank: 9), new("e/paid-new", "E: Paid New", false) };
+        var order = MainWindow.Order(models, new HashSet<string>()).Select(c => c.id).ToArray();
+        if (string.Join(",", order) != "openrouter/free,c/free-top,b/free-new,a/paid-top,d/paid-low,e/paid-new") throw new Exception("Model order " + string.Join(",", order));
+        var faved = MainWindow.Order(models, new HashSet<string> { "e/paid-new" });
+        if (faved[0].id != "e/paid-new" || !faved[0].Favorite || faved[1].Favorite) throw new Exception("Favorites");
+        if (MainWindow.Order(models, new HashSet<string>(), "paid low").Single().id != "d/paid-low" || MainWindow.Order(models, new HashSet<string>(), "", true).Single().id != "d/paid-low") throw new Exception("Model search");
+        if (models[0].Meta != "#1 · Paid" || new MainWindow.Choice("x", "X (free)", true, true, rank: 2).Meta != "#2 · Vision · Free" || new MainWindow.Choice("y", "Y", false, input: 0.000003m).Meta != "$3/M") throw new Exception("Model meta");
+        var page = "x{\\\"date\\\":\\\"2026-12-12 00:00:00\\\",\\\"model_permaslug\\\":\\\"m/one-20261201\\\",\\\"variant\\\":\\\"free\\\",\\\"total_completion_tokens\\\":5,\\\"total_prompt_tokens\\\":5}" + "\"model_permaslug\":\"m/two-20261101\",\"variant\":\"standard\",\"total_completion_tokens\":50,\"total_prompt_tokens\":1}";
+        var ranks = MainWindow.Ranks(page);
+        if (ranks.Count != 2 || ranks["m/two-20261101|standard"] != 1 || ranks["m/one-20261201|free"] != 2) throw new Exception("Ranks " + string.Join(",", ranks));
         var handler = new Check();
         var router = new Router(new HttpClient(handler));
         var msgs = Router.Messages(p, "PRIVATE", item, [], "Hi");
@@ -62,6 +79,47 @@ class Check : HttpMessageHandler
         handler.reject = true;
         try { router.Ask(p, msgs, default).GetAwaiter().GetResult(); throw new Exception(); }
         catch (InvalidOperationException ex) when (ex.Message.Contains("key")) { }
+        // Live price checks, offline: query building, listing parsing, currency conversion, rate-limit lockout, demand hints.
+        {
+            if (Market.Normal("+28% to [Resistances|Fire Resistance]") != "#% to fire resistance" || Market.Normal("Adds 7 to 14 Physical Damage to Attacks") != "adds # to # physical damage to attacks") throw new Exception("Stat text");
+            var ring = Gear.Read("Item Class: Rings\nRarity: Rare\nTest Ring\nGold Ring\n--------\nItem Level: 70\n--------\n{ Prefix Modifier \"Rotund\" (Tier: 2) — Life }\n+100(100-119) to maximum Life\n{ Suffix Modifier \"of the Furnace\" (Tier: 4) — Fire }\n+30(26-30)% to Fire Resistance\n{ Suffix Modifier \"of Speed\" (Tier: 1) }\n+15% increased Movement Speed");
+            var folderSeed = TradeFixture.Seed(); var fixture = new TradeFixture();
+            var prices = new Market(new HttpClient(fixture), folderSeed);
+            var index = prices.Stats().GetAwaiter().GetResult();
+            var (q, mods) = Market.Query(ring, index);
+            var text = System.Text.Json.JsonSerializer.Serialize(q);
+            if (mods != 3 || !text.Contains("\"type\":\"Gold Ring\"") || !text.Contains("\"min\":85") || !text.Contains("\"min\":25") || !text.Contains("\"option\":\"rare\"") || text.Contains("ilvl")) throw new Exception("Rare query " + text);
+            var (relaxed, _) = Market.Query(ring, index, .85m, 2);
+            if (!System.Text.Json.JsonSerializer.Serialize(relaxed).Contains("\"type\":\"count\"")) throw new Exception("Relaxed query");
+            var unique = Gear.Read("Item Class: Rings\nRarity: Unique\nGrim Coil\nGold Ring\n--------\n+40 to maximum Life");
+            var uq = System.Text.Json.JsonSerializer.Serialize(Market.Query(unique, index).query);
+            if (!uq.Contains("\"name\":\"Grim Coil\"") || uq.Contains("stat_")) throw new Exception("Unique query");
+            var asks = Market.Listings(TradeFixture.Listings);
+            if (asks.Count != 3 || asks[0].Price != "2 exalted" || asks[0].Mods[1] != "+20% to Fire Resistance" || asks[1].Title != "Gold Ring of the Hearth" || asks[2].Level != 80) throw new Exception("Listings");
+            var rates = new Dictionary<string, QuoteValue> { ["Exalted Orb"] = new(0.01m, "divine"), ["Divine Orb"] = new(1m, "divine") };
+            var band = Market.Band(asks, rates, prices.Currencies().GetAwaiter().GetResult());
+            if (band == null || band.Median != 3 || band.Currency != "exalted" || band.Samples != 3) throw new Exception("Band " + band);
+            var plain = Market.Band(asks, null, prices.Currencies().GetAwaiter().GetResult());
+            if (plain == null || plain.Samples != 2 || plain.Currency != "exalted") throw new Exception("Band without rates");
+            var result = prices.Check(ring, "Standard", rates).GetAwaiter().GetResult();
+            if (result.Total != 42 || result.Listings.Count != 3 || !fixture.LastSearch.Contains("explicit.stat_2250533757") || fixture.SentCookie || !result.Url.StartsWith("https://www.pathofexile.com/trade2/search/poe2/Standard?q=")) throw new Exception("Price check");
+            int before = fixture.Requests.Count;
+            prices.Check(ring, "Standard", rates).GetAwaiter().GetResult();
+            if (fixture.Requests.Count != before) throw new Exception("Price cache");
+            try { prices.Run("Standard", Market.Query(Gear.Read(ring.Raw.Replace("Gold Ring", "Not A Base")), index).query, rates, "").GetAwaiter().GetResult(); throw new Exception("Bad base accepted"); }
+            catch (ArgumentException ex) when (ex.Message.Contains("Unknown item base type")) { }
+            fixture.Refuse = true;
+            try { prices.Run("Standard", q, rates, "").GetAwaiter().GetResult(); throw new Exception("Refusal ignored"); }
+            catch (RateLimited ex) when (ex.Seconds >= 45) { }
+            before = fixture.Requests.Count;
+            try { prices.Run("Standard", q, rates, "").GetAwaiter().GetResult(); throw new Exception("Lockout ignored"); }
+            catch (RateLimited) { }
+            if (fixture.Requests.Count != before) throw new Exception("Request sent during lockout");
+            if (Worth.Of(ring, ring.Rolls[0]) != Worth.Demand.Prized || Worth.Of(ring, ring.Rolls[1]) != Worth.Demand.Wanted || Worth.Of(ring, ring.Rolls[2]) != Worth.Demand.None) throw new Exception("Demand hints");
+            var boots = Gear.Read("Item Class: Boots\nRarity: Magic\nQuick Boots\nLeather Boots\n--------\n+15% increased Movement Speed");
+            if (Worth.Of(boots, boots.Rolls[0]) != Worth.Demand.Wanted) throw new Exception("Boot demand");
+            Directory.Delete(folderSeed, true);
+        }
         var app = new Application();
         var win = new MainWindow { RefreshModels = false };
         win.ShowActivated = false;
@@ -98,23 +156,41 @@ class Check : HttpMessageHandler
         settings.Render(win);
         var snapshot = new PngBitmapEncoder(); snapshot.Frames.Add(BitmapFrame.Create(settings));
         using var second = File.Create("obj/settings.png"); snapshot.Save(second);
-        var combo = (ComboBox)win.FindName("Model");
+        var combo = (ListBox)win.FindName("Model");
         win.Dispatcher.Invoke(() => { }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
-        combo.IsDropDownOpen = true; win.UpdateLayout();
-        win.Dispatcher.Invoke(() => { }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
-        Console.WriteLine($"{combo.IsLoaded} {combo.IsDropDownOpen} {combo.ItemContainerGenerator.Status} {combo.SelectedValue}");
-        combo.SelectedIndex = 1;
-        if (combo.SelectedValue is not string || combo.ItemContainerGenerator.ContainerFromIndex(1) is not ComboBoxItem) throw new Exception();
-        combo.IsDropDownOpen = false;
+        var all = combo.Items.Count;
+        var picked = combo.Items.Cast<MainWindow.Choice>().First(c => !c.free && c.rank == 0).id;
+        var search = (TextBox)win.FindName("ModelSearch");
+        search.Text = picked; win.Dispatcher.Invoke(() => { }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+        if (combo.Items.Count == 0 || combo.Items.Count >= all) throw new Exception("Search did not filter");
+        combo.SelectedIndex = 0; win.UpdateLayout();
+        var row = (ListBoxItem)combo.ItemContainerGenerator.ContainerFromIndex(0);
+        var star = FindChild<Button>(row);
+        star.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        search.Text = ""; win.Dispatcher.Invoke(() => { }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+        var top = (MainWindow.Choice)combo.Items[0];
+        if (top.id != picked || !top.Favorite || combo.SelectedValue as string != picked) throw new Exception("Starred model not on top");
+        win.UpdateLayout();
+        var pickerShot = new RenderTargetBitmap((int)win.ActualWidth, (int)win.ActualHeight, 96, 96, PixelFormats.Pbgra32); pickerShot.Render(win);
+        var pickerPng = new PngBitmapEncoder(); pickerPng.Frames.Add(BitmapFrame.Create(pickerShot)); using (var f = File.Create("obj/model-picker.png")) pickerPng.Save(f);
+        search.Text = "zzzz-no-model"; win.Dispatcher.Invoke(() => { }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+        if (combo.Items.Count != 0 || !((TextBlock)win.FindName("ModelHint")).Text.StartsWith("No model matches")) throw new Exception("Empty search");
+        search.Text = "";
         win.Close();
         if (win.IsVisible) throw new Exception();
         win.Show();
-        if (((ComboBox)win.FindName("Model")).Items.Count < 10) throw new Exception();
+        if (((ListBox)win.FindName("Model")).Items.Count < 10) throw new Exception();
         app.Shutdown();
         Console.WriteLine("PASS");
     }
+    static T FindChild<T>(DependencyObject root) where T : DependencyObject
+    {
+        for (int i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
+        {
+            var c = VisualTreeHelper.GetChild(root, i);
+            if (c is T t) return t;
+            if (FindChild<T>(c) is T deep) return deep;
+        }
+        return null!;
+    }
 }
-
-
-
-

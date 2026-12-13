@@ -135,22 +135,28 @@ public partial class MainWindow
     {
         if (candidate != null && vault.Bands.TryGetValue(Inventory.Identity(candidate), out var band)) ShowBand(band);
         else EstimateLabel.Text = "";
-        EstimateRow.Visibility = Shown(EstimateLabel.Text != "");
+        EstimateRow.Visibility = EstimateCard.Visibility = Shown(EstimateLabel.Text != "");
         TradePendingText.Text = EstimateLabel.Text != "" || candidate == null ? "" : candidate.Rarity == "Rare"
             ? "Not estimated yet. Search PoE 2 trade, then paste three or more comparable prices below."
             : "Not priced yet. Check poe.ninja, or paste comparable prices below.";
+        TradePending.Visibility = Shown(TradePendingText.Text != "");
+        QuoteCard.Visibility = Shown(Quote.Text != "");
     }
     void ShowBand(Band band, string suffix = "")
     {
         EstimateFigure.Text = $"{band.Median:0.##}";
         EstimateUnit.Text = band.Currency;
         EstimateLabel.Text = band.Describe() + suffix;
-        EstimateRow.Visibility = Visibility.Visible; TradePendingText.Text = "";
+        EstimateRow.Visibility = EstimateCard.Visibility = Visibility.Visible;
+        TradePendingText.Text = ""; TradePending.Visibility = Visibility.Collapsed;
     }
     void TradeForm()
     {
         if (tradeItem == item) return;
         tradeItem = item;
+        LiveSection.Visibility = Visibility.Collapsed; LiveRows.Children.Clear();
+        if (carried is { } next && next.raw == item) Dispatcher.BeginInvoke(() => { if (item == next.raw) ShowListings(next.result, true); });
+        carried = null;
         Asks.Clear(); MaxPrice.Clear(); MinLevel.Clear(); ManualValue.Clear();
         TradeHeading.Text = candidate == null ? "" : $"{candidate.Title} · {candidate.Rarity} {(candidate.Title == candidate.Base ? "" : candidate.Base)}".Trim().ToUpperInvariant();
         TypeFilter.Text = candidate?.Rarity is "Rare" or "Unique" or "Normal" ? candidate.Base : "";
@@ -158,16 +164,33 @@ public partial class MainWindow
         RarityFilter.SelectedValue = candidate?.Rarity ?? "Any"; if (RarityFilter.SelectedIndex < 0) RarityFilter.SelectedIndex = 0;
         PriceUnit.ItemsSource = new[] { "exalted", "divine", "chaos" }.Select(x => new Option(x, char.ToUpper(x[0]) + x[1..])); PriceUnit.SelectedIndex = 0;
         selectedStats.Clear(); TradeRows.Children.Clear();
-        if (candidate != null) foreach (var stat in Trade.Stats(candidate).DistinctBy(s => s.Id))
+        if (candidate != null && statIndex == null) LoadStatIndex();
+        int marks = 0;
+        if (candidate != null) foreach (var stat in Trade.Stats(candidate, statIndex).DistinctBy(s => s.Id))
         {
+            var roll = candidate.Rolls.FirstOrDefault(r => Roll.Plain(r.Text) == stat.Label);
+            var mark = roll == null ? null : Worth.Mark(candidate, roll);
+            if (mark != null) { marks++; mark.Margin = new Thickness(0, 0, 10, 0); }
             var check = new CheckBox { Content = stat.Label, IsChecked = true, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 3, 8, 3) };
             var value = new TextBox { Width = 72, Text = stat.Minimum.ToString(CultureInfo.InvariantCulture), Margin = new Thickness(0, 2, 0, 2), Padding = new Thickness(5), MaxLength = 8 };
-            var row = new DockPanel(); DockPanel.SetDock(value, Dock.Right); row.Children.Add(value); row.Children.Add(check);
+            var row = new DockPanel(); DockPanel.SetDock(value, Dock.Right); row.Children.Add(value);
+            if (mark != null) { DockPanel.SetDock(mark, Dock.Right); row.Children.Add(mark); }
+            row.Children.Add(check);
             TradeRows.Children.Add(row); selectedStats.Add((check, value, stat));
         }
         if (selectedStats.Count == 0) TradeRows.Children.Add(Line("No supported explicit stat filters. Use the base, rarity and price controls above."));
-        else TradeRows.Children.Add(Line("Defaults to 80% of supported rolls. Uncheck to broaden your search."));
+        else TradeRows.Children.Add(Line("Defaults to 80% of each roll." + (marks > 0 ? " A triangle marks modifiers that usually drive the price on this slot; bright marks are top tier." : "") + " Uncheck to broaden your search."));
         DrawEstimate();
+    }
+    Dictionary<string, string>? statIndex;
+    bool loadingIndex;
+    /// The trade stat index arrives once (cached on disk); the form redraws with every modifier covered.
+    async void LoadStatIndex()
+    {
+        if (loadingIndex) return; loadingIndex = true;
+        try { statIndex = await Prices.Stats(); if (candidate != null) { tradeItem = "\0"; TradeForm(); } }
+        catch { }
+        finally { loadingIndex = false; }
     }
     static decimal Amount(string text)
     {
@@ -181,6 +204,98 @@ public partial class MainWindow
         var level = Amount(MinLevel.Text);
         if (level > 100 || level != Math.Truncate(level)) throw new ArgumentException("Item level must be a whole number from 0 to 100.");
         return Trade.Link(currentLeague, TypeFilter.Text, (string)RarityFilter.SelectedValue, Online.IsChecked == true, (int)level, Amount(MaxPrice.Text), (string)PriceUnit.SelectedValue, stats, candidate?.Rarity == "Unique" ? candidate.Title : "");
+    }
+    Dictionary<string, object> FormQuery()
+    {
+        var stats = selectedStats.Where(s => s.check.IsChecked == true).Select(s => s.stat with { Minimum = Amount(s.min.Text) });
+        var level = Amount(MinLevel.Text);
+        if (level > 100 || level != Math.Truncate(level)) throw new ArgumentException("Item level must be a whole number from 0 to 100.");
+        return Trade.Query(TypeFilter.Text, (string)RarityFilter.SelectedValue, Online.IsChecked == true, (int)level, Amount(MaxPrice.Text), (string)PriceUnit.SelectedValue, stats, candidate?.Rarity == "Unique" ? candidate.Title : "");
+    }
+    /// Live listings for the Trade form's filters; the median becomes this item's saved estimate.
+    async void CheckLive(object sender, RoutedEventArgs e)
+    {
+        var league = currentLeague; var original = item;
+        try
+        {
+            Warn();
+            if (league == "") throw new ArgumentException("Choose a league first.");
+            var query = FormQuery();
+            LiveButton.IsEnabled = false; LiveButton.Content = "Checking…";
+            Dictionary<string, QuoteValue>? rates = null;
+            try { rates = await knowledge.Table(league, "Currency"); } catch { }
+            var result = await Prices.Run(league, query, rates, "Filters above");
+            if (original != item || league != currentLeague) return;
+            ShowListings(result); RememberPrice(item, league, result);
+        }
+        // Earlier results stay on screen; only the button says why it is waiting.
+        catch (RateLimited ex) { Warn(ex.Message); Cooldown(LiveButton, ex.Seconds); }
+        catch (ArgumentException ex) { Warn(ex.Message); }
+        catch { Warn("Live listings are unavailable right now. Try again shortly."); }
+        finally { if (!cooling.Contains(LiveButton)) { LiveButton.IsEnabled = true; LiveButton.Content = "Check live listings"; } }
+    }
+    /// Crafting bases: one base type at or above an item level, normal or magic, cheapest online first.
+    async void FindBases(object sender, RoutedEventArgs e)
+    {
+        var league = currentLeague;
+        try
+        {
+            Warn();
+            if (league == "") throw new ArgumentException("Choose a league under Trade first.");
+            var type = BaseType.Text.Trim();
+            if (type == "") throw new ArgumentException("Enter a base type, for example Gold Ring.");
+            var level = Amount(BaseLevel.Text);
+            if (level > 100 || level != Math.Truncate(level)) throw new ArgumentException("Item level must be a whole number from 0 to 100.");
+            var rarity = BaseRarity.SelectedValue as string ?? "Normal";
+            var query = Trade.Query(type, rarity == "Either" ? "Any" : rarity, true, (int)level, 0, "exalted", []);
+            if (rarity == "Either") query["filters"] = new Dictionary<string, object> { ["type_filters"] = new { filters = new { rarity = new { option = "nonunique" } } }, ["misc_filters"] = new { filters = new { ilvl = new { min = (int)level } } } };
+            BaseButton.IsEnabled = false; BaseButton.Content = "Searching…";
+            Dictionary<string, QuoteValue>? rates = null;
+            try { rates = await knowledge.Table(league, "Currency"); } catch { }
+            var result = await Prices.Run(league, query, rates, $"{rarity} {type}" + (level > 0 ? $" · item level {level}+" : ""));
+            recentBases = (DateTime.Now, result.Basis, result);
+            BaseRows.Children.Clear(); BaseBasis.Visibility = Visibility.Visible;
+            BaseBasis.Text = result.Listings.Count == 0 ? "No online listings for this base. Check the spelling or lower the item level." : $"{result.Total} listed online · {result.Basis}" + (result.Band == null ? "" : $" · median {result.Band.Median:0.##} {result.Band.Currency}");
+            foreach (var ask in result.Listings) BaseRows.Children.Add(ListingRow(ask));
+        }
+        catch (RateLimited ex) { Warn(ex.Message); Cooldown(BaseButton, ex.Seconds); }
+        catch (ArgumentException ex) { Warn(ex.Message); }
+        catch { Warn("Live listings are unavailable right now. Try again shortly."); }
+        finally { if (!cooling.Contains(BaseButton)) { BaseButton.IsEnabled = true; BaseButton.Content = "Find bases"; } }
+    }
+    readonly HashSet<Button> cooling = [];
+    /// While the trade site has us waiting, the button counts down instead of inviting another try.
+    async void Cooldown(Button button, int seconds)
+    {
+        var label = button == LiveButton ? "Check live listings" : "Find bases";
+        cooling.Add(button); button.IsEnabled = false;
+        for (int left = Math.Max(1, seconds); left > 0; left--) { button.Content = $"Wait {left} s"; await Task.Delay(1000); }
+        cooling.Remove(button); button.IsEnabled = true; button.Content = label;
+    }
+    void ShowListings(PriceResult result, bool fromCard = false)
+    {
+        LiveSection.Visibility = Visibility.Visible; LiveRows.Children.Clear();
+        LiveBasis.Text = result.Listings.Count == 0 ? "No online listings match. Loosen the minimum rolls or the price cap." : (fromCard ? "From your price check, not the filters above · " : "") + $"{result.Total} listed online · cheapest {result.Listings.Count} shown · {result.Basis}";
+        foreach (var ask in result.Listings) LiveRows.Children.Add(ListingRow(ask));
+        if (result.Band != null)
+        {
+            ShowBand(result.Band, " · live listings");
+            if (candidate != null && stashReady) { vault.Bands[Inventory.Identity(candidate)] = result.Band; Commit(vault, vaultPath); }
+        }
+    }
+    /// One listing on glass: price, then what it is; every modifier in the tooltip.
+    FrameworkElement ListingRow(Listing ask)
+    {
+        var row = new DockPanel { Margin = new Thickness(0, 4, 0, 4), Background = Brushes.Transparent, ToolTip = string.Join("\n", new[] { ask.Title + (ask.Base != "" && ask.Base != ask.Title ? " · " + ask.Base : "") }.Concat(ask.Mods)) };
+        var price = new TextBlock { Text = ask.Price, FontWeight = FontWeights.SemiBold, TextAlignment = TextAlignment.Right, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(10, 0, 0, 0) };
+        System.Windows.Documents.Typography.SetNumeralAlignment(price, FontNumeralAlignment.Tabular);
+        DockPanel.SetDock(price, Dock.Right); row.Children.Add(price);
+        var text = new StackPanel();
+        text.Children.Add(new TextBlock { Text = ask.Title, TextTrimming = TextTrimming.CharacterEllipsis });
+        var meta = new[] { ask.Indexed == DateTime.MinValue ? null : Theme.Ago(ask.Indexed), ask.Level > 0 ? "iLvl " + ask.Level : null, ask.Mods.Count > 0 ? ask.Mods.Count + (ask.Mods.Count == 1 ? " mod" : " mods") : null }.Where(x => x != null);
+        text.Children.Add(Theme.Sized(new TextBlock { Text = string.Join(" · ", meta), Foreground = Palette.Muted, TextTrimming = TextTrimming.CharacterEllipsis }, "SmallSize"));
+        row.Children.Add(text);
+        return row;
     }
     void OpenTrade(object sender, RoutedEventArgs e)
     {

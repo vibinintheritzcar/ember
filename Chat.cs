@@ -8,7 +8,8 @@ namespace Ember;
 
 public partial class MainWindow
 {
-    readonly Knowledge knowledge = new(new HttpClient { Timeout = TimeSpan.FromSeconds(10) });
+    public Knowledge Lookups { get; init; } = new(new HttpClient { Timeout = TimeSpan.FromSeconds(10) });
+    Knowledge knowledge => Lookups;
     readonly List<Message> history = [];
     readonly Router router = new(new HttpClient { Timeout = TimeSpan.FromSeconds(90) });
     CancellationTokenSource? pending;

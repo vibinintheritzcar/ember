@@ -67,6 +67,17 @@
      <TextBlock x:Name="PoolLink" Margin="0,2,0,12"/>
      <Button x:Name="CraftAction" Content="Prepare a crafting question"/>
      <TextBlock x:Name="CraftNote" Style="{StaticResource Hint}" Margin="0,10" Text="Targets are examples from normal modifier families. Base restrictions and special crafts can change the available pool."/>
+     <TextBlock Style="{StaticResource Section}" Text="Find a base to craft on"/>
+     <TextBlock Style="{StaticResource Roomy}" Text="Searches live listings for unmodified or magic bases at or above an item level, cheapest first."/>
+     <TextBlock Style="{StaticResource Field}" Text="Base type" Margin="0,8,0,6"/>
+     <TextBox x:Name="BaseType" MaxLength="100" TextWrapping="NoWrap" ToolTip="Exact base name, for example Gold Ring" AutomationProperties.Name="Base type to craft on"/>
+     <UniformGrid Columns="2">
+      <StackPanel Margin="0,0,6,0"><TextBlock Text="Min item level" Style="{StaticResource Field}" Margin="0,8,0,6"/><TextBox x:Name="BaseLevel" MaxLength="3" AutomationProperties.Name="Minimum item level for bases"/></StackPanel>
+      <StackPanel><TextBlock Text="Rarity" Style="{StaticResource Field}" Margin="0,8,0,6"/><ComboBox x:Name="BaseRarity" SelectedValuePath="id" AutomationProperties.Name="Base rarity"/></StackPanel>
+     </UniformGrid>
+     <Button x:Name="BaseButton" Content="Find bases" HorizontalAlignment="Left" Margin="0,10,0,6"/>
+     <TextBlock x:Name="BaseBasis" Style="{StaticResource Hint}" Visibility="Collapsed"/>
+     <StackPanel x:Name="BaseRows"/>
     </StackPanel>
 
     <StackPanel x:Name="TradePage" Visibility="Collapsed">
@@ -89,18 +100,26 @@
       <ComboBox Grid.Column="1" x:Name="RarityFilter" SelectedValuePath="id" AutomationProperties.Name="Rarity"/>
      </Grid>
      <UniformGrid Columns="3" Margin="0,4,0,0">
-      <StackPanel><TextBlock Text="Min item level" Style="{StaticResource Field}" Margin="0,8,0,6"/><TextBox x:Name="MinLevel" MaxLength="3" AutomationProperties.Name="Minimum item level"/></StackPanel>
-      <StackPanel><TextBlock Text="Max price" Style="{StaticResource Field}" Margin="0,8,0,6"/><TextBox x:Name="MaxPrice" MaxLength="10" AutomationProperties.Name="Maximum price"/></StackPanel>
+      <StackPanel Margin="0,0,6,0"><TextBlock Text="Min item level" Style="{StaticResource Field}" Margin="0,8,0,6"/><TextBox x:Name="MinLevel" MaxLength="3" AutomationProperties.Name="Minimum item level"/></StackPanel>
+      <StackPanel Margin="0,0,6,0"><TextBlock Text="Max price" Style="{StaticResource Field}" Margin="0,8,0,6"/><TextBox x:Name="MaxPrice" MaxLength="10" AutomationProperties.Name="Maximum price"/></StackPanel>
       <StackPanel><TextBlock Text="Currency" Style="{StaticResource Field}" Margin="0,8,0,6"/><ComboBox x:Name="PriceUnit" SelectedValuePath="id" AutomationProperties.Name="Currency"/></StackPanel>
      </UniformGrid>
      <CheckBox x:Name="Online" Content="Online sellers only" IsChecked="True"/>
      <TextBlock Style="{StaticResource Section}" Text="Minimum rolls"/>
      <StackPanel x:Name="TradeRows"/>
-     <Button x:Name="OpenSearch" Style="{StaticResource Primary}" Margin="0,10,0,6">
-      <StackPanel Orientation="Horizontal"><TextBlock Text="Search PoE 2 trade" VerticalAlignment="Center"/><e:Icon Kind="external" Width="15" Height="15" Margin="8,0,0,0"/></StackPanel>
-     </Button>
-     <TextBlock Style="{StaticResource Roomy}" Text="Opens in your browser. Sign in on the trade site first; if it asks, reopen the search afterward."/>
-     <TextBlock Style="{StaticResource Section}" Text="Estimate from comparable prices"/>
+     <DockPanel Margin="0,12,0,6">
+      <Button x:Name="OpenSearch" DockPanel.Dock="Left" Margin="0,0,8,0" ToolTip="Open these filters on the trade site in your browser">
+       <StackPanel Orientation="Horizontal"><TextBlock Text="Trade site" VerticalAlignment="Center"/><e:Icon Kind="external" Width="15" Height="15" Margin="7,0,0,0"/></StackPanel>
+      </Button>
+      <Button x:Name="LiveButton" Style="{StaticResource Primary}" Content="Check live listings"/>
+     </DockPanel>
+     <TextBlock Style="{StaticResource Roomy}" Text="Live listings come from the official trade site without signing in. Searches are paced to the site's limits."/>
+     <StackPanel x:Name="LiveSection" Visibility="Collapsed">
+      <TextBlock Style="{StaticResource Section}" Text="Live listings"/>
+      <TextBlock x:Name="LiveBasis" Style="{StaticResource Hint}" Margin="0,0,0,6"/>
+      <StackPanel x:Name="LiveRows"/>
+     </StackPanel>
+     <TextBlock Style="{StaticResource Section}" Text="Or estimate from prices you paste"/>
      <TextBlock Style="{StaticResource Roomy}" Text="Paste at least three similar prices (8 ex, 10 ex, 12 ex) or complete English items with ~price notes. Full items use the filters above. Bare numbers use the selected currency."/>
      <Button x:Name="ReviewPrice" Content="Send screenshot to AI for price review" Visibility="Collapsed" Margin="0,8,0,0"/>
      <TextBox x:Name="Asks" Height="72" MaxLength="18000" AcceptsReturn="True" VerticalScrollBarVisibility="Auto" AutomationProperties.Name="Comparable prices"/>

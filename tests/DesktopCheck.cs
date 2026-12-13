@@ -20,11 +20,12 @@ class TestGame : GameInput
 class DesktopCheck : HttpMessageHandler
 {
     public bool Empty;
-    public bool ReceivedItems;
+    public bool ReceivedItems, ReceivedWorkbench;
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage req, CancellationToken token)
     {
         var body = await req.Content.ReadAsStringAsync(token);
         ReceivedItems = body.Contains("Test Ring") && body.Contains("Other Ring");
+        ReceivedWorkbench = body.Contains("priceCheck") && body.Contains("listedOnline") && body.Contains("3 exalted");
         var answer = "## Choose **Test Ring**\n\n| Modifier | A | B |\n|---|---|---|\n|Life|50|25|\n|Fire resistance|10%|12%|\n\n- More life on **Test Ring** [1]\n- Check your resistances.";
         var stream = "data: " + JsonSerializer.Serialize(new { choices = new[] { new { delta = new { content = Empty ? "" : answer } } }, usage = new { total_tokens = 236, cost = 0.0012 } }) + "\n\ndata: [DONE]\n";
         return new(System.Net.HttpStatusCode.OK) { Content = new StringContent(stream) };
@@ -37,7 +38,7 @@ class DesktopCheck : HttpMessageHandler
         var journal = new Journal(folder.FullName);
         var p = live ? Profile.Load() : new Profile(Secret: Profile.Protect("dummy"));
         if (live && (p.Model != "meta/muse-ember-1.1:free" || p.Secret == "")) throw new Exception("Expected free model");
-        var profile = new Profile(p.Model, p.Secret, Log: Path.Combine(folder.FullName, "none"), Pinned: "Fixture", Options: new(Research: live, Toggle: "U", Analyze: "J", Capture: "I", Pass: "K"));
+        var profile = new Profile(p.Model, p.Secret, Log: Path.Combine(folder.FullName, "none"), Pinned: "Fixture", Options: new(Research: live, League: "Standard", Toggle: "U", Analyze: "J", Capture: "I", Pass: "K", Price: "O"));
         var app = new Application();
         if (!live)
         {
@@ -49,7 +50,8 @@ class DesktopCheck : HttpMessageHandler
             panel.Close();
         }
         var backend = new DesktopCheck();
-        var game = new TestGame(); var win = new MainWindow(profile, journal, live ? null : new Router(new HttpClient(backend))) { Game = game, RefreshModels = false, ShowActivated = false, ShowInTaskbar = false, Left = -4000 };
+        var trade = new TradeFixture(); var tradeFolder = TradeFixture.Seed();
+        var game = new TestGame(); var win = new MainWindow(profile, journal, live ? null : new Router(new HttpClient(backend))) { Game = game, RefreshModels = false, ShowActivated = false, ShowInTaskbar = false, Left = -4000, Prices = new Market(new HttpClient(trade), tradeFolder), Lookups = new Knowledge(new HttpClient(trade)) };
         win.Show();
         void Tick() => win.Dispatcher.Invoke(() => { }, DispatcherPriority.ApplicationIdle);
         T Find<T>(string name) => (T)win.FindName(name);
@@ -69,7 +71,7 @@ class DesktopCheck : HttpMessageHandler
         if ((GetWindowLongW(hwnd, -20) & 32) == 0) throw new Exception("Click through");
         SendMessage(hwnd, 0x312, 4, 0);
         if ((GetWindowLongW(hwnd, -20) & 32) != 0) throw new Exception("Restore");
-        Click("Setup"); var combo = Find<ComboBox>("Model"); var count = combo.Items.Count;
+        Click("Setup"); var combo = Find<ListBox>("Model"); var count = combo.Items.Count;
         Find<CheckBox>("VisionOnly").IsChecked = true;
         if (combo.Items.Count == 0 || combo.Items.Count >= count || combo.Items.Cast<MainWindow.Choice>().Any(c => !c.vision)) throw new Exception("Vision filter");
         Click("CloseSettings");
@@ -84,6 +86,27 @@ class DesktopCheck : HttpMessageHandler
             Private("ClearShot");
             SendMessage(hwnd, 0x312, 3, 0); Tick();
             if (!Find<FrameworkElement>("Toolkit").IsVisible || !Find<Button>("ModAction").IsEnabled) throw new Exception("Item shortcut");
+            // Price key: copy the hovered item, live listings (fake trade site), card at the cursor, then into the workbench.
+            SendMessage(hwnd, 0x312, 5, 0);
+            Window card = null; var until = DateTime.UtcNow.AddSeconds(8);
+            var cardField = typeof(MainWindow).GetField("card", BindingFlags.Instance | BindingFlags.NonPublic);
+            while (DateTime.UtcNow < until) { Tick(); Thread.Sleep(20); card = (Window)cardField.GetValue(win); if (card != null && ((TextBlock)((FrameworkElement)card.Content).FindName("CardFigure")).Text != "") break; }
+            if (card == null) throw new Exception("Price card " + Find<TextBlock>("Notice").Text);
+            card.Left = -3000; Tick();
+            var view = (FrameworkElement)card.Content; T Part<T>(string n) => (T)view.FindName(n);
+            if (Part<TextBlock>("CardFigure").Text != "3" || Part<TextBlock>("CardUnit").Text != "EXALTED" || Part<StackPanel>("CardAsks").Children.Count != 3 || !((TextBlock)((ContentControl)Part<StackPanel>("CardLines").Children[0]).Content).Text.Contains("42 listed") || card.IsActive || card.ShowActivated) throw new Exception("Price card content " + Part<TextBlock>("CardUnit").Text + "|" + Part<StackPanel>("CardAsks").Children.Count + "|" + win.IsActive + "|" + Part<TextBlock>("CardFigure").Text + " " + ((TextBlock)((ContentControl)Part<StackPanel>("CardLines").Children[0]).Content).Text);
+            if (trade.SentCookie || !trade.LastSearch.Contains("explicit.stat_3299347043")) throw new Exception("Price query");
+            card.UpdateLayout();
+            var shot = new RenderTargetBitmap((int)card.ActualWidth, (int)card.ActualHeight, 96, 96, PixelFormats.Pbgra32); shot.Render(card);
+            var cardPng = new PngBitmapEncoder(); cardPng.Frames.Add(BitmapFrame.Create(shot)); using (var cardFile = File.Create("obj/price-card.png")) cardPng.Save(cardFile);
+            Part<Button>("CardOpen").RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); Tick(); Thread.Sleep(50); Tick();
+            if (cardField.GetValue(win) != null || !Find<FrameworkElement>("TradePage").IsVisible || Find<StackPanel>("LiveRows").Children.Count != 3 || Find<TextBlock>("EstimateFigure").Text != "3") throw new Exception("Card to workbench " + Find<StackPanel>("LiveRows").Children.Count);
+            Find<FrameworkElement>("LiveSection").BringIntoView(); Tick(); Render("trade-live");
+            Find<TextBox>("BaseType").Text = "Gold Ring"; Find<TextBox>("BaseLevel").Text = "75";
+            Click("BaseButton"); until = DateTime.UtcNow.AddSeconds(5);
+            while (Find<StackPanel>("BaseRows").Children.Count == 0 && DateTime.UtcNow < until) { Tick(); Thread.Sleep(20); }
+            if (Find<StackPanel>("BaseRows").Children.Count != 3 || !trade.LastSearch.Contains("\"option\":\"normal\"") || !trade.LastSearch.Contains("\"min\":75")) throw new Exception("Base search " + Find<TextBlock>("BaseBasis").Text);
+            Click("Tab1"); Tick(); Find<FrameworkElement>("BaseRows").BringIntoView(); Tick(); Render("craft-bases"); Click("Tab0");
             game.Target = 0; panel.Close();
             Click("CraftAction"); if (!input.Text.Contains("crafting")) throw new Exception("Craft");
             Click("ToolsButton"); Click("ModAction"); if (!input.Text.Contains("modifier")) throw new Exception("Mods");
@@ -105,7 +128,7 @@ class DesktopCheck : HttpMessageHandler
         var chat = loaded.Single(); var turn = chat.Turns.Single();
         Console.WriteLine(turn.Usage.Label + " · " + turn.Sources.Count + " sources");
         if (live) { Console.WriteLine(turn.Answer[..Math.Min(480, turn.Answer.Length)]); if (turn.Sources.Count == 0 || turn.Usage.Tokens == 0) throw new Exception(); }
-        else if (!backend.ReceivedItems || turn.Usage.Cost != 0.0012m || !RichAnswer.Render(turn).Children.OfType<ScrollViewer>().Any()) throw new Exception("Request/Markdown");
+        else if (!backend.ReceivedItems || !backend.ReceivedWorkbench || turn.Usage.Cost != 0.0012m || !RichAnswer.Render(turn).Children.OfType<ScrollViewer>().Any()) throw new Exception("Request/Markdown");
         if (File.ReadAllText(folder.GetFiles("*.chat").Single().FullName).Contains(turn.Question)) throw new Exception("Not encrypted");
         Click("Plus"); Click("ChatLog");
         var filter = Find<TextBox>("Search"); filter.Text = "NoMatchXXX";
@@ -128,13 +151,23 @@ class DesktopCheck : HttpMessageHandler
             Private("ApplyDisplay"); Tick();
             if (win.Height != Math.Min(520, SystemParameters.WorkArea.Height - 24) || win.Width != 360 || win.Opacity != 0.75 || Find<FrameworkElement>("Shortcut").IsVisible) throw new Exception("Compact");
             Render("compact");
+            // Compact price card and the five-letter shortcut row at the narrow width.
+            using var fake = new System.Windows.Forms.Form { Width = 300, Height = 120, ShowInTaskbar = false, StartPosition = System.Windows.Forms.FormStartPosition.Manual, Left = -2500, Top = 60 };
+            fake.Show(); game.Target = fake.Handle;
+            SendMessage(hwnd, 0x312, 5, 0);
+            Window small = null; var wait = DateTime.UtcNow.AddSeconds(5);
+            var cardSlot = typeof(MainWindow).GetField("card", BindingFlags.Instance | BindingFlags.NonPublic);
+            while (DateTime.UtcNow < wait) { Tick(); Thread.Sleep(20); small = (Window)cardSlot.GetValue(win); if (small != null && ((TextBlock)((FrameworkElement)small.Content).FindName("CardFigure")).Text != "") break; }
+            if (small != null) { small.Left = -3000; Tick(); small.UpdateLayout(); var b = new RenderTargetBitmap((int)small.ActualWidth, (int)small.ActualHeight, 96, 96, PixelFormats.Pbgra32); b.Render(small); var en = new PngBitmapEncoder(); en.Frames.Add(BitmapFrame.Create(b)); using (var f = File.Create("obj/price-card-compact.png")) en.Save(f); small.Close(); }
+            game.Target = 0; fake.Close();
+            Click("Setup"); Tick(); Find<FrameworkElement>("PriceKey").BringIntoView(); Tick(); Render("settings-keys-compact"); Click("CloseSettings");
             SendMessage(hwnd, 0x312, 1, 0); Tick();
             var orb = (Window)typeof(MainWindow).GetField("orb", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(win);
             if (win.IsVisible || orb == null || !orb.IsVisible) throw new Exception("Floating button");
             ((Button)orb.Content).RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); Tick();
             if (!win.IsVisible || orb.IsVisible) throw new Exception("Floating restore");
         }
-        journal.Remove(chat.Id); folder.Delete();
+        journal.Remove(chat.Id); folder.Delete(); Directory.Delete(tradeFolder, true);
         app.Shutdown();
         Console.WriteLine("Desktop PASS");
     }
