@@ -164,7 +164,7 @@ public partial class MainWindow
         if (carried is { } next && next.raw == item) Dispatcher.BeginInvoke(() => { if (item == next.raw) ShowListings(next.result, true); });
         carried = null;
         Asks.Clear(); MaxPrice.Clear(); MinLevel.Clear(); ManualValue.Clear();
-        TradeHeading.Text = candidate == null ? "" : $"{candidate.Title} · {candidate.Rarity} {(candidate.Title == candidate.Base ? "" : candidate.Base)}".Trim().ToUpperInvariant();
+        TradeHeading.Text = candidate == null ? "" : $"{candidate.Title} · {candidate.Rarity} {(candidate.Title == candidate.Base ? "" : candidate.Base)}".Trim();
         TypeFilter.Text = candidate?.Rarity is "Rare" or "Unique" or "Normal" ? candidate.Base : "";
         RarityFilter.ItemsSource = new[] { "Any", "Normal", "Magic", "Rare", "Unique" }.Select(x => new Option(x, x));
         RarityFilter.SelectedValue = candidate?.Rarity ?? "Any"; if (RarityFilter.SelectedIndex < 0) RarityFilter.SelectedIndex = 0;
@@ -345,7 +345,19 @@ public partial class MainWindow
         var last = vault.History.LastOrDefault();
         NetWorth.Text = last == null ? "" : $"{last.Total:0.##}"; NetWorthUnit.Text = last?.Unit ?? "";
         NetWorthRow.Visibility = Shown(last != null);
-        StashCaption.Margin = new Thickness(0, 4, 0, last == null ? 8 : 0);
+        StashSparkline.Children.Clear();
+        if (vault.History.Count >= 2 && last != null)
+        {
+            var prev = vault.History[^2];
+            var pts = vault.History.TakeLast(12).Select(s => (double?)s.Total).ToArray();
+            decimal pct = prev.Total > 0 ? Math.Round((last.Total - prev.Total) / prev.Total * 100m, 1) : 0m;
+            var spark = Theme.Sparkline(pts, pct < 0, false, 48, 16);
+            spark.Margin = new Thickness(0, 0, 8, 0);
+            spark.SetResourceReference(VisibilityProperty, "RoomyVis");
+            StashSparkline.Children.Add(spark);
+            StashSparkline.Children.Add(Theme.Trend(pct));
+        }
+        StashCaption.Margin = new Thickness(0, 0, 0, last == null ? 6 : 2);
         bool empty = candidate == null && vault.Stash.Count == 0;
         StashEmpty.Visibility = Shown(empty); AddGroup.Visibility = Shown(candidate != null);
         SnapshotButton.Visibility = Shown(vault.Stash.Count > 0 || last != null);

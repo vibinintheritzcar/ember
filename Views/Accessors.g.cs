@@ -90,6 +90,7 @@ public partial class MainWindow
     TextBlock PoolLink => Toolkit.PoolLink;
     Button CraftAction => Toolkit.CraftAction;
     TextBlock CraftNote => Toolkit.CraftNote;
+    Expander BaseSearchExpander => Toolkit.BaseSearchExpander;
     TextBox BaseType => Toolkit.BaseType;
     TextBox BaseLevel => Toolkit.BaseLevel;
     ComboBox BaseRarity => Toolkit.BaseRarity;
@@ -138,6 +139,7 @@ public partial class MainWindow
     StackPanel PriceHistorySection => Toolkit.PriceHistorySection;
     TextBlock PriceHistoryMeta => Toolkit.PriceHistoryMeta;
     StackPanel PriceHistoryRows => Toolkit.PriceHistoryRows;
+    Expander ManualEstimateExpander => Toolkit.ManualEstimateExpander;
     Button ReviewPrice => Toolkit.ReviewPrice;
     TextBox Asks => Toolkit.Asks;
     Button EstimateButton => Toolkit.EstimateButton;
@@ -145,16 +147,17 @@ public partial class MainWindow
     StackPanel StashPage => Toolkit.StashPage;
     TextBlock StashTitle => Toolkit.StashTitle;
     TextBlock StashCaption => Toolkit.StashCaption;
-    StackPanel NetWorthRow => Toolkit.NetWorthRow;
+    DockPanel NetWorthRow => Toolkit.NetWorthRow;
+    StackPanel StashSparkline => Toolkit.StashSparkline;
     TextBlock NetWorth => Toolkit.NetWorth;
     TextBlock NetWorthUnit => Toolkit.NetWorthUnit;
     TextBlock Coverage => Toolkit.Coverage;
     Button SnapshotButton => Toolkit.SnapshotButton;
     StackPanel StashEmpty => Toolkit.StashEmpty;
     Button StashToCompare => Toolkit.StashToCompare;
-    StackPanel AddGroup => Toolkit.AddGroup;
-    Button AddStash => Toolkit.AddStash;
+    DockPanel AddGroup => Toolkit.AddGroup;
     TextBox ManualValue => Toolkit.ManualValue;
+    Button AddStash => Toolkit.AddStash;
     Button ReviewStacks => Toolkit.ReviewStacks;
     Expander StackExpander => Toolkit.StackExpander;
     TextBox StackInput => Toolkit.StackInput;

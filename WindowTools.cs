@@ -117,7 +117,7 @@ public partial class MainWindow
     void KeyCopy(Preferences p)
     {
         Shortcut.Text = $"Alt+{p.Price} price · Alt+{p.Analyze} item · Alt+{p.Capture} screenshot · Alt+{p.Toggle} hide";
-        StepAnalyze.Text = $"PRESS ALT+{p.Analyze}";
+        StepAnalyze.Text = $"Press Alt+{p.Analyze}";
         CompareHint.Text = $"Press Alt+{p.Analyze} over an item in game, or copy it with Ctrl+Alt+C and paste it here. A compares with your saved slot unless you paste a second item.";
         CraftEmptyText.Text = $"Crafting checks need an item. Press Alt+{p.Analyze} over one in game, or paste one under Compare.";
         KeyHint.Text = $"Alt+{p.Price} checks live trade prices for the hovered item, without AI. Alt+{p.Analyze} copies the hovered item with the game's Ctrl+Alt+C. Alt+{p.Capture} attaches a game screenshot. Alt+{p.Toggle} hides Ember. Check attachments before sending. Ctrl+1 to Ctrl+7 switch panels.";

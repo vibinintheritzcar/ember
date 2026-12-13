@@ -278,7 +278,7 @@
   <Setter Property="VirtualizingPanel.IsVirtualizing" Value="True"/>
   <Setter Property="VirtualizingPanel.ScrollUnit" Value="Pixel"/>
   <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ListBox">
-   <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="4" Padding="0,3">
+   <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="8" Padding="0,3">
     <ScrollViewer Style="{StaticResource Overlay}" Focusable="False" CanContentScroll="True"><ItemsPresenter/></ScrollViewer>
    </Border>
   </ControlTemplate></Setter.Value></Setter>

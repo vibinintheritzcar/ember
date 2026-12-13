@@ -106,7 +106,7 @@ class DesktopCheck : HttpMessageHandler
             Click("BaseButton"); until = DateTime.UtcNow.AddSeconds(5);
             while (Find<StackPanel>("BaseRows").Children.Count == 0 && DateTime.UtcNow < until) { Tick(); Thread.Sleep(20); }
             if (Find<StackPanel>("BaseRows").Children.Count != 3 || !trade.LastSearch.Contains("\"option\":\"normal\"") || !trade.LastSearch.Contains("\"min\":75")) throw new Exception("Base search " + Find<TextBlock>("BaseBasis").Text);
-            Click("Tab1"); Tick(); Find<FrameworkElement>("BaseRows").BringIntoView(); Tick(); Render("craft-bases");
+            Click("Tab1"); Find<Expander>("BaseSearchExpander").IsExpanded = true; Tick(); Find<FrameworkElement>("BaseRows").BringIntoView(); Tick(); Render("craft-bases");
             // M3: Price history (local recorded checkpoints), currency exchange rates + daily history, and unique roll grading.
             Click("Tab2"); Tick();
             if (!Find<FrameworkElement>("PriceHistorySection").IsVisible || Find<StackPanel>("PriceHistoryRows").Children.Count == 0) throw new Exception("Price history section");

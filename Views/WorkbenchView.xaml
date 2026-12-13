@@ -21,7 +21,7 @@
      <TextBlock x:Name="CompareHint" Style="{StaticResource Roomy}" Margin="0,0,0,10"/>
      <ContentControl x:Name="DeltaCard" Style="{StaticResource Label}" Margin="0,0,0,12" Visibility="Collapsed">
       <StackPanel>
-       <TextBlock Text="A MINUS B · LISTED CHANGES" Margin="0,4,0,0"/>
+       <TextBlock Text="A minus B · listed changes" FontWeight="SemiBold" Margin="0,0,0,4"/>
        <StackPanel Orientation="Horizontal" Margin="0,2,0,6"><TextBlock x:Name="DeltaFigure" Style="{StaticResource Figure}"/><TextBlock x:Name="DeltaUnit" Style="{StaticResource Unit}"/></StackPanel>
        <StackPanel x:Name="DeltaRows"/>
        <TextBlock x:Name="Delta" Visibility="Collapsed"/>
@@ -29,9 +29,9 @@
      </ContentControl>
      <ContentControl x:Name="GradeCard" Style="{StaticResource Label}" Margin="0,0,0,12" Visibility="Collapsed">
       <StackPanel>
-       <TextBlock x:Name="GradeHeading" TextWrapping="Wrap" Margin="0,4,0,0"/>
+       <TextBlock x:Name="GradeHeading" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,4"/>
        <StackPanel x:Name="GradeFigureRow" Orientation="Horizontal" Margin="0,2,0,6"><TextBlock x:Name="GradeFigure" Style="{StaticResource Figure}"/><TextBlock x:Name="GradeUnit" Style="{StaticResource Unit}"/></StackPanel>
-       <ContentControl Style="{StaticResource Line}"><TextBlock x:Name="GradeSummary" TextWrapping="Wrap" LineHeight="20"/></ContentControl>
+       <ContentControl Style="{StaticResource Line}"><TextBlock x:Name="GradeSummary" TextWrapping="Wrap" LineHeight="20" Foreground="{x:Static e:Palette.Muted}"/></ContentControl>
       </StackPanel>
      </ContentControl>
      <ContentControl x:Name="HazardCard" Style="{StaticResource Label}" Margin="0,0,0,12" Visibility="Collapsed">
@@ -79,40 +79,43 @@
       <TextBlock x:Name="CraftEmptyText" TextWrapping="Wrap"/>
       <Button x:Name="CraftToCompare" Style="{StaticResource Primary}" Content="Go to Compare" HorizontalAlignment="Left" Margin="0,12,0,0"/>
      </StackPanel>
-     <ContentControl x:Name="CraftCard" Style="{StaticResource Label}">
+      <ContentControl x:Name="CraftCard" Style="{StaticResource Label}">
       <StackPanel>
-       <TextBlock x:Name="CraftHeading" TextWrapping="Wrap" Margin="0,4,0,0"/>
+       <TextBlock x:Name="CraftHeading" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,4"/>
        <StackPanel x:Name="CraftFigureRow" Orientation="Horizontal" Margin="0,2,0,6"><TextBlock x:Name="CraftFigure" Style="{StaticResource Figure}"/><TextBlock x:Name="CraftUnit" Style="{StaticResource Unit}"/></StackPanel>
-       <ContentControl Style="{StaticResource Line}"><TextBlock x:Name="CraftVerdict" TextWrapping="Wrap" LineHeight="20"/></ContentControl>
+       <ContentControl Style="{StaticResource Line}"><TextBlock x:Name="CraftVerdict" TextWrapping="Wrap" LineHeight="20" Foreground="{x:Static e:Palette.Muted}"/></ContentControl>
       </StackPanel>
      </ContentControl>
      <StackPanel x:Name="CraftTargets" Margin="0,2,0,0"/>
-     <TextBlock x:Name="CraftBody" TextWrapping="Wrap" LineHeight="22" Margin="0,12,0,10"/>
-     <TextBlock x:Name="PoolLink" Margin="0,2,0,12"/>
-     <Button x:Name="CraftAction" Content="Prepare a crafting question"/>
-     <TextBlock x:Name="CraftNote" Style="{StaticResource Hint}" Margin="0,10" Text="Targets are examples from normal modifier families. Base restrictions and special crafts can change the available pool."/>
-     <TextBlock Style="{StaticResource Section}" Text="Find a base to craft on"/>
-     <TextBlock Style="{StaticResource Roomy}" Text="Searches live listings for unmodified or magic bases at or above an item level, cheapest first."/>
-     <TextBlock Style="{StaticResource Field}" Text="Base type" Margin="0,8,0,6"/>
-     <TextBox x:Name="BaseType" MaxLength="100" TextWrapping="NoWrap" ToolTip="Exact base name, for example Gold Ring" AutomationProperties.Name="Base type to craft on"/>
-     <UniformGrid Columns="2">
-      <StackPanel Margin="0,0,6,0"><TextBlock Text="Min item level" Style="{StaticResource Field}" Margin="0,8,0,6"/><TextBox x:Name="BaseLevel" MaxLength="3" AutomationProperties.Name="Minimum item level for bases"/></StackPanel>
-      <StackPanel><TextBlock Text="Rarity" Style="{StaticResource Field}" Margin="0,8,0,6"/><ComboBox x:Name="BaseRarity" SelectedValuePath="id" AutomationProperties.Name="Base rarity"/></StackPanel>
-     </UniformGrid>
-     <Button x:Name="BaseButton" Content="Find bases" HorizontalAlignment="Left" Margin="0,10,0,6"/>
-     <TextBlock x:Name="BaseBasis" Style="{StaticResource Hint}" Visibility="Collapsed"/>
-     <StackPanel x:Name="BaseRows"/>
+     <TextBlock x:Name="CraftBody" TextWrapping="Wrap" LineHeight="20" Foreground="{x:Static e:Palette.Muted}" Margin="0,10,0,8"/>
+     <TextBlock x:Name="PoolLink" Margin="0,2,0,10"/>
+     <Button x:Name="CraftAction" Content="Prepare a crafting question" HorizontalAlignment="Left"/>
+     <TextBlock x:Name="CraftNote" Style="{StaticResource Roomy}" Margin="0,8,0,4" Text="Targets are examples from normal modifier families. Base restrictions and special crafts can change the available pool."/>
+     <Expander x:Name="BaseSearchExpander" Header="Find a base to craft on" Margin="0,12,0,0">
+      <StackPanel>
+       <TextBlock Style="{StaticResource Roomy}" Margin="0,2,0,4" Text="Searches live listings for normal or magic bases at or above an item level, cheapest first."/>
+       <TextBlock Style="{StaticResource Field}" Text="Base type" Margin="0,6,0,4"/>
+       <TextBox x:Name="BaseType" MaxLength="100" TextWrapping="NoWrap" ToolTip="Exact base name, for example Gold Ring" AutomationProperties.Name="Base type to craft on"/>
+       <UniformGrid Columns="2">
+        <StackPanel Margin="0,0,6,0"><TextBlock Text="Min item level" Style="{StaticResource Field}" Margin="0,8,0,4"/><TextBox x:Name="BaseLevel" MaxLength="3" AutomationProperties.Name="Minimum item level for bases"/></StackPanel>
+        <StackPanel><TextBlock Text="Rarity" Style="{StaticResource Field}" Margin="0,8,0,4"/><ComboBox x:Name="BaseRarity" SelectedValuePath="id" AutomationProperties.Name="Base rarity"/></StackPanel>
+       </UniformGrid>
+       <Button x:Name="BaseButton" Content="Find bases" HorizontalAlignment="Left" Margin="0,10,0,6"/>
+       <TextBlock x:Name="BaseBasis" Style="{StaticResource Hint}" Visibility="Collapsed"/>
+       <StackPanel x:Name="BaseRows"/>
+      </StackPanel>
+     </Expander>
     </StackPanel>
 
     <StackPanel x:Name="TradePage" Visibility="Collapsed">
      <TextBlock x:Name="TradeEmpty" TextWrapping="Wrap" Margin="0,0,0,4" Text="No item attached. Search by base type below, or paste an item under Compare to price it."/>
      <ContentControl x:Name="TradeCard" Style="{StaticResource Label}" Margin="0,0,0,10">
       <StackPanel>
-       <TextBlock x:Name="TradeHeading" TextWrapping="Wrap" Margin="0,4,0,0"/>
+       <TextBlock x:Name="TradeHeading" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,4"/>
        <StackPanel x:Name="EstimateRow" Orientation="Horizontal" Margin="0,2,0,6"><TextBlock x:Name="EstimateFigure" Style="{StaticResource Figure}"/><TextBlock x:Name="EstimateUnit" Style="{StaticResource Unit}"/></StackPanel>
-       <ContentControl x:Name="EstimateCard" Style="{StaticResource Line}"><TextBlock x:Name="EstimateLabel" TextWrapping="Wrap" LineHeight="20"/></ContentControl>
-       <ContentControl x:Name="TradePending" Style="{StaticResource Line}"><TextBlock x:Name="TradePendingText" TextWrapping="Wrap" LineHeight="20"/></ContentControl>
-       <ContentControl x:Name="QuoteCard" Style="{StaticResource Line}"><TextBlock x:Name="Quote" TextWrapping="Wrap" LineHeight="20"/></ContentControl>
+       <ContentControl x:Name="EstimateCard" Style="{StaticResource Line}"><TextBlock x:Name="EstimateLabel" TextWrapping="Wrap" LineHeight="20" Foreground="{x:Static e:Palette.Muted}"/></ContentControl>
+       <ContentControl x:Name="TradePending" Style="{StaticResource Line}"><TextBlock x:Name="TradePendingText" TextWrapping="Wrap" LineHeight="20" Foreground="{x:Static e:Palette.Muted}"/></ContentControl>
+       <ContentControl x:Name="QuoteCard" Style="{StaticResource Line}"><TextBlock x:Name="Quote" TextWrapping="Wrap" LineHeight="20" Foreground="{x:Static e:Palette.Muted}"/></ContentControl>
       </StackPanel>
      </ContentControl>
      <Button x:Name="PriceButton" Content="Check price on poe.ninja" Margin="0,0,0,8" HorizontalAlignment="Left"/>
@@ -173,35 +176,41 @@
       <TextBlock x:Name="PriceHistoryMeta" Style="{StaticResource Hint}" Margin="0,0,0,6"/>
       <StackPanel x:Name="PriceHistoryRows"/>
      </StackPanel>
-     <TextBlock Style="{StaticResource Section}" Text="Or estimate from prices you paste"/>
-     <TextBlock Style="{StaticResource Roomy}" Text="Paste at least three similar prices (8 ex, 10 ex, 12 ex) or complete English items with ~price notes. Full items use the filters above. Bare numbers use the selected currency."/>
-     <Button x:Name="ReviewPrice" Content="Send screenshot to AI for price review" Visibility="Collapsed" Margin="0,8,0,0"/>
-     <TextBox x:Name="Asks" Height="72" MaxLength="18000" AcceptsReturn="True" VerticalScrollBarVisibility="Auto" AutomationProperties.Name="Comparable prices"/>
-     <Button x:Name="EstimateButton" Content="Calculate price range" HorizontalAlignment="Left"/>
-     <Button x:Name="MarketAction" Content="Ask about value drivers" Margin="0,10,0,0" HorizontalAlignment="Left"/>
+     <Expander x:Name="ManualEstimateExpander" Header="Estimate from pasted prices" Margin="0,14,0,4">
+      <StackPanel>
+       <TextBlock Style="{StaticResource Roomy}" Margin="0,2,0,4" Text="Paste at least three similar prices (8 ex, 10 ex, 12 ex) or complete English items with ~price notes."/>
+       <Button x:Name="ReviewPrice" Content="Send screenshot to AI for price review" Visibility="Collapsed" Margin="0,6,0,0"/>
+       <TextBox x:Name="Asks" Height="64" MaxLength="18000" AcceptsReturn="True" VerticalScrollBarVisibility="Auto" AutomationProperties.Name="Comparable prices"/>
+       <DockPanel Margin="0,4,0,0">
+        <Button x:Name="EstimateButton" DockPanel.Dock="Left" Style="{StaticResource Small}" Content="Calculate range" Margin="0,0,8,0"/>
+        <Button x:Name="MarketAction" Style="{StaticResource Small}" Content="Ask about value drivers" HorizontalAlignment="Left"/>
+       </DockPanel>
+      </StackPanel>
+     </Expander>
     </StackPanel>
 
     <StackPanel x:Name="StashPage" Visibility="Collapsed">
      <TextBlock x:Name="StashTitle" Style="{StaticResource Hint}" Margin="0,0,0,8" Visibility="{DynamicResource RoomyVis}"/>
      <ContentControl Style="{StaticResource Label}">
       <StackPanel>
-       <TextBlock x:Name="StashCaption" Text="STASH VALUE · LATEST SNAPSHOT" Margin="0,4,0,0"/>
-       <StackPanel x:Name="NetWorthRow" Orientation="Horizontal" Margin="0,2,0,6"><TextBlock x:Name="NetWorth" Style="{StaticResource Figure}"/><TextBlock x:Name="NetWorthUnit" Style="{StaticResource Unit}"/></StackPanel>
-       <ContentControl Style="{StaticResource Line}"><TextBlock x:Name="Coverage" TextWrapping="Wrap" LineHeight="20"/></ContentControl>
+       <TextBlock x:Name="StashCaption" Text="Stash value" FontWeight="SemiBold" Margin="0,0,0,4"/>
+       <DockPanel x:Name="NetWorthRow" Margin="0,2,0,6">
+        <StackPanel x:Name="StashSparkline" DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center"/>
+        <StackPanel Orientation="Horizontal"><TextBlock x:Name="NetWorth" Style="{StaticResource Figure}"/><TextBlock x:Name="NetWorthUnit" Style="{StaticResource Unit}"/></StackPanel>
+       </DockPanel>
+       <ContentControl Style="{StaticResource Line}"><TextBlock x:Name="Coverage" TextWrapping="Wrap" LineHeight="20" Foreground="{x:Static e:Palette.Muted}"/></ContentControl>
       </StackPanel>
      </ContentControl>
      <Button x:Name="SnapshotButton" Style="{StaticResource Primary}" Content="Reprice and save snapshot" Margin="0,12,0,4"/>
      <TextBlock Style="{StaticResource Section}" Text="Holdings"/>
      <StackPanel x:Name="StashEmpty">
-      <TextBlock TextWrapping="Wrap" Text="Nothing tracked yet. Add an item from Compare, or import currency stacks below."/>
-      <Button x:Name="StashToCompare" Content="Go to Compare" HorizontalAlignment="Left" Margin="0,10,0,0"/>
+      <TextBlock TextWrapping="Wrap" Foreground="{x:Static e:Palette.Muted}" Text="Nothing tracked yet. Add an item from Compare, or import currency stacks below."/>
+      <Button x:Name="StashToCompare" Style="{StaticResource Small}" Content="Go to Compare" HorizontalAlignment="Left" Margin="0,10,0,0"/>
      </StackPanel>
-     <StackPanel x:Name="AddGroup">
-      <Button x:Name="AddStash" Content="Add item A" HorizontalAlignment="Left"/>
-      <TextBlock Style="{StaticResource Field}" Text="Value per item in Divine Orbs (optional)"/>
-      <TextBox x:Name="ManualValue" MaxLength="12" TextWrapping="NoWrap" AutomationProperties.Name="Manual value per item"/>
-      <TextBlock Style="{StaticResource Roomy}" Text="Leave blank for live prices or a saved rare estimate."/>
-     </StackPanel>
+     <DockPanel x:Name="AddGroup" Margin="0,2,0,4">
+      <TextBox x:Name="ManualValue" DockPanel.Dock="Right" Width="76" MaxLength="12" TextWrapping="NoWrap" Margin="8,0,0,0" ToolTip="Optional fixed value per item in Divine Orbs (leave blank for live price)" AutomationProperties.Name="Manual value per item"/>
+      <Button x:Name="AddStash" Style="{StaticResource Small}" Content="Add item A" HorizontalAlignment="Stretch"/>
+     </DockPanel>
      <Button x:Name="ReviewStacks" Content="Send screenshot to AI for stack review" Visibility="Collapsed" Margin="0,8,0,0"/>
      <Expander x:Name="StackExpander" Header="Import currency stacks" Margin="0,10,0,8">
       <StackPanel>

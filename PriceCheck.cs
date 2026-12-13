@@ -39,7 +39,7 @@ public partial class MainWindow
         Gear gear;
         try { gear = Gear.Read(raw); }
         catch { ShowCard("UNREADABLE ITEM", "", "", ["Copy the item with Ctrl+Alt+C in game and paste it in the workbench."], "", []); return; }
-        string title = (gear.Title == gear.Base ? gear.Rarity + " " + gear.Base : gear.Title + " · " + gear.Rarity + " " + gear.Base).ToUpperInvariant();
+        string title = gear.Title == gear.Base ? gear.Rarity + " " + gear.Base : gear.Title + " · " + gear.Rarity + " " + gear.Base;
         ShowCard(title, "", "", ["Checking live listings…"], "", []);
         try
         {

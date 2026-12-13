@@ -42,7 +42,7 @@ public partial class MainWindow
     void ShowCraft(string text)
     {
         craftText = text;
-        CraftHeading.Text = candidate == null ? "" : $"{candidate.Title} · {candidate.Rarity} {(candidate.Title == candidate.Base ? "" : candidate.Base)}".Trim().ToUpperInvariant();
+        CraftHeading.Text = candidate == null ? "" : $"{candidate.Title} · {candidate.Rarity} {(candidate.Title == candidate.Base ? "" : candidate.Base)}".Trim();
         int open = -1;
         if (candidate is { Rarity: "Magic" or "Rare" } g && !g.Rolls.Any(r => r.Side == "" || r.Side is "Prefix" or "Suffix" && r.Group == ""))
         {
@@ -171,7 +171,7 @@ public partial class MainWindow
         if (candidate is { Rarity: "Unique" } uniq && DeltaCard.Visibility != Visibility.Visible)
         {
             var g = uniq.Grade();
-            GradeHeading.Text = $"UNIQUE ROLL GRADE · {uniq.Title}".ToUpperInvariant();
+            GradeHeading.Text = $"{uniq.Title} · Roll grade";
             GradeFigure.Text = g == null ? "" : g.Score.ToString();
             GradeUnit.Text = g == null ? "" : "PERCENT";
             GradeFigureRow.Visibility = Shown(g != null);
@@ -237,6 +237,7 @@ public partial class MainWindow
         CraftEmpty.Visibility = Shown(candidate == null);
         if (candidate != null && candidate.Base != "" && candidate.Rarity != "Unique") { BaseType.Text = candidate.Base; BaseLevel.Text = candidate.Level > 0 ? candidate.Level.ToString() : ""; }
         CraftCard.Visibility = CraftAction.Visibility = CraftNote.Visibility = PoolLink.Visibility = Shown(candidate != null);
+        BaseSearchExpander.IsExpanded = candidate == null;
         ShowCraft(candidate?.Craft([]) ?? "");
         PoolLink.Inlines.Clear();
         DrawSlots(); TradeForm();
