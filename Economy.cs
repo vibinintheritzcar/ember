@@ -26,7 +26,8 @@ public sealed partial class Knowledge
     }
     public async Task<Dictionary<string, QuoteValue>> Table(string league, string category, CancellationToken ct = default)
     {
-        var path = category == "Currency" ? "exchange/current" : "stash/current/item";
+        bool exchange = category is "Currency" or "Delirium";
+        var path = exchange ? "exchange/current" : "stash/current/item";
         var url = Ninja + "api/economy/" + path + "/overview?league=" + Uri.EscapeDataString(league) + "&type=" + Uri.EscapeDataString(category);
         using var doc = JsonDocument.Parse(await Get(url, ct));
         var root = doc.RootElement;
@@ -34,7 +35,7 @@ public sealed partial class Knowledge
         var result = new Dictionary<string, QuoteValue>(StringComparer.OrdinalIgnoreCase);
         var names = new Dictionary<string, string>();
         var details = new Dictionary<string, string>();
-        if (category == "Currency") foreach (var i in root.GetProperty("items").EnumerateArray())
+        if (exchange) foreach (var i in root.GetProperty("items").EnumerateArray())
         {
             var id = i.GetProperty("id").ToString();
             names[id] = i.GetProperty("name").ToString();
@@ -44,12 +45,12 @@ public sealed partial class Knowledge
         {
             if (!line.TryGetProperty("primaryValue", out var price) || price.ValueKind != JsonValueKind.Number || !price.TryGetDecimal(out var amount) || amount <= 0) continue;
             var rawId = line.TryGetProperty("id", out var idEl) ? idEl.ToString() : "";
-            var name = category == "Currency" ? names.GetValueOrDefault(rawId) : line.GetProperty("name").GetString();
+            var name = exchange ? names.GetValueOrDefault(rawId) : line.GetProperty("name").GetString();
             if (string.IsNullOrEmpty(name)) continue;
             if (line.TryGetProperty("corrupted", out var corrupted) && corrupted.ValueKind == JsonValueKind.True) continue;
             var listings = line.TryGetProperty("listingCount", out var count) && count.TryGetInt32(out var lc) ? lc : 0;
             var volume = line.TryGetProperty("volumePrimaryValue", out var vol) && vol.ValueKind == JsonValueKind.Number && vol.TryGetDecimal(out var v) ? v : 0m;
-            var detailsId = category == "Currency" ? details.GetValueOrDefault(rawId, "") : (line.TryGetProperty("detailsId", out var d) && d.ValueKind == JsonValueKind.String ? d.GetString()! : "");
+            var detailsId = exchange ? details.GetValueOrDefault(rawId, "") : (line.TryGetProperty("detailsId", out var d) && d.ValueKind == JsonValueKind.String ? d.GetString()! : "");
             var (change, spark) = ReadSparkline(line);
             if (!result.TryGetValue(name, out var previous) || previous.Count < listings) result[name] = new(amount, unit, listings, change, spark, volume, detailsId);
         }

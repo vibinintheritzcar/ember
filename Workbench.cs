@@ -125,7 +125,7 @@ public partial class MainWindow
     {
         if (TradeLeague.SelectedValue == null) return;
         Quote.Text = ""; Asks.Clear(); ManualValue.Clear(); StackInput.Clear();
-        leagueRates = null; ratesLeague = ""; selectedRate = ""; itemQuote = null;
+        leagueRates = null; deliriumRates = null; ratesLeague = ""; deliriumLeague = ""; selectedRate = ""; itemQuote = null;
         RateRows.Children.Clear(); RateHistory.Children.Clear(); RateHistory.Visibility = Visibility.Collapsed;
         vaultPath = Inventory.Location("@stash", currentLeague);
         LeagueLine.Text = "· " + currentLeague;
@@ -754,6 +754,25 @@ public partial class MainWindow
         catch { Warn("Could not copy to clipboard."); }
     }
 
+    Dictionary<string, QuoteValue>? deliriumRates;
+    string deliriumLeague = "";
+    bool loadingDelirium;
+    async void EnsureAnointPrices()
+    {
+        var league = currentLeague;
+        if (league == "") { DrawAnoints(); return; }
+        if (deliriumRates != null && deliriumLeague == league && leagueRates != null && ratesLeague == league) { DrawAnoints(); return; }
+        if (loadingDelirium) return;
+        loadingDelirium = true;
+        try
+        {
+            if (leagueRates == null || ratesLeague != league) { leagueRates = await knowledge.Table(league, "Currency"); ratesLeague = league; }
+            deliriumRates = await knowledge.Table(league, "Delirium"); deliriumLeague = league;
+            if (league == currentLeague) DrawAnoints();
+        }
+        catch { }
+        finally { loadingDelirium = false; }
+    }
     void DrawAnoints()
     {
         AnointRows.Children.Clear();
@@ -763,11 +782,21 @@ public partial class MainWindow
             AnointRows.Children.Add(new TextBlock { Text = "No matching anoints found.", Style = (Style)FindResource("Hint") });
             return;
         }
+        var ex = leagueRates != null && leagueRates.TryGetValue("Exalted Orb", out var exQ) && exQ.Value > 0 ? exQ.Value : 0m;
         foreach (var r in matches)
         {
-            var card = new Border { Background = Palette.Field, BorderBrush = Palette.Seam, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(6), Padding = new Thickness(9, 6, 9, 6), Margin = new Thickness(0, 2, 0, 2) };
+            var (costDiv, breakdown) = Anoints.Price(r, deliriumRates, ex);
+            var card = new Border { Background = Palette.Field, BorderBrush = Palette.Seam, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(6), Padding = new Thickness(9, 6, 9, 6), Margin = new Thickness(0, 2, 0, 2), ToolTip = breakdown == "" ? null : breakdown };
             var stack = new StackPanel();
-            stack.Children.Add(Theme.Sized(new TextBlock { Text = r.name, FontWeight = FontWeights.SemiBold, Foreground = Palette.Text }, "SmallSize"));
+            var top = new DockPanel();
+            if (costDiv is decimal cd)
+            {
+                var price = Theme.Sized(new TextBlock { Text = FormatRate(cd, ex), FontWeight = FontWeights.SemiBold, Foreground = Palette.Text, TextAlignment = TextAlignment.Right, Margin = new Thickness(8, 0, 0, 0) }, "SmallSize");
+                System.Windows.Documents.Typography.SetNumeralAlignment(price, FontNumeralAlignment.Tabular);
+                DockPanel.SetDock(price, Dock.Right); top.Children.Add(price);
+            }
+            top.Children.Add(Theme.Sized(new TextBlock { Text = r.name, FontWeight = FontWeights.SemiBold, Foreground = Palette.Text, TextTrimming = TextTrimming.CharacterEllipsis }, "SmallSize"));
+            stack.Children.Add(top);
             stack.Children.Add(Theme.Sized(new TextBlock { Text = string.Join(" + ", r.emotions.Select(e => e.Replace("Distilled ", ""))), Foreground = Palette.Gain, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 1, 0, 1) }, "SmallSize"));
             stack.Children.Add(Theme.Sized(new TextBlock { Text = r.effect, Foreground = Palette.Muted, TextWrapping = TextWrapping.Wrap }, "SmallSize"));
             card.Child = stack;

@@ -208,17 +208,31 @@ public partial class MainWindow
             var row = new DockPanel { Margin = new Thickness(0, 4, 0, 4) };
             if (w.Incoming)
             {
+                var actions = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(6, 0, 0, 0) };
+                Button QuickCopy(string label, string reply, string tip)
+                {
+                    var b = new Button { Style = (Style)FindResource("Small"), Content = label, Padding = new Thickness(7, 3, 7, 3), Margin = new Thickness(0, 0, 4, 0), ToolTip = tip };
+                    b.Click += (_, _) =>
+                    {
+                        try { Clipboard.SetText(reply); b.Content = "✓"; Dispatcher.BeginInvoke(async () => { await Task.Delay(1000); b.Content = label; }); }
+                        catch { Warn("Could not copy reply to clipboard."); }
+                    };
+                    return b;
+                }
+                actions.Children.Add(QuickCopy("1m", $"@{w.Player} One moment, finishing a map!", "Copy 'one moment' whisper reply to clipboard"));
+                actions.Children.Add(QuickCopy("TY", $"@{w.Player} Thanks for the trade, gl!", "Copy 'thanks for the trade' reply to clipboard"));
                 var btn = new Button
                 {
                     Style = (Style)FindResource("Small"),
                     Content = isSold ? "Sold" : "Mark sold",
                     Foreground = isSold ? Palette.Gain : Palette.Text,
-                    VerticalAlignment = VerticalAlignment.Center,
-                    Margin = new Thickness(8, 0, 0, 0)
+                    Padding = new Thickness(8, 3, 8, 3),
+                    VerticalAlignment = VerticalAlignment.Center
                 };
                 var wid = w.Id;
                 btn.Click += (_, _) => { if (!soldWhispers.Add(wid)) soldWhispers.Remove(wid); DrawWhispers(); };
-                DockPanel.SetDock(btn, Dock.Right); row.Children.Add(btn);
+                actions.Children.Add(btn);
+                DockPanel.SetDock(actions, Dock.Right); row.Children.Add(actions);
             }
             var price = Theme.Sized(new TextBlock { Text = $"{w.Amount:0.##} {w.Currency}", FontWeight = FontWeights.SemiBold, Foreground = w.Incoming ? Palette.Gain : Palette.Muted, TextAlignment = TextAlignment.Right, VerticalAlignment = VerticalAlignment.Center }, "SmallSize");
             System.Windows.Documents.Typography.SetNumeralAlignment(price, FontNumeralAlignment.Tabular);

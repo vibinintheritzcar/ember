@@ -250,6 +250,10 @@ class Check : HttpMessageHandler
         var anointHits = Anoints.Search("lightning");
         if (anointHits.Count < 2 || !anointHits.Any(a => a.name == "Wild Storm"))
             throw new Exception("Anoint search failed");
+        var delMap = new Dictionary<string, QuoteValue> { ["Liquid Despair"] = new(0.08m, "divine"), ["Liquid Disgust"] = new(0.04m, "divine"), ["Liquid Envy"] = new(0.02m, "divine") };
+        var (aCost, aBreak) = Anoints.Price(anointHits.First(a => a.name == "Wild Storm"), delMap, 0.01m);
+        if (aCost != 0.14m || !aBreak.Contains("Despair: 8 ex"))
+            throw new Exception($"Anoint pricing failed: {aCost} | {aBreak}");
         app.Shutdown();
         Console.WriteLine("PASS");
     }

@@ -58,7 +58,7 @@ public partial class MainWindow
         RegexExpander.Expanded += (_, _) => { if (RegexOptions.Children.Count == 0) DrawRegexOptions(); };
         CopyRegex.Click += CopyGeneratedRegex;
         AnointSearch.TextChanged += (_, _) => { AnointSearchHint.Visibility = Shown(AnointSearch.Text == ""); DrawAnoints(); };
-        AnointExpander.Expanded += (_, _) => { DrawAnoints(); UpdateSpirit(); };
+        AnointExpander.Expanded += (_, _) => { DrawAnoints(); UpdateSpirit(); EnsureAnointPrices(); };
         SpiritMax.TextChanged += (_, _) => UpdateSpirit(); SpiritCosts.TextChanged += (_, _) => UpdateSpirit();
         BaseRarity.ItemsSource = new[] { "Normal", "Magic", "Either" }.Select(x => new Option(x, x)); BaseRarity.SelectedIndex = 0;
         ReviewPrice.Click += ReadImage; ReviewStacks.Click += ReadImage;

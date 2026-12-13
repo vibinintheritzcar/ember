@@ -13,7 +13,7 @@ The icon rail on the left switches panels: Chat, Item workbench, Stash value, Ch
    - Each row shows the price per million input tokens and whether the model accepts images. **Vision only** hides the rest.
    - The bundled catalog works offline. It refreshes from OpenRouter, rankings included, without sending a key.
 2. Open **My build** (person icon). Auto follows the latest English level-up entry. Pin a detected character or enter a name and select **Add character**. Enter skills, equipment, passives and goals manually. Save applies all edited profiles. Selecting a different character clears current chat and attachments. Saved chats remain accessible under their original profile.
-3. Use **Game context** (pin icon) to review the live connection indicator (green connected, orange waiting, red log error), logged class, level, location, inferred campaign act, offline **Campaign guide** (Acts 1–6 permanent rewards checklist), offline **Endgame & Atlas reference**, read-only **Trade whispers** log (with one-click **Mark sold** session earnings tracking from `Client.txt`), and session/map pace history (maps completed and average clear time). Preview shows base messages, including the system prompt, recent exchanges and draft. Live references are added on send. The screenshot thumbnail identifies an image that will be sent once.
+3. Use **Game context** (pin icon) to review the live connection indicator (green connected, orange waiting, red log error), logged class, level, location, inferred campaign act, offline **Campaign guide** (Acts 1–6 permanent rewards checklist), offline **Endgame & Atlas reference**, read-only **Trade whispers** log (with one-click **1m** / **TY** clipboard reply buttons and **Mark sold** session earnings tracking from `Client.txt`), and session/map pace history (maps completed and average clear time). Preview shows base messages, including the system prompt, recent exchanges and draft. Live references are added on send. The screenshot thumbnail identifies an image that will be sent once.
 4. **Enter** sends and **Shift+Enter** adds a line break. Stop cancels and restores your question. Open **Settings** to adjust tone and reply length. Answers stream, then render as Markdown. Right-click an answer to copy it. Select numbered references to open the retrieved pages.
 5. **+** in the header starts a new conversation. Use **Chat history** (clock icon) to search previous questions and answers for the active character, resume a conversation or delete it. History totals reflect the matching saved conversations. Per-answer tokens and cost in USD come from OpenRouter when available. Approximate values use the model catalog and text length. Missing image costs are marked unavailable. Failed, cancelled and unsaved requests can still count toward provider billing.
 
@@ -63,7 +63,7 @@ Inspect known affixes, possible additions at the item level and stop conditions.
 
 **Stash & vendor search filter** builds copy-pasteable Path of Exile 2 search filters (within the 250-character in-game limit) to hide dangerous Waystone modifiers or highlight vendor gear with movement speed, life, resistances, skill levels, or Spirit.
 
-**Amulet anoints & Spirit** lets you search curated PoE 2 1.0 Distilled Emotion anoint recipes offline and calculate remaining Spirit from your active buff costs.
+**Amulet anoints & Spirit** lets you search curated PoE 2 1.0 amulet anoint recipes with live poe.ninja emotion pricing (hover for per-emotion breakdown) and calculate remaining Spirit from your active buff costs.
 
 ### Trade
 

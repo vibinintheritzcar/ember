@@ -40,6 +40,8 @@ class Phase3
         Check(rates["Exalted Orb"].DetailsId != "" && rates["Exalted Orb"].Change != null, "live currency trend");
         var exHistory = know.CurrencyHistory(league, rates["Exalted Orb"].DetailsId).GetAwaiter().GetResult();
         Check(exHistory.Count > 0 && exHistory[0].Rate > 0, "live currency daily history");
+        var delRates = know.Table(league, "Delirium").GetAwaiter().GetResult();
+        Check(delRates.Count > 0 && Anoints.Price(Anoints.Search("Wild Storm")[0], delRates, rates["Exalted Orb"].Value).divines > 0, "live anoint pricing");
         // Live trade API: anonymous search + fetch of the cheapest listings, converted through poe.ninja rates.
         var market = new Market(new HttpClient(), Path.Combine(Path.GetTempPath(), "ember-trade-test"));
         var index = market.Stats().GetAwaiter().GetResult();
