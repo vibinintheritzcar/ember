@@ -145,13 +145,49 @@ public record Gear(string Raw, string Title, string Base, string Rarity, string 
         if (aps > 0 && damage > 0) result["Listed hit DPS"] = Math.Round(aps * damage, 2);
         return result;
     }
-    public static string Delta(Gear a, Gear b)
+    public int QualityPercent()
+    {
+        var m = Regex.Match(Raw.Replace("\r", ""), @"(?m)^Quality:\s*\+(\d+)%");
+        return m.Success && int.TryParse(m.Groups[1].Value, out int q) ? q : 0;
+    }
+    public bool IsCorrupted() => Regex.IsMatch(Raw.Replace("\r", ""), @"(?m)^Corrupted\s*$");
+    public Dictionary<string, decimal> PropertiesAtQuality(int targetQuality = 20)
+    {
+        var result = Properties();
+        int q = QualityPercent();
+        if (q < 0 || q >= targetQuality || IsCorrupted()) return result;
+        decimal factor = (1m + targetQuality / 100m) / (1m + q / 100m);
+        decimal aps = 0, physDamage = 0, nonPhysDamage = 0;
+        foreach (var line in Raw.Replace("\r", "").Split('\n'))
+        {
+            int colon = line.IndexOf(':');
+            if (colon < 0) continue;
+            var key = line[..colon];
+            var values = Roll.Values(line[(colon + 1)..]);
+            if (values.Length == 0) continue;
+            if (key == "Attacks per Second") aps = values[0];
+            if (key == "Physical Damage" && values.Length % 2 == 0) physDamage += values.Sum() / 2;
+            if (key is "Elemental Damage" or "Chaos Damage" or "Fire Damage" or "Cold Damage" or "Lightning Damage" && values.Length % 2 == 0)
+                nonPhysDamage += values.Sum() / 2;
+        }
+        if (aps > 0 && physDamage > 0)
+        {
+            decimal scaledPhys = physDamage * factor;
+            result["Listed hit DPS"] = Math.Round(aps * (scaledPhys + nonPhysDamage), 2);
+        }
+        if (result.TryGetValue("Armour", out var armour)) result["Armour"] = Math.Round(armour * factor, 0, MidpointRounding.AwayFromZero);
+        if (result.TryGetValue("Evasion Rating", out var evasion)) result["Evasion Rating"] = Math.Round(evasion * factor, 0, MidpointRounding.AwayFromZero);
+        if (result.TryGetValue("Energy Shield", out var es)) result["Energy Shield"] = Math.Round(es * factor, 0, MidpointRounding.AwayFromZero);
+        return result;
+    }
+    public static string Delta(Gear a, Gear b, bool normalizeQuality = false)
     {
         Dictionary<string, decimal> Totals(Gear g) => g.Rolls.Where(m => Roll.Values(m.Text).Length == 1).GroupBy(m => Roll.Key(m.Text)).ToDictionary(gr => gr.Key, gr => gr.Sum(r => Roll.Values(r.Text)[0]));
         var x = Totals(a); var y = Totals(b);
         var diffs = x.Keys.Union(y.Keys).Select(k => (k, v: x.GetValueOrDefault(k) - y.GetValueOrDefault(k))).Where(d => d.v != 0).OrderByDescending(d => Math.Abs(d.v))
             .Select(d => $"{d.v:+0.##;-0.##}" + (d.k.Contains("#%") ? "%" : "") + " " + d.k.Replace("+#", "").Replace("#", "").Replace("%", "").Trim());
-        var left = a.Properties(); var right = b.Properties();
+        var left = normalizeQuality ? a.PropertiesAtQuality(20) : a.Properties();
+        var right = normalizeQuality ? b.PropertiesAtQuality(20) : b.Properties();
         var properties = left.Keys.Union(right.Keys).Select(key => (key, v: left.GetValueOrDefault(key) - right.GetValueOrDefault(key))).Where(d => d.v != 0).Select(d => $"{d.v:+0.##;-0.##} {d.key}");
         return string.Join("\n", properties.Concat(diffs));
     }

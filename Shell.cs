@@ -65,6 +65,13 @@ public partial class MainWindow
         CopyRegex.Click += CopyGeneratedRegex;
         AnointSearch.TextChanged += (_, _) => { AnointSearchHint.Visibility = Shown(AnointSearch.Text == ""); DrawAnoints(); };
         AnointExpander.Expanded += (_, _) => { DrawAnoints(); UpdateSpirit(); EnsureAnointPrices(); };
+        RuneKind.ItemsSource = new[] { "All", "Rune", "Soul Core" }.Select(x => new Option(x, x));
+        RuneKind.SelectedIndex = 0;
+        RuneKind.SelectionChanged += (_, _) => DrawRunes();
+        RuneSearch.TextChanged += (_, _) => { RuneSearchHint.Visibility = Shown(RuneSearch.Text == ""); DrawRunes(); };
+        RunesExpander.Expanded += (_, _) => DrawRunes();
+        CompareQuality20.Checked += (_, _) => DrawItems();
+        CompareQuality20.Unchecked += (_, _) => DrawItems();
         SpiritMax.TextChanged += (_, _) => UpdateSpirit(); SpiritCosts.TextChanged += (_, _) => UpdateSpirit();
         BaseRarity.ItemsSource = new[] { "Normal", "Magic", "Either" }.Select(x => new Option(x, x)); BaseRarity.SelectedIndex = 0;
         ReviewPrice.Click += ReadImage; ReviewStacks.Click += ReadImage;

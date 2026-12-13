@@ -112,12 +112,21 @@ public partial class MainWindow
         if (pending != null || !Chat.IsVisible) return;
         ReviewStatus(); Warn(); Chat.Visibility = Visibility.Collapsed; Toolkit.Visibility = Visibility.Visible; SelectPage(0); DrawItems();
     }
+    static bool QualityDiffers(Gear? g)
+    {
+        if (g == null) return false;
+        var raw = g.Properties();
+        var proj = g.PropertiesAtQuality(20);
+        return raw.Count != proj.Count || raw.Any(kv => !proj.TryGetValue(kv.Key, out var v) || v != kv.Value);
+    }
     async void DrawItems()
     {
         int version = ++renderNumber;
         EnsureGear();
         candidate = item == "" ? null : Gear.Read(item);
         var other = comparison == "" ? null : Gear.Read(comparison);
+        bool normalizeQuality = CompareQuality20.IsChecked == true;
+        CompareQuality20.Visibility = Shown(candidate != null && !Hazards.Applies(candidate));
         void Panel(StackPanel target, Gear? data)
         {
             target.Children.Clear();
@@ -126,7 +135,23 @@ public partial class MainWindow
             headerTitle.Foreground = Palette.Rarity(data.Rarity);
             target.Children.Add(headerTitle);
             target.Children.Add(new TextBlock { Text = (target == SecondItem && savedSlot != null ? "Equipped " + savedSlot.ToLowerInvariant() + " · " : "") + data.Rarity + (data.Title == data.Base ? "" : " · " + data.Base) + (data.Level > 0 ? " · iLvl " + data.Level : ""), Style = (Style)FindResource("Hint") });
-            foreach (var property in data.Properties()) target.Children.Add(Line($"{property.Value:0.##} {property.Key}", true));
+            var rawProps = data.Properties();
+            var normProps = normalizeQuality ? data.PropertiesAtQuality(20) : rawProps;
+            foreach (var property in rawProps)
+            {
+                TextBlock propLine;
+                if (normalizeQuality && normProps.TryGetValue(property.Key, out var proj) && proj != property.Value)
+                {
+                    propLine = Line($"{proj:0.##} {property.Key} (@20% Q · now {property.Value:0.##})", true);
+                    propLine.Foreground = Palette.Gain;
+                }
+                else
+                {
+                    propLine = Line($"{property.Value:0.##} {property.Key}", true);
+                }
+                Typography.SetNumeralAlignment(propLine, FontNumeralAlignment.Tabular);
+                target.Children.Add(propLine);
+            }
             var graded = data.Grade()?.Rolls.ToDictionary(g => g.Roll, g => g);
             var hazards = Hazards.Scan(data, gearStore.MutedHazards).ToDictionary(h => h.Roll, h => h);
             foreach (var roll in data.Rolls.Take(30))
@@ -167,8 +192,10 @@ public partial class MainWindow
             target.Children.Add(new Expander { Header = "Full text", Margin = new Thickness(0, 8, 0, 0), Content = new TextBlock { Text = data.Raw, Style = (Style)FindResource("Hint") } });
         }
         Panel(FirstItem, candidate); Panel(SecondItem, other);
-        var delta = candidate != null && other != null ? Gear.Delta(candidate, other) : "";
-        Delta.Text = delta == "" ? "" : "A versus B · listed changes\n" + delta;
+        var delta = candidate != null && other != null ? Gear.Delta(candidate, other, normalizeQuality) : "";
+        bool qualityApplied = normalizeQuality && (QualityDiffers(candidate) || QualityDiffers(other));
+        DeltaHeading.Text = qualityApplied ? "A minus B · projected at 20% quality" : "A minus B · listed changes";
+        Delta.Text = delta == "" ? "" : (qualityApplied ? "A versus B · projected at 20% quality\n" : "A versus B · listed changes\n") + delta;
         DrawDelta(delta);
         if (candidate is { Rarity: "Unique" } uniq && DeltaCard.Visibility != Visibility.Visible)
         {

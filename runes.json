@@ -1,0 +1,1649 @@
+[
+  {
+    "name": "Iron Rune",
+    "kind": "Rune",
+    "tier": "Normal",
+    "martial": "16% increased Physical Damage",
+    "caster": "40% increased Spell Damage",
+    "armour": "16% increased Armour, Evasion and Energy Shield",
+    "note": ""
+  },
+  {
+    "name": "Desert Rune",
+    "kind": "Rune",
+    "tier": "Normal",
+    "martial": "Adds 7 to 11 Fire Damage",
+    "caster": "Gain 14% of Damage as Extra Fire Damage",
+    "armour": "+14% to Fire Resistance",
+    "note": ""
+  },
+  {
+    "name": "Glacial Rune",
+    "kind": "Rune",
+    "tier": "Normal",
+    "martial": "Adds 6 to 10 Cold Damage",
+    "caster": "Gain 14% of Damage as Extra Cold Damage",
+    "armour": "+14% to Cold Resistance",
+    "note": ""
+  },
+  {
+    "name": "Storm Rune",
+    "kind": "Rune",
+    "tier": "Normal",
+    "martial": "Adds 1 to 20 Lightning Damage",
+    "caster": "Gain 14% of Damage as Extra Lightning Damage",
+    "armour": "+14% to Lightning Resistance",
+    "note": ""
+  },
+  {
+    "name": "Body Rune",
+    "kind": "Rune",
+    "tier": "Normal",
+    "martial": "Leeches 6% of Physical Damage as Life",
+    "caster": "+45 to maximum Energy Shield",
+    "armour": "+60 to maximum Life",
+    "note": ""
+  },
+  {
+    "name": "Mind Rune",
+    "kind": "Rune",
+    "tier": "Normal",
+    "martial": "Leeches 6% of Physical Damage as Mana",
+    "caster": "+60 to maximum Mana",
+    "armour": "+30 to maximum Mana",
+    "note": ""
+  },
+  {
+    "name": "Rebirth Rune",
+    "kind": "Rune",
+    "tier": "Normal",
+    "martial": "Gain 25 Life per enemy killed",
+    "caster": "8% increased Energy Shield Recharge Rate",
+    "armour": "Regenerate 0.4% of maximum Life per second",
+    "note": ""
+  },
+  {
+    "name": "Inspiration Rune",
+    "kind": "Rune",
+    "tier": "Normal",
+    "martial": "Gain 20 Mana per enemy killed",
+    "caster": "25% increased Mana Regeneration Rate",
+    "armour": "15% increased Mana Regeneration Rate",
+    "note": ""
+  },
+  {
+    "name": "Stone Rune",
+    "kind": "Rune",
+    "tier": "Normal",
+    "martial": "Causes 30% increased Stun Buildup",
+    "caster": "Add 12% of maximum Energy Shield to your Stun Threshold",
+    "armour": "+80 to Stun and Ailment Threshold",
+    "note": ""
+  },
+  {
+    "name": "Vision Rune",
+    "kind": "Rune",
+    "tier": "Normal",
+    "martial": "+90 to Accuracy Rating",
+    "caster": "20% increased Critical Hit Chance for Spells",
+    "armour": "12% increased Life and Mana Recovery from Flasks",
+    "note": ""
+  },
+  {
+    "name": "Soul Core of Tacati",
+    "kind": "Soul Core",
+    "tier": "Normal",
+    "martial": "25% increased Magnitude of Poison you inflict",
+    "caster": "—",
+    "armour": "+13% to Chaos Resistance",
+    "note": ""
+  },
+  {
+    "name": "Soul Core of Citaqualotl",
+    "kind": "Soul Core",
+    "tier": "Normal",
+    "martial": "40% increased Elemental Damage with Attacks",
+    "caster": "—",
+    "armour": "+6% to all Elemental Resistances",
+    "note": ""
+  },
+  {
+    "name": "Soul Core of Jiquani",
+    "kind": "Soul Core",
+    "tier": "Normal",
+    "martial": "Recover 5% of maximum Life on Kill",
+    "caster": "—",
+    "armour": "Body Armours: 5% increased maximum Life",
+    "note": "Limited to 1"
+  },
+  {
+    "name": "Soul Core of Quipolatl",
+    "kind": "Soul Core",
+    "tier": "Normal",
+    "martial": "5% increased Attack Speed",
+    "caster": "—",
+    "armour": "Boots: 15% reduced Slowing Potency of Debuffs on You",
+    "note": "Limited to 1"
+  },
+  {
+    "name": "Soul Core of Azcapa",
+    "kind": "Soul Core",
+    "tier": "Normal",
+    "martial": "+15 to Spirit",
+    "caster": "—",
+    "armour": "Gloves: 10% increased Quantity of Gold Dropped by Slain Enemies",
+    "note": ""
+  },
+  {
+    "name": "Adept Rune",
+    "kind": "Rune",
+    "tier": "Normal",
+    "martial": "+9 to Dexterity",
+    "caster": "+9 to Dexterity",
+    "armour": "+9 to Dexterity",
+    "note": ""
+  },
+  {
+    "name": "Ancient Rune of Animosity",
+    "kind": "Rune",
+    "tier": "Ancient",
+    "martial": "Talismans: Gain 2 Druidic Prowess when you Heavy Stun a Rare or Unique Enemy",
+    "caster": "—",
+    "armour": "—",
+    "note": "Limited to 1"
+  },
+  {
+    "name": "Ancient Rune of Blades",
+    "kind": "Rune",
+    "tier": "Ancient",
+    "martial": "Sword: 20% reduced Movement Speed Penalty while Readied",
+    "caster": "—",
+    "armour": "—",
+    "note": "Limited to 1"
+  },
+  {
+    "name": "Ancient Rune of Control",
+    "kind": "Rune",
+    "tier": "Ancient",
+    "martial": "Quarterstaves: 50% increased Immobilisation Buildup",
+    "caster": "—",
+    "armour": "—",
+    "note": "Limited to 1"
+  },
+  {
+    "name": "Ancient Rune of Decay",
+    "kind": "Rune",
+    "tier": "Ancient",
+    "martial": "—",
+    "caster": "Wands: 25% increased Withered Magnitude",
+    "armour": "—",
+    "note": "Limited to 1"
+  },
+  {
+    "name": "Ancient Rune of Detonation",
+    "kind": "Rune",
+    "tier": "Ancient",
+    "martial": "Crossbows: Grenades have 10% chance to activate a second time",
+    "caster": "—",
+    "armour": "—",
+    "note": "Limited to 1"
+  },
+  {
+    "name": "Ancient Rune of Discovery",
+    "kind": "Rune",
+    "tier": "Ancient",
+    "martial": "—",
+    "caster": "Staves: 30% chance to create an additional Remnant",
+    "armour": "—",
+    "note": "Limited to 1"
+  },
+  {
+    "name": "Ancient Rune of Dueling",
+    "kind": "Rune",
+    "tier": "Ancient",
+    "martial": "—",
+    "caster": "—",
+    "armour": "Parrying Shields: 30% increased Parried Debuff Magnitude",
+    "note": "Limited to 1"
+  },
+  {
+    "name": "Ancient Rune of Extraction",
+    "kind": "Rune",
+    "tier": "Ancient",
+    "martial": "Daggers: 30% Surpassing chance to extract an additional Impale",
+    "caster": "—",
+    "armour": "—",
+    "note": "Limited to 1"
+  },
+  {
+    "name": "Ancient Rune of Mechanism",
+    "kind": "Rune",
+    "tier": "Ancient",
+    "martial": "Traps: Traps have 15% Surpassing Chance to Rearm",
+    "caster": "—",
+    "armour": "—",
+    "note": "Limited to 1"
+  },
+  {
+    "name": "Ancient Rune of Prowess",
+    "kind": "Rune",
+    "tier": "Ancient",
+    "martial": "Spears: 30% chance when you gain a Charge to gain an additional Charge",
+    "caster": "—",
+    "armour": "—",
+    "note": "Limited to 1"
+  },
+  {
+    "name": "Ancient Rune of Retaliation",
+    "kind": "Rune",
+    "tier": "Ancient",
+    "martial": "—",
+    "caster": "—",
+    "armour": "Shields: 8% increased Attack Speed if you have Blocked Recently",
+    "note": "Limited to 1"
+  },
+  {
+    "name": "Ancient Rune of Shattering",
+    "kind": "Rune",
+    "tier": "Ancient",
+    "martial": "One Hand Maces: 40% increased effect of Fully Broken Armour",
+    "caster": "—",
+    "armour": "—",
+    "note": "Limited to 1"
+  },
+  {
+    "name": "Ancient Rune of Splinters",
+    "kind": "Rune",
+    "tier": "Ancient",
+    "martial": "Bows: Bow Attacks have +50% Surpassing chance to fire an additional Projectile",
+    "caster": "—",
+    "armour": "—",
+    "note": "Limited to 1"
+  },
+  {
+    "name": "Ancient Rune of Witchcraft",
+    "kind": "Rune",
+    "tier": "Ancient",
+    "martial": "—",
+    "caster": "—",
+    "armour": "Foci: 40% increased Area of Effect of Curses",
+    "note": "Limited to 1"
+  },
+  {
+    "name": "Ancient Rune of the Horde",
+    "kind": "Rune",
+    "tier": "Ancient",
+    "martial": "—",
+    "caster": "Sceptres: Minions have 8% increased Attack and Cast Speed",
+    "armour": "—",
+    "note": "Limited to 1"
+  },
+  {
+    "name": "Ancient Rune of the Titan",
+    "kind": "Rune",
+    "tier": "Ancient",
+    "martial": "Two Hand Maces: 10% Surpassing chance for Slam Skills you use yourself to cause an Aftershock",
+    "caster": "—",
+    "armour": "—",
+    "note": "Limited to 1"
+  },
+  {
+    "name": "Charging Rune",
+    "kind": "Rune",
+    "tier": "Normal",
+    "martial": "—",
+    "caster": "—",
+    "armour": "12% increased Runic Ward Regeneration Rate",
+    "note": ""
+  },
+  {
+    "name": "Countess Seske's Rune of Archery",
+    "kind": "Rune",
+    "tier": "Special",
+    "martial": "Bows: Bow Attacks fire 1 additional Arrows",
+    "caster": "—",
+    "armour": "—",
+    "note": "Limited to 1"
+  },
+  {
+    "name": "Courtesan Mannan's Rune of Cruelty",
+    "kind": "Rune",
+    "tier": "Special",
+    "martial": "—",
+    "caster": "—",
+    "armour": "Gloves: 20% increased Magnitude of Damaging Ailments you inflict",
+    "note": "Limited to 1"
+  },
+  {
+    "name": "Craiceann's Rune of Recovery",
+    "kind": "Rune",
+    "tier": "Special",
+    "martial": "—",
+    "caster": "—",
+    "armour": "Body Armours: 30% increased Energy Shield Recharge Rate",
+    "note": "Limited to 1"
+  },
+  {
+    "name": "Craiceann's Rune of Warding",
+    "kind": "Rune",
+    "tier": "Special",
+    "martial": "—",
+    "caster": "—",
+    "armour": "Body Armours: 50% reduced effect of Curses on you",
+    "note": "Limited to 1"
+  },
+  {
+    "name": "Farrul's Rune of Grace",
+    "kind": "Rune",
+    "tier": "Special",
+    "martial": "—",
+    "caster": "—",
+    "armour": "Boots: 8% increased Deflection Rating while moving",
+    "note": "Limited to 1"
+  },
+  {
+    "name": "Farrul's Rune of the Chase",
+    "kind": "Rune",
+    "tier": "Special",
+    "martial": "—",
+    "caster": "—",
+    "armour": "Boots: 5% increased Movement Speed",
+    "note": "Limited to 1"
+  },
+  {
+    "name": "Farrul's Rune of the Hunt",
+    "kind": "Rune",
+    "tier": "Special",
+    "martial": "50% increased Attack Damage against Rare or Unique Enemies",
+    "caster": "—",
+    "armour": "—",
+    "note": "Limited to 1"
+  },
+  {
+    "name": "Fenumus' Rune of Agony",
+    "kind": "Rune",
+    "tier": "Special",
+    "martial": "Gain 13% of Damage as Extra Chaos Damage",
+    "caster": "Gain 13% of Damage as Extra Chaos Damage",
+    "armour": "—",
+    "note": "Limited to 1"
+  },
+  {
+    "name": "Fenumus' Rune of Draining",
+    "kind": "Rune",
+    "tier": "Special",
+    "martial": "—",
+    "caster": "—",
+    "armour": "Gloves: 20% increased Withered Magnitude",
+    "note": "Limited to 1"
+  },
+  {
+    "name": "Fenumus' Rune of Spinning",
+    "kind": "Rune",
+    "tier": "Special",
+    "martial": "—",
+    "caster": "—",
+    "armour": "Gloves: 8% increased Cast Speed",
+    "note": "Limited to 1"
+  },
+  {
+    "name": "Greater Adept Rune",
+    "kind": "Rune",
+    "tier": "Greater",
+    "martial": "+12 to Dexterity",
+    "caster": "+12 to Dexterity",
+    "armour": "+12 to Dexterity",
+    "note": ""
+  },
+  {
+    "name": "Greater Body Rune",
+    "kind": "Rune",
+    "tier": "Greater",
+    "martial": "Leeches 7% of Physical Damage as Life",
+    "caster": "+60 to maximum Energy Shield",
+    "armour": "+75 to maximum Life",
+    "note": ""
+  },
+  {
+    "name": "Greater Charging Rune",
+    "kind": "Rune",
+    "tier": "Greater",
+    "martial": "—",
+    "caster": "—",
+    "armour": "16% increased Runic Ward Regeneration Rate",
+    "note": ""
+  },
+  {
+    "name": "Greater Desert Rune",
+    "kind": "Rune",
+    "tier": "Greater",
+    "martial": "Adds 13 to 16 Fire Damage",
+    "caster": "Gain 16% of Damage as Extra Fire Damage",
+    "armour": "+18% to Fire Resistance",
+    "note": ""
+  },
+  {
+    "name": "Greater Glacial Rune",
+    "kind": "Rune",
+    "tier": "Greater",
+    "martial": "Adds 9 to 15 Cold Damage",
+    "caster": "Gain 16% of Damage as Extra Cold Damage",
+    "armour": "+18% to Cold Resistance",
+    "note": ""
+  },
+  {
+    "name": "Greater Inspiration Rune",
+    "kind": "Rune",
+    "tier": "Greater",
+    "martial": "Gain 30 Mana per enemy killed",
+    "caster": "30% increased Mana Regeneration Rate",
+    "armour": "18% increased Mana Regeneration Rate",
+    "note": ""
+  },
+  {
+    "name": "Greater Iron Rune",
+    "kind": "Rune",
+    "tier": "Greater",
+    "martial": "18% increased Physical Damage",
+    "caster": "50% increased Spell Damage",
+    "armour": "18% increased Armour, Evasion and Energy Shield",
+    "note": ""
+  },
+  {
+    "name": "Greater Mind Rune",
+    "kind": "Rune",
+    "tier": "Greater",
+    "martial": "Leeches 7% of Physical Damage as Mana",
+    "caster": "+75 to maximum Mana",
+    "armour": "+40 to maximum Mana",
+    "note": ""
+  },
+  {
+    "name": "Greater Rebirth Rune",
+    "kind": "Rune",
+    "tier": "Greater",
+    "martial": "Gain 35 Life per enemy killed",
+    "caster": "10% increased Energy Shield Recharge Rate",
+    "armour": "Regenerate 0.45% of maximum Life per second",
+    "note": ""
+  },
+  {
+    "name": "Greater Resolve Rune",
+    "kind": "Rune",
+    "tier": "Greater",
+    "martial": "+12 to Intelligence",
+    "caster": "+12 to Intelligence",
+    "armour": "+12 to Intelligence",
+    "note": ""
+  },
+  {
+    "name": "Greater Robust Rune",
+    "kind": "Rune",
+    "tier": "Greater",
+    "martial": "+12 to Strength",
+    "caster": "+12 to Strength",
+    "armour": "+12 to Strength",
+    "note": ""
+  },
+  {
+    "name": "Greater Rune of Alacrity",
+    "kind": "Rune",
+    "tier": "Greater",
+    "martial": "8% increased Skill Speed",
+    "caster": "—",
+    "armour": "Debuffs on you expire 8% faster",
+    "note": ""
+  },
+  {
+    "name": "Greater Rune of Leadership",
+    "kind": "Rune",
+    "tier": "Greater",
+    "martial": "Minions Gain 10% of their Physical Damage as Extra Lightning Damage",
+    "caster": "—",
+    "armour": "Minions take 10% of Physical Damage as Lightning Damage",
+    "note": ""
+  },
+  {
+    "name": "Greater Rune of Nobility",
+    "kind": "Rune",
+    "tier": "Greater",
+    "martial": "Attacks with this Weapon have 10% chance to inflict Exposure",
+    "caster": "—",
+    "armour": "10% reduced effect of Shock on you",
+    "note": ""
+  },
+  {
+    "name": "Greater Rune of Tithing",
+    "kind": "Rune",
+    "tier": "Greater",
+    "martial": "Meta Skills gain 10% increased Energy",
+    "caster": "—",
+    "armour": "1 to 100 Lightning Thorns damage",
+    "note": ""
+  },
+  {
+    "name": "Greater Stone Rune",
+    "kind": "Rune",
+    "tier": "Greater",
+    "martial": "Causes 40% increased Stun Buildup",
+    "caster": "Add 14% of maximum Energy Shield to your Stun Threshold",
+    "armour": "+110 to Stun and Ailment Threshold",
+    "note": ""
+  },
+  {
+    "name": "Greater Storm Rune",
+    "kind": "Rune",
+    "tier": "Greater",
+    "martial": "Adds 1 to 30 Lightning Damage",
+    "caster": "Gain 16% of Damage as Extra Lightning Damage",
+    "armour": "+18% to Lightning Resistance",
+    "note": ""
+  },
+  {
+    "name": "Greater Tempered Rune",
+    "kind": "Rune",
+    "tier": "Greater",
+    "martial": "Adds 9 to 12 Physical Damage",
+    "caster": "—",
+    "armour": "31 to 52 Physical Thorns damage",
+    "note": ""
+  },
+  {
+    "name": "Greater Vision Rune",
+    "kind": "Rune",
+    "tier": "Greater",
+    "martial": "+120 to Accuracy Rating",
+    "caster": "24% increased Critical Hit Chance for Spells",
+    "armour": "16% increased Life and Mana Recovery from Flasks",
+    "note": ""
+  },
+  {
+    "name": "Greater Ward Rune",
+    "kind": "Rune",
+    "tier": "Greater",
+    "martial": "—",
+    "caster": "—",
+    "armour": "+25 to maximum Runic Ward",
+    "note": ""
+  },
+  {
+    "name": "Hedgewitch Assandra's Rune of Wisdom",
+    "kind": "Rune",
+    "tier": "Special",
+    "martial": "—",
+    "caster": "+1 to Level of all Spell Skills",
+    "armour": "—",
+    "note": "Limited to 1"
+  },
+  {
+    "name": "Lady Hestra's Rune of Winter",
+    "kind": "Rune",
+    "tier": "Special",
+    "martial": "Adds 19 to 28 Cold Damage against Chilled Enemies",
+    "caster": "—",
+    "armour": "—",
+    "note": "Limited to 1"
+  },
+  {
+    "name": "Lesser Adept Rune",
+    "kind": "Rune",
+    "tier": "Lesser",
+    "martial": "+6 to Dexterity",
+    "caster": "+6 to Dexterity",
+    "armour": "+6 to Dexterity",
+    "note": ""
+  },
+  {
+    "name": "Lesser Body Rune",
+    "kind": "Rune",
+    "tier": "Lesser",
+    "martial": "Leeches 5% of Physical Damage as Life",
+    "caster": "+30 to maximum Energy Shield",
+    "armour": "+30 to maximum Life",
+    "note": ""
+  },
+  {
+    "name": "Lesser Charging Rune",
+    "kind": "Rune",
+    "tier": "Lesser",
+    "martial": "—",
+    "caster": "—",
+    "armour": "8% increased Runic Ward Regeneration Rate",
+    "note": ""
+  },
+  {
+    "name": "Lesser Desert Rune",
+    "kind": "Rune",
+    "tier": "Lesser",
+    "martial": "Adds 4 to 6 Fire Damage",
+    "caster": "Gain 12% of Damage as Extra Fire Damage",
+    "armour": "+10% to Fire Resistance",
+    "note": ""
+  },
+  {
+    "name": "Lesser Glacial Rune",
+    "kind": "Rune",
+    "tier": "Lesser",
+    "martial": "Adds 3 to 5 Cold Damage",
+    "caster": "Gain 12% of Damage as Extra Cold Damage",
+    "armour": "+10% to Cold Resistance",
+    "note": ""
+  },
+  {
+    "name": "Lesser Inspiration Rune",
+    "kind": "Rune",
+    "tier": "Lesser",
+    "martial": "Gain 10 Mana per enemy killed",
+    "caster": "20% increased Mana Regeneration Rate",
+    "armour": "12% increased Mana Regeneration Rate",
+    "note": ""
+  },
+  {
+    "name": "Lesser Iron Rune",
+    "kind": "Rune",
+    "tier": "Lesser",
+    "martial": "14% increased Physical Damage",
+    "caster": "25% increased Spell Damage",
+    "armour": "14% increased Armour, Evasion and Energy Shield",
+    "note": ""
+  },
+  {
+    "name": "Lesser Mind Rune",
+    "kind": "Rune",
+    "tier": "Lesser",
+    "martial": "Leeches 5% of Physical Damage as Mana",
+    "caster": "+45 to maximum Mana",
+    "armour": "+20 to maximum Mana",
+    "note": ""
+  },
+  {
+    "name": "Lesser Rebirth Rune",
+    "kind": "Rune",
+    "tier": "Lesser",
+    "martial": "Gain 15 Life per enemy killed",
+    "caster": "6% increased Energy Shield Recharge Rate",
+    "armour": "Regenerate 0.35% of maximum Life per second",
+    "note": ""
+  },
+  {
+    "name": "Lesser Resolve Rune",
+    "kind": "Rune",
+    "tier": "Lesser",
+    "martial": "+6 to Intelligence",
+    "caster": "+6 to Intelligence",
+    "armour": "+6 to Intelligence",
+    "note": ""
+  },
+  {
+    "name": "Lesser Robust Rune",
+    "kind": "Rune",
+    "tier": "Lesser",
+    "martial": "+6 to Strength",
+    "caster": "+6 to Strength",
+    "armour": "+6 to Strength",
+    "note": ""
+  },
+  {
+    "name": "Lesser Stone Rune",
+    "kind": "Rune",
+    "tier": "Lesser",
+    "martial": "Causes 20% increased Stun Buildup",
+    "caster": "Add 10% of maximum Energy Shield to your Stun Threshold",
+    "armour": "+50 to Stun and Ailment Threshold",
+    "note": ""
+  },
+  {
+    "name": "Lesser Storm Rune",
+    "kind": "Rune",
+    "tier": "Lesser",
+    "martial": "Adds 1 to 10 Lightning Damage",
+    "caster": "Gain 12% of Damage as Extra Lightning Damage",
+    "armour": "+10% to Lightning Resistance",
+    "note": ""
+  },
+  {
+    "name": "Lesser Tempered Rune",
+    "kind": "Rune",
+    "tier": "Lesser",
+    "martial": "Adds 3 to 4 Physical Damage",
+    "caster": "—",
+    "armour": "6 to 9 Physical Thorns damage",
+    "note": ""
+  },
+  {
+    "name": "Lesser Vision Rune",
+    "kind": "Rune",
+    "tier": "Lesser",
+    "martial": "+60 to Accuracy Rating",
+    "caster": "16% increased Critical Hit Chance for Spells",
+    "armour": "8% increased Life and Mana Recovery from Flasks",
+    "note": ""
+  },
+  {
+    "name": "Lesser Ward Rune",
+    "kind": "Rune",
+    "tier": "Lesser",
+    "martial": "—",
+    "caster": "—",
+    "armour": "+15 to maximum Runic Ward",
+    "note": ""
+  },
+  {
+    "name": "Masterwork Rune",
+    "kind": "Rune",
+    "tier": "Special",
+    "martial": "Upgrades a socketed Rune",
+    "caster": "Upgrades a socketed Rune",
+    "armour": "Upgrades a socketed Rune",
+    "note": ""
+  },
+  {
+    "name": "Perfect Adept Rune",
+    "kind": "Rune",
+    "tier": "Perfect",
+    "martial": "+15 to Dexterity",
+    "caster": "+15 to Dexterity",
+    "armour": "+15 to Dexterity",
+    "note": ""
+  },
+  {
+    "name": "Perfect Body Rune",
+    "kind": "Rune",
+    "tier": "Perfect",
+    "martial": "Leeches 8% of Physical Damage as Life",
+    "caster": "+75 to maximum Energy Shield",
+    "armour": "+90 to maximum Life",
+    "note": ""
+  },
+  {
+    "name": "Perfect Charging Rune",
+    "kind": "Rune",
+    "tier": "Perfect",
+    "martial": "—",
+    "caster": "—",
+    "armour": "20% increased Runic Ward Regeneration Rate",
+    "note": ""
+  },
+  {
+    "name": "Perfect Desert Rune",
+    "kind": "Rune",
+    "tier": "Perfect",
+    "martial": "Adds 17 to 20 Fire Damage",
+    "caster": "Gain 18% of Damage as Extra Fire Damage",
+    "armour": "+22% to Fire Resistance",
+    "note": ""
+  },
+  {
+    "name": "Perfect Glacial Rune",
+    "kind": "Rune",
+    "tier": "Perfect",
+    "martial": "Adds 16 to 20 Cold Damage",
+    "caster": "Gain 18% of Damage as Extra Cold Damage",
+    "armour": "+22% to Cold Resistance",
+    "note": ""
+  },
+  {
+    "name": "Perfect Inspiration Rune",
+    "kind": "Rune",
+    "tier": "Perfect",
+    "martial": "Gain 40 Mana per enemy killed",
+    "caster": "35% increased Mana Regeneration Rate",
+    "armour": "21% increased Mana Regeneration Rate",
+    "note": ""
+  },
+  {
+    "name": "Perfect Iron Rune",
+    "kind": "Rune",
+    "tier": "Perfect",
+    "martial": "20% increased Physical Damage",
+    "caster": "60% increased Spell Damage",
+    "armour": "20% increased Armour, Evasion and Energy Shield",
+    "note": ""
+  },
+  {
+    "name": "Perfect Mind Rune",
+    "kind": "Rune",
+    "tier": "Perfect",
+    "martial": "Leeches 8% of Physical Damage as Mana",
+    "caster": "+90 to maximum Mana",
+    "armour": "+50 to maximum Mana",
+    "note": ""
+  },
+  {
+    "name": "Perfect Rebirth Rune",
+    "kind": "Rune",
+    "tier": "Perfect",
+    "martial": "Gain 45 Life per enemy killed",
+    "caster": "12% increased Energy Shield Recharge Rate",
+    "armour": "Regenerate 0.5% of maximum Life per second",
+    "note": ""
+  },
+  {
+    "name": "Perfect Resolve Rune",
+    "kind": "Rune",
+    "tier": "Perfect",
+    "martial": "+15 to Intelligence",
+    "caster": "+15 to Intelligence",
+    "armour": "+15 to Intelligence",
+    "note": ""
+  },
+  {
+    "name": "Perfect Robust Rune",
+    "kind": "Rune",
+    "tier": "Perfect",
+    "martial": "+15 to Strength",
+    "caster": "+15 to Strength",
+    "armour": "+15 to Strength",
+    "note": ""
+  },
+  {
+    "name": "Perfect Stone Rune",
+    "kind": "Rune",
+    "tier": "Perfect",
+    "martial": "Causes 50% increased Stun Buildup",
+    "caster": "Add 16% of maximum Energy Shield to your Stun Threshold",
+    "armour": "+140 to Stun and Ailment Threshold",
+    "note": ""
+  },
+  {
+    "name": "Perfect Storm Rune",
+    "kind": "Rune",
+    "tier": "Perfect",
+    "martial": "Adds 1 to 40 Lightning Damage",
+    "caster": "Gain 18% of Damage as Extra Lightning Damage",
+    "armour": "+22% to Lightning Resistance",
+    "note": ""
+  },
+  {
+    "name": "Perfect Vision Rune",
+    "kind": "Rune",
+    "tier": "Perfect",
+    "martial": "+150 to Accuracy Rating",
+    "caster": "28% increased Critical Hit Chance for Spells",
+    "armour": "20% increased Life and Mana Recovery from Flasks",
+    "note": ""
+  },
+  {
+    "name": "Perfect Ward Rune",
+    "kind": "Rune",
+    "tier": "Perfect",
+    "martial": "—",
+    "caster": "—",
+    "armour": "+30 to maximum Runic Ward",
+    "note": ""
+  },
+  {
+    "name": "Resolve Rune",
+    "kind": "Rune",
+    "tier": "Normal",
+    "martial": "+9 to Intelligence",
+    "caster": "+9 to Intelligence",
+    "armour": "+9 to Intelligence",
+    "note": ""
+  },
+  {
+    "name": "Robust Rune",
+    "kind": "Rune",
+    "tier": "Normal",
+    "martial": "+9 to Strength",
+    "caster": "+9 to Strength",
+    "armour": "+9 to Strength",
+    "note": ""
+  },
+  {
+    "name": "Rune of Accumulation",
+    "kind": "Rune",
+    "tier": "Special",
+    "martial": "Crossbow, Bow or Spear: On Hitting an enemy, gains maximum added Cold damage equal to the enemy's Power for 20 seconds, up to a total of 32",
+    "caster": "—",
+    "armour": "Gloves: Gain 3 Life per Enemy Hit with Attacks, Gain 1 Mana per Enemy Hit with Attacks",
+    "note": "Limited to 1"
+  },
+  {
+    "name": "Rune of Confrontation",
+    "kind": "Rune",
+    "tier": "Special",
+    "martial": "Quarterstaff or Spear: Gain 4 Rage on Melee Hit, -10 to Maximum Rage",
+    "caster": "—",
+    "armour": "—",
+    "note": "Limited to 1"
+  },
+  {
+    "name": "Rune of Consistency",
+    "kind": "Rune",
+    "tier": "Special",
+    "martial": "—",
+    "caster": "50% increased Spell Damage while your Companion is in your Presence",
+    "armour": "Helmets: 200% increased Critical Hit Chance, You have no Critical Damage Bonus",
+    "note": "Limited to 1"
+  },
+  {
+    "name": "Rune of Culmination",
+    "kind": "Rune",
+    "tier": "Special",
+    "martial": "One Hand Mace or Quarterstaff: Rolls only the minimum or maximum Damage value for Physical Damage",
+    "caster": "—",
+    "armour": "Gloves: 50% chance to build an additional Combo on Hit",
+    "note": "Limited to 1"
+  },
+  {
+    "name": "Rune of Foundations",
+    "kind": "Rune",
+    "tier": "Special",
+    "martial": "—",
+    "caster": "—",
+    "armour": "Body Armours: +30 to Armour, +30 to Evasion Rating, +10 to maximum Energy Shield",
+    "note": "Limited to 1"
+  },
+  {
+    "name": "Rune of Liberation",
+    "kind": "Rune",
+    "tier": "Special",
+    "martial": "+1 Charm Slots",
+    "caster": "+1 Charm Slots",
+    "armour": "Boots: +0.3 metres to Dodge Roll distance",
+    "note": "Limited to 1"
+  },
+  {
+    "name": "Rune of Reach",
+    "kind": "Rune",
+    "tier": "Special",
+    "martial": "—",
+    "caster": "Remnants you create have 25% reduced effect, Remnants can be collected from 50% further away",
+    "armour": "Helmets: Remnants you create have 15% increased effect",
+    "note": "Limited to 1"
+  },
+  {
+    "name": "Rune of Renown",
+    "kind": "Rune",
+    "tier": "Special",
+    "martial": "—",
+    "caster": "Archon recovery period expires 30% faster",
+    "armour": "Gloves: 50% increased Glory generation",
+    "note": "Limited to 1"
+  },
+  {
+    "name": "Rune of Vital Flame",
+    "kind": "Rune",
+    "tier": "Special",
+    "martial": "One Hand Mace, Two Hand Mace or Talisman: Adds 13 to 16 Fire Damage, 15% of Skill Mana Costs Converted to Life Costs",
+    "caster": "—",
+    "armour": "—",
+    "note": "Limited to 1"
+  },
+  {
+    "name": "Rune of Vitality",
+    "kind": "Rune",
+    "tier": "Special",
+    "martial": "+80 to maximum Life",
+    "caster": "+80 to maximum Life",
+    "armour": "Shields: Recover 15 Life when you Block",
+    "note": "Limited to 1"
+  },
+  {
+    "name": "Rune of the Blossom",
+    "kind": "Rune",
+    "tier": "Special",
+    "martial": "—",
+    "caster": "—",
+    "armour": "Body Armours: +50 to Spirit, -1 to Spirit per 2 Levels",
+    "note": "Limited to 1"
+  },
+  {
+    "name": "Rune of the Hunt",
+    "kind": "Rune",
+    "tier": "Special",
+    "martial": "—",
+    "caster": "Sceptres: Companions deal 30% increased Damage",
+    "armour": "Boots: 8% increased Movement Speed while Sprinting",
+    "note": "Limited to 1"
+  },
+  {
+    "name": "Rune of the Prism",
+    "kind": "Rune",
+    "tier": "Special",
+    "martial": "—",
+    "caster": "—",
+    "armour": "Body Armours: -10% to all Maximum Elemental Resistances, +20% to all Elemental Resistances",
+    "note": "Limited to 1"
+  },
+  {
+    "name": "Saqawal's Rune of Erosion",
+    "kind": "Rune",
+    "tier": "Special",
+    "martial": "—",
+    "caster": "—",
+    "armour": "Helmets: 25% increased Exposure Effect",
+    "note": "Limited to 1"
+  },
+  {
+    "name": "Saqawal's Rune of Memory",
+    "kind": "Rune",
+    "tier": "Special",
+    "martial": "—",
+    "caster": "—",
+    "armour": "Helmets: 2% increased Experience gain",
+    "note": "Limited to 1"
+  },
+  {
+    "name": "Saqawal's Rune of the Sky",
+    "kind": "Rune",
+    "tier": "Special",
+    "martial": "Gain 5% of Damage as Extra Damage of all Elements",
+    "caster": "Gain 7% of Damage as Extra Damage of all Elements",
+    "armour": "—",
+    "note": "Limited to 1"
+  },
+  {
+    "name": "Tempered Rune",
+    "kind": "Rune",
+    "tier": "Normal",
+    "martial": "Adds 6 to 9 Physical Damage",
+    "caster": "—",
+    "armour": "14 to 21 Physical Thorns damage",
+    "note": ""
+  },
+  {
+    "name": "Thane Girt's Rune of Wildness",
+    "kind": "Rune",
+    "tier": "Special",
+    "martial": "—",
+    "caster": "25% chance for Spell Skills to fire 2 additional Projectiles",
+    "armour": "—",
+    "note": "Limited to 1"
+  },
+  {
+    "name": "Thane Grannell's Rune of Mastery",
+    "kind": "Rune",
+    "tier": "Special",
+    "martial": "—",
+    "caster": "—",
+    "armour": "Gloves: 30% increased Magnitude of Non-Damaging Ailments you inflict",
+    "note": "Limited to 1"
+  },
+  {
+    "name": "Thane Leld's Rune of Spring",
+    "kind": "Rune",
+    "tier": "Special",
+    "martial": "Adds 1 to 60 Lightning Damage against Shocked Enemies",
+    "caster": "—",
+    "armour": "—",
+    "note": "Limited to 1"
+  },
+  {
+    "name": "Thane Myrk's Rune of Summer",
+    "kind": "Rune",
+    "tier": "Special",
+    "martial": "Adds 23 to 34 Fire Damage to Attacks against Ignited Enemies",
+    "caster": "—",
+    "armour": "—",
+    "note": "Limited to 1"
+  },
+  {
+    "name": "The Greatwolf's Rune of Claws",
+    "kind": "Rune",
+    "tier": "Special",
+    "martial": "—",
+    "caster": "—",
+    "armour": "Gloves: Adds 5 to 12 Physical Damage to Attacks",
+    "note": "Limited to 1"
+  },
+  {
+    "name": "The Greatwolf's Rune of Willpower",
+    "kind": "Rune",
+    "tier": "Special",
+    "martial": "—",
+    "caster": "—",
+    "armour": "Body Armours: 15% of Damage is taken from Mana before Life",
+    "note": "Limited to 1"
+  },
+  {
+    "name": "Ward Rune",
+    "kind": "Rune",
+    "tier": "Normal",
+    "martial": "—",
+    "caster": "—",
+    "armour": "+20 to maximum Runic Ward",
+    "note": ""
+  },
+  {
+    "name": "Warding Rune of Annihilation",
+    "kind": "Rune",
+    "tier": "Special",
+    "martial": "Attacks spend 5% of your maximum Runic Ward if possible to gain that much added Physical damage",
+    "caster": "—",
+    "armour": "—",
+    "note": "Limited to 1"
+  },
+  {
+    "name": "Warding Rune of Armature",
+    "kind": "Rune",
+    "tier": "Special",
+    "martial": "Gain maximum Runic Ward equal to 15% of this Weapon's maximum damage",
+    "caster": "—",
+    "armour": "—",
+    "note": "Limited to 1"
+  },
+  {
+    "name": "Warding Rune of Bodyguards",
+    "kind": "Rune",
+    "tier": "Special",
+    "martial": "—",
+    "caster": "Sceptres: Minions in your Presence have Onslaught while you are on Low Runic Ward",
+    "armour": "—",
+    "note": "Limited to 1"
+  },
+  {
+    "name": "Warding Rune of Courage",
+    "kind": "Rune",
+    "tier": "Special",
+    "martial": "—",
+    "caster": "—",
+    "armour": "Helmets: 25% increased Armour and Evasion Rating while on Low Runic Ward",
+    "note": ""
+  },
+  {
+    "name": "Warding Rune of Desperation",
+    "kind": "Rune",
+    "tier": "Special",
+    "martial": "—",
+    "caster": "Spell damage Penetrates 25% of enemy Elemental Resistances while on Low Runic Ward",
+    "armour": "—",
+    "note": ""
+  },
+  {
+    "name": "Warding Rune of Disintegration",
+    "kind": "Rune",
+    "tier": "Special",
+    "martial": "Attacks Break Armour equal to 15% of maximum Runic Ward",
+    "caster": "—",
+    "armour": "—",
+    "note": ""
+  },
+  {
+    "name": "Warding Rune of Equinox",
+    "kind": "Rune",
+    "tier": "Special",
+    "martial": "—",
+    "caster": "60% less Mana Regeneration Rate, Mana Recovery from Regeneration is also applied to Runic Ward",
+    "armour": "—",
+    "note": "Limited to 1"
+  },
+  {
+    "name": "Warding Rune of Glancing",
+    "kind": "Rune",
+    "tier": "Special",
+    "martial": "—",
+    "caster": "—",
+    "armour": "Body Armours: +3 to Deflection Rating per 10 maximum Runic Ward",
+    "note": ""
+  },
+  {
+    "name": "Warding Rune of Heart",
+    "kind": "Rune",
+    "tier": "Special",
+    "martial": "—",
+    "caster": "—",
+    "armour": "Body Armours: Gain 5% of maximum Life as Extra maximum Runic Ward",
+    "note": "Limited to 1"
+  },
+  {
+    "name": "Warding Rune of Hollowing",
+    "kind": "Rune",
+    "tier": "Special",
+    "martial": "—",
+    "caster": "Gain 15% of maximum Life as Extra maximum Runic Ward, 15% less maximum Life",
+    "armour": "—",
+    "note": "Limited to 1"
+  },
+  {
+    "name": "Warding Rune of Nourishment",
+    "kind": "Rune",
+    "tier": "Special",
+    "martial": "—",
+    "caster": "—",
+    "armour": "15% Life Recovery from Flasks also applies to Runic Ward",
+    "note": "Limited to 1"
+  },
+  {
+    "name": "Warding Rune of Obsession",
+    "kind": "Rune",
+    "tier": "Special",
+    "martial": "—",
+    "caster": "Wands: All damage taken bypasses Runic Ward, Runic Ward Regeneration Rate is doubled",
+    "armour": "—",
+    "note": "Limited to 1"
+  },
+  {
+    "name": "Warding Rune of Protection",
+    "kind": "Rune",
+    "tier": "Special",
+    "martial": "—",
+    "caster": "—",
+    "armour": "Every 4 seconds, gain Guard equal to 20% of maximum Runic Ward for 2 seconds",
+    "note": "Limited to 1"
+  },
+  {
+    "name": "Warding Rune of Reinforcement",
+    "kind": "Rune",
+    "tier": "Special",
+    "martial": "—",
+    "caster": "—",
+    "armour": "20% increased Runic Ward",
+    "note": ""
+  },
+  {
+    "name": "Warding Rune of Salvaging",
+    "kind": "Rune",
+    "tier": "Special",
+    "martial": "—",
+    "caster": "Sceptres: Recover 3% of maximum Runic Ward when one of your Reviving Minions is Killed",
+    "armour": "—",
+    "note": "Limited to 1"
+  },
+  {
+    "name": "Warding Rune of Stability",
+    "kind": "Rune",
+    "tier": "Special",
+    "martial": "—",
+    "caster": "—",
+    "armour": "Shields: +4 to Stun Threshold per 10 maximum Runic Ward",
+    "note": ""
+  },
+  {
+    "name": "Warding Rune of Symbiosis",
+    "kind": "Rune",
+    "tier": "Special",
+    "martial": "—",
+    "caster": "—",
+    "armour": "Boots: 1% increased Energy Shield Recharge Rate per 30 maximum Runic Ward",
+    "note": "Limited to 1"
+  },
+  {
+    "name": "Atmohua's Soul Core of Retreat",
+    "kind": "Soul Core",
+    "tier": "Special",
+    "martial": "—",
+    "caster": "—",
+    "armour": "Body Armours: 40% increased Energy Shield from Equipped Focus · Foci: 30% increased Energy Shield from Equipped Body Armour",
+    "note": "Limited to 1"
+  },
+  {
+    "name": "Atziri's Soul Core of Alacrity",
+    "kind": "Soul Core",
+    "tier": "Special",
+    "martial": "—",
+    "caster": "—",
+    "armour": "Gloves: 1% increased Skill Speed for each Corrupted Item Equipped, Corrupting will always result in change",
+    "note": "Limited to 1"
+  },
+  {
+    "name": "Atziri's Soul Core of Devotion",
+    "kind": "Soul Core",
+    "tier": "Special",
+    "martial": "—",
+    "caster": "—",
+    "armour": "Helmets: Corrupting will always result in change, 1% increased Spirit for each Corrupted Item Equipped",
+    "note": "Limited to 1"
+  },
+  {
+    "name": "Atziri's Soul Core of Inoculation",
+    "kind": "Soul Core",
+    "tier": "Special",
+    "martial": "—",
+    "caster": "—",
+    "armour": "Boots: +2% to Chaos Resistance for each Corrupted Item Equipped, Corrupting will always result in change",
+    "note": "Limited to 1"
+  },
+  {
+    "name": "Atziri's Soul Core of Vitality",
+    "kind": "Soul Core",
+    "tier": "Special",
+    "martial": "—",
+    "caster": "—",
+    "armour": "Body Armours: 1% increased Maximum Life for each Corrupted Item Equipped, Corrupting will always result in change",
+    "note": "Limited to 1"
+  },
+  {
+    "name": "Cholotl's Soul Core of War",
+    "kind": "Soul Core",
+    "tier": "Special",
+    "martial": "Bows: Projectiles have 20% chance to Chain an additional time from terrain",
+    "caster": "—",
+    "armour": "—",
+    "note": "Limited to 1"
+  },
+  {
+    "name": "Citaqualotl's Soul Core of Foulness",
+    "kind": "Soul Core",
+    "tier": "Special",
+    "martial": "Adds 19 to 29 Chaos damage",
+    "caster": "—",
+    "armour": "—",
+    "note": "Limited to 1"
+  },
+  {
+    "name": "Estazunti's Soul Core of Convalescence",
+    "kind": "Soul Core",
+    "tier": "Special",
+    "martial": "—",
+    "caster": "—",
+    "armour": "Boots: 15% increased speed of Recoup Effects · Helmets: 10% of Damage taken Recouped as Life",
+    "note": "Limited to 1"
+  },
+  {
+    "name": "Guatelitzi's Soul Core of Endurance",
+    "kind": "Soul Core",
+    "tier": "Special",
+    "martial": "50% chance when you gain an Endurance Charge to gain an additional Endurance Charge",
+    "caster": "50% chance when you gain an Endurance Charge to gain an additional Endurance Charge",
+    "armour": "—",
+    "note": "Limited to 1"
+  },
+  {
+    "name": "Hayoxi's Soul Core of Heatproofing",
+    "kind": "Soul Core",
+    "tier": "Special",
+    "martial": "—",
+    "caster": "—",
+    "armour": "Helmets: +40% of Armour also applies to Cold Damage",
+    "note": "Limited to 1"
+  },
+  {
+    "name": "Jiquani's Soul Core of Abundance",
+    "kind": "Soul Core",
+    "tier": "Special",
+    "martial": "+1 to Level of all Plant Skill Gems",
+    "caster": "+1 to Level of all Plant Skill Gems",
+    "armour": "—",
+    "note": "Limited to 1"
+  },
+  {
+    "name": "Jiquani's Soul Core of Automation",
+    "kind": "Soul Core",
+    "tier": "Special",
+    "martial": "+1 to Level of all Totem Skill Gems",
+    "caster": "+1 to Level of all Totem Skill Gems",
+    "armour": "—",
+    "note": "Limited to 1"
+  },
+  {
+    "name": "Jiquani's Soul Core of Malediction",
+    "kind": "Soul Core",
+    "tier": "Special",
+    "martial": "+1 to Level of all Curse Skills",
+    "caster": "+1 to Level of all Curse Skills",
+    "armour": "—",
+    "note": "Limited to 1"
+  },
+  {
+    "name": "Jiquani's Soul Core of Munitions",
+    "kind": "Soul Core",
+    "tier": "Special",
+    "martial": "+1 to Level of all Grenade Skill Gems",
+    "caster": "+1 to Level of all Grenade Skill Gems",
+    "armour": "—",
+    "note": "Limited to 1"
+  },
+  {
+    "name": "Jiquani's Soul Core of Quaking",
+    "kind": "Soul Core",
+    "tier": "Special",
+    "martial": "+1 to Level of all Slam Skill Gems",
+    "caster": "+1 to Level of all Slam Skill Gems",
+    "armour": "—",
+    "note": "Limited to 1"
+  },
+  {
+    "name": "Jiquani's Soul Core of Radiance",
+    "kind": "Soul Core",
+    "tier": "Special",
+    "martial": "+1 to Level of all Herald Skill Gems",
+    "caster": "+1 to Level of all Herald Skill Gems",
+    "armour": "—",
+    "note": "Limited to 1"
+  },
+  {
+    "name": "Jiquani's Soul Core of Rallying",
+    "kind": "Soul Core",
+    "tier": "Special",
+    "martial": "+1 to Level of all Warcry Skill Gems",
+    "caster": "+1 to Level of all Warcry Skill Gems",
+    "armour": "—",
+    "note": "Limited to 1"
+  },
+  {
+    "name": "Jiquani's Soul Core of Rippling",
+    "kind": "Soul Core",
+    "tier": "Special",
+    "martial": "+1 to Level of all Nova Skill Gems",
+    "caster": "+1 to Level of all Nova Skill Gems",
+    "armour": "—",
+    "note": "Limited to 1"
+  },
+  {
+    "name": "Jiquani's Soul Core of Severing",
+    "kind": "Soul Core",
+    "tier": "Special",
+    "martial": "+1 to Level of all Strike Skill Gems",
+    "caster": "+1 to Level of all Strike Skill Gems",
+    "armour": "—",
+    "note": "Limited to 1"
+  },
+  {
+    "name": "Jiquani's Soul Core of Snares",
+    "kind": "Soul Core",
+    "tier": "Special",
+    "martial": "+1 to Level of all Hazard Skill Gems",
+    "caster": "+1 to Level of all Hazard Skill Gems",
+    "armour": "—",
+    "note": "Limited to 1"
+  },
+  {
+    "name": "Jiquani's Soul Core of Squalls",
+    "kind": "Soul Core",
+    "tier": "Special",
+    "martial": "+1 to Level of all Wind Skill Gems",
+    "caster": "+1 to Level of all Wind Skill Gems",
+    "armour": "—",
+    "note": "Limited to 1"
+  },
+  {
+    "name": "Jiquani's Soul Core of Targeting",
+    "kind": "Soul Core",
+    "tier": "Special",
+    "martial": "+1 to Level of all Mark Skills",
+    "caster": "+1 to Level of all Mark Skills",
+    "armour": "—",
+    "note": "Limited to 1"
+  },
+  {
+    "name": "Jiquani's Soul Core of Thundering",
+    "kind": "Soul Core",
+    "tier": "Special",
+    "martial": "+1 to Level of all Storm Skill Gems",
+    "caster": "+1 to Level of all Storm Skill Gems",
+    "armour": "—",
+    "note": "Limited to 1"
+  },
+  {
+    "name": "Opiloti's Soul Core of Assault",
+    "kind": "Soul Core",
+    "tier": "Special",
+    "martial": "50% chance when you gain a Frenzy Charge to gain an additional Frenzy Charge",
+    "caster": "50% chance when you gain a Frenzy Charge to gain an additional Frenzy Charge",
+    "armour": "—",
+    "note": "Limited to 1"
+  },
+  {
+    "name": "Quipolatl's Soul Core of Flow",
+    "kind": "Soul Core",
+    "tier": "Special",
+    "martial": "—",
+    "caster": "—",
+    "armour": "Helmets: 8% increased Skill Effect Duration, 8% increased Cooldown Recovery Rate",
+    "note": "Limited to 1"
+  },
+  {
+    "name": "Soul Core of Atmohua",
+    "kind": "Soul Core",
+    "tier": "Normal",
+    "martial": "Convert 40% of Requirements to Strength",
+    "caster": "—",
+    "armour": "Convert 40% of Requirements to Strength",
+    "note": ""
+  },
+  {
+    "name": "Soul Core of Cholotl",
+    "kind": "Soul Core",
+    "tier": "Normal",
+    "martial": "Convert 40% of Requirements to Dexterity",
+    "caster": "—",
+    "armour": "Convert 40% of Requirements to Dexterity",
+    "note": ""
+  },
+  {
+    "name": "Soul Core of Opiloti",
+    "kind": "Soul Core",
+    "tier": "Normal",
+    "martial": "40% increased Magnitude of Bleeding you inflict",
+    "caster": "—",
+    "armour": "Helmets: 25% increased Pin Duration",
+    "note": "Limited to 1"
+  },
+  {
+    "name": "Soul Core of Puhuarte",
+    "kind": "Soul Core",
+    "tier": "Normal",
+    "martial": "40% increased Ignite Magnitude",
+    "caster": "—",
+    "armour": "Gloves: +2% to Maximum Fire Resistance",
+    "note": "Limited to 1"
+  },
+  {
+    "name": "Soul Core of Ticaba",
+    "kind": "Soul Core",
+    "tier": "Normal",
+    "martial": "+5% to Critical Damage Bonus",
+    "caster": "—",
+    "armour": "Body Armours: Hits against you have 50% reduced Critical Damage Bonus · Shields: Hits against you have 50% reduced Critical Damage Bonus",
+    "note": "Limited to 1"
+  },
+  {
+    "name": "Soul Core of Topotante",
+    "kind": "Soul Core",
+    "tier": "Normal",
+    "martial": "Attacks with this Weapon Penetrate 25% Elemental Resistances",
+    "caster": "—",
+    "armour": "Boots: 25% reduced Effect of Non-Damaging Ailments on you",
+    "note": "Limited to 1"
+  },
+  {
+    "name": "Soul Core of Tzamoto",
+    "kind": "Soul Core",
+    "tier": "Normal",
+    "martial": "60% increased Freeze Buildup",
+    "caster": "—",
+    "armour": "Helmets: +2% to Maximum Cold Resistance",
+    "note": "Limited to 1"
+  },
+  {
+    "name": "Soul Core of Vizoma",
+    "kind": "Soul Core",
+    "tier": "Normal",
+    "martial": "+150 to Accuracy Rating",
+    "caster": "20% increased Critical Hit Chance for Spells",
+    "armour": "—",
+    "note": "Limited to 1"
+  },
+  {
+    "name": "Soul Core of Xopec",
+    "kind": "Soul Core",
+    "tier": "Normal",
+    "martial": "25% increased Magnitude of Shock you inflict",
+    "caster": "—",
+    "armour": "Boots: +2% to Maximum Lightning Resistance",
+    "note": "Limited to 1"
+  },
+  {
+    "name": "Soul Core of Zalatl",
+    "kind": "Soul Core",
+    "tier": "Normal",
+    "martial": "Recover 4% of maximum Mana on Kill",
+    "caster": "—",
+    "armour": "Helmets: 5% increased maximum Mana",
+    "note": "Limited to 1"
+  },
+  {
+    "name": "Soul Core of Zantipi",
+    "kind": "Soul Core",
+    "tier": "Normal",
+    "martial": "Convert 40% of Requirements to Intelligence",
+    "caster": "—",
+    "armour": "Convert 40% of Requirements to Intelligence",
+    "note": ""
+  },
+  {
+    "name": "Tacati's Soul Core of Affliction",
+    "kind": "Soul Core",
+    "tier": "Special",
+    "martial": "—",
+    "caster": "—",
+    "armour": "Helmets: Enemies you Curse have -5% to Chaos Resistance",
+    "note": "Limited to 1"
+  },
+  {
+    "name": "Topotante's Soul Core of Dampening",
+    "kind": "Soul Core",
+    "tier": "Special",
+    "martial": "—",
+    "caster": "—",
+    "armour": "Gloves: +40% of Armour also applies to Fire Damage",
+    "note": "Limited to 1"
+  },
+  {
+    "name": "Tzamoto's Soul Core of Ferocity",
+    "kind": "Soul Core",
+    "tier": "Special",
+    "martial": "—",
+    "caster": "—",
+    "armour": "Helmets: +4 to Maximum Rage",
+    "note": "Limited to 1"
+  },
+  {
+    "name": "Uromoti's Soul Core of Attenuation",
+    "kind": "Soul Core",
+    "tier": "Special",
+    "martial": "—",
+    "caster": "—",
+    "armour": "Boots: 20% increased Curse Duration, 20% increased Poison Duration",
+    "note": "Limited to 1"
+  },
+  {
+    "name": "Xipocado's Soul Core of Dominion",
+    "kind": "Soul Core",
+    "tier": "Special",
+    "martial": "—",
+    "caster": "Wand, Staff or Sceptre: Minions deal 40% increased Damage with Command Skills",
+    "armour": "—",
+    "note": "Limited to 1"
+  },
+  {
+    "name": "Xopec's Soul Core of Power",
+    "kind": "Soul Core",
+    "tier": "Special",
+    "martial": "50% chance when you gain a Power Charge to gain an additional Power Charge",
+    "caster": "50% chance when you gain a Power Charge to gain an additional Power Charge",
+    "armour": "—",
+    "note": "Limited to 1"
+  },
+  {
+    "name": "Zalatl's Soul Core of Insulation",
+    "kind": "Soul Core",
+    "tier": "Special",
+    "martial": "—",
+    "caster": "—",
+    "armour": "Boots: +40% of Armour also applies to Lightning Damage",
+    "note": "Limited to 1"
+  }
+]

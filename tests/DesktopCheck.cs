@@ -420,6 +420,27 @@ class DesktopCheck : HttpMessageHandler
             if (Find<TextBlock>("HazardFigure").Text != "2" || !Find<FrameworkElement>("HazardMutedBar").IsVisible) throw new Exception("Hazard mute failed");
             Click("ResetHazards"); Tick();
             if (Find<TextBlock>("HazardFigure").Text != "3" || Find<FrameworkElement>("HazardMutedBar").IsVisible) throw new Exception("Hazard reset failed");
+            if (Find<CheckBox>("CompareQuality20").IsVisible) throw new Exception("CompareQuality20 should be hidden on Waystones");
+            // Track 6: Compare 20%-quality normalization (440 px)
+            var wepA = "Item Class: Crossbows\nRarity: Rare\nDrop Bow\nCrossbow\n--------\nPhysical Damage: 20-40\nElemental Damage: 5-15, 10-30\nAttacks per Second: 1.50\n+20% to Fire Resistance";
+            var wepB = "Item Class: Crossbows\nRarity: Rare\nEquipped Bow\nCrossbow\n--------\nQuality: +20%\nPhysical Damage: 24-48\nElemental Damage: 5-15, 10-30\nAttacks per Second: 1.50\n+10% to Fire Resistance";
+            var cmpField = typeof(MainWindow).GetField("comparison", BindingFlags.Instance | BindingFlags.NonPublic)!;
+            Private("SetItem", wepA);
+            cmpField.SetValue(win, wepB);
+            Private("DrawItems"); Tick();
+            var q20Box = Find<CheckBox>("CompareQuality20");
+            if (!q20Box.IsVisible || q20Box.IsChecked != true
+                || Find<TextBlock>("DeltaHeading").Text != "A minus B · projected at 20% quality"
+                || Find<TextBlock>("Delta").Text.Contains("Listed hit DPS")
+                || !Visuals<TextBlock>(Find<StackPanel>("FirstItem")).Any(tb => tb.Text.Contains("@20% Q · now 90")))
+                throw new Exception("CompareQuality20 checked state mismatch: " + Find<TextBlock>("DeltaHeading").Text);
+            Render("compare-quality20");
+            q20Box.IsChecked = false; Tick();
+            if (Find<TextBlock>("DeltaHeading").Text != "A minus B · listed changes"
+                || !Find<TextBlock>("Delta").Text.Contains("-9 Listed hit DPS"))
+                throw new Exception("CompareQuality20 unchecked state mismatch: " + Find<TextBlock>("Delta").Text);
+            q20Box.IsChecked = true; Tick();
+            cmpField.SetValue(win, "");
             // M6 + Track 2: Stash & vendor regex generator + custom presets in Craft
             Click("Tab1"); Find<Expander>("BaseSearchExpander").IsExpanded = false; Find<Expander>("RegexExpander").IsExpanded = true; Tick();
             if (!Find<TextBox>("RegexOutput").Text.StartsWith("\"!")) throw new Exception("Regex output " + Find<TextBox>("RegexOutput").Text);
@@ -445,6 +466,24 @@ class DesktopCheck : HttpMessageHandler
             Find<TextBox>("SpiritMax").Text = "100"; Find<TextBox>("SpiritCosts").Text = "30, 30, 30"; Tick();
             if (Find<StackPanel>("AnointRows").Children.Count == 0 || !Find<TextBlock>("SpiritResult").Text.StartsWith("10 Spirit free")) throw new Exception("Anoint/Spirit UI " + Find<TextBlock>("SpiritResult").Text);
             Find<FrameworkElement>("AnointExpander").BringIntoView(); Tick(); Render("anoints-spirit");
+            // Track 6: Craft Runes & Soul Cores reference (440 px)
+            Find<Expander>("AnointExpander").IsExpanded = false;
+            Find<Expander>("RunesExpander").IsExpanded = true; Tick();
+            if (Find<StackPanel>("RuneRows").Children.Count != 15 || !Find<TextBlock>("RuneCount").Text.StartsWith("Showing 15 of"))
+                throw new Exception($"RunesExpander default list mismatch: {Find<StackPanel>("RuneRows").Children.Count} | {Find<TextBlock>("RuneCount").Text}");
+            Find<ComboBox>("RuneKind").SelectedValue = "Soul Core"; Tick();
+            if (Find<StackPanel>("RuneRows").Children.Count == 0 || !Visuals<TextBlock>(Find<StackPanel>("RuneRows")).Any(tb => tb.Text.Contains("Soul Core")))
+                throw new Exception("RuneKind Soul Core filter failed");
+            Find<TextBox>("RuneSearch").Text = "Tacati"; Tick();
+            if (Find<StackPanel>("RuneRows").Children.Count < 1 || !Visuals<TextBlock>(Find<StackPanel>("RuneRows")).Any(tb => tb.Text == "Soul Core of Tacati"))
+                throw new Exception("RuneSearch Tacati failed");
+            Find<ComboBox>("RuneKind").SelectedValue = "Rune";
+            Find<TextBox>("RuneSearch").Text = "Iron"; Tick();
+            if (Find<StackPanel>("RuneRows").Children.Count == 0 || !Visuals<TextBlock>(Find<StackPanel>("RuneRows")).Any(tb => tb.Text == "Iron Rune"))
+                throw new Exception("RuneKind Rune + Iron search failed");
+            Find<ComboBox>("RuneKind").SelectedValue = "All";
+            Find<TextBox>("RuneSearch").Text = ""; Tick();
+            Find<Expander>("RunesExpander").BringIntoView(); Tick(); Render("craft-runes");
             var exported = win.ExportBundleJson();
             if (!exported.Contains("\"Version\"") || exported.Contains("dummy") || exported.Contains("Secret")) throw new Exception("Portable export leaked secret or invalid");
             Click("HelpButton"); Tick();
@@ -666,14 +705,25 @@ class DesktopCheck : HttpMessageHandler
             Render("build-compact"); Click("Discard");
             // Compact workbench views
             Click("ToolsButton"); Click("Tab0");
+            Private("SetItem", "Item Class: Crossbows\nRarity: Rare\nDrop Bow\nCrossbow\n--------\nPhysical Damage: 20-40\nElemental Damage: 5-15, 10-30\nAttacks per Second: 1.50\n+20% to Fire Resistance");
+            typeof(MainWindow).GetField("comparison", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(win, "Item Class: Crossbows\nRarity: Rare\nEquipped Bow\nCrossbow\n--------\nQuality: +20%\nPhysical Damage: 24-48\nElemental Damage: 5-15, 10-30\nAttacks per Second: 1.50\n+10% to Fire Resistance");
+            Private("DrawItems"); Tick();
+            if (Find<TextBlock>("DeltaHeading").Text != "A minus B · projected at 20% quality")
+                throw new Exception("Compact CompareQuality20 heading mismatch");
+            Render("compare-quality20-compact");
+            typeof(MainWindow).GetField("comparison", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(win, "");
             Private("SetItem", "Item Class: Rings\nRarity: Rare\nTest Ring\nGold Ring\n--------\n+50 to maximum Life\n+10% to Fire Resistance");
             Private("DrawItems"); Tick(); Render("workbench-compact");
             Private("SetItem", "Item Class: Waystones\nRarity: Rare\nDoom Passage\nWaystone (Tier 15)\n--------\nItem Level: 80\n--------\nPlayers have -12% to all maximum Resistances\nPlayers cannot Regenerate Life, Mana or Energy Shield");
             Private("DrawItems"); Tick(); Render("waystone-warnings-compact");
-            Click("Tab1"); Find<Expander>("AnointExpander").IsExpanded = false; Find<Expander>("RegexExpander").IsExpanded = true; Tick();
+            Click("Tab1"); Find<Expander>("AnointExpander").IsExpanded = false; Find<Expander>("RunesExpander").IsExpanded = false; Find<Expander>("RegexExpander").IsExpanded = true; Tick();
             var compactPresetActions = (StackPanel)((DockPanel)Find<StackPanel>("RegexPresetRows").Children[0]).Children[0];
             ((Button)compactPresetActions.Children[0]).RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); Tick();
             Find<FrameworkElement>("RegexPresetRows").BringIntoView(); Tick(); Render("craft-compact");
+            Find<Expander>("RegexExpander").IsExpanded = false; Find<Expander>("RunesExpander").IsExpanded = true; Tick();
+            if (Find<StackPanel>("RuneRows").Children.Count != 15)
+                throw new Exception("Compact RunesExpander rows mismatch");
+            Find<Expander>("RunesExpander").BringIntoView(new Rect(0, 0, 1, 260)); Tick(); Render("craft-runes-compact");
             Click("Tab2"); Find<Expander>("RatesExpander").IsExpanded = false; Tick(); Render("trade-compact");
             Find<Expander>("RatesExpander").IsExpanded = true; Tick();
             if (Find<TextBlock>("SplitResult").Text != "2 div + 40 ex" || !Find<Button>("CopySplitButton").IsEnabled)

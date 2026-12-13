@@ -1021,4 +1021,96 @@ public partial class MainWindow
             : $"{-left} Spirit over budget · {used} of {max} reserved";
         SpiritResult.Foreground = left >= 0 ? Palette.Gain : Palette.Warn;
     }
+    void DrawRunes()
+    {
+        if (RuneRows == null) return;
+        RuneRows.Children.Clear();
+        var kind = RuneKind.SelectedValue as string ?? "All";
+        var query = RuneSearch.Text.Trim();
+        var matches = Runes.Search(query, kind);
+        int totalInKind = string.IsNullOrEmpty(kind) || kind == "All"
+            ? Runes.Entries.Count
+            : Runes.Entries.Count(e => e.kind.Equals(kind, StringComparison.OrdinalIgnoreCase));
+        RuneCount.Text = matches.Count == 0
+            ? "No matching Runes or Soul Cores."
+            : query == ""
+                ? $"Showing {matches.Count} of {totalInKind} · search to filter all"
+                : $"{matches.Count} {(matches.Count == 1 ? "match" : "matches")}{(matches.Count == 20 ? " (top 20 shown)" : "")}";
+        System.Windows.Documents.Typography.SetNumeralAlignment(RuneCount, FontNumeralAlignment.Tabular);
+        if (matches.Count == 0) return;
+
+        foreach (var entry in matches)
+        {
+            var card = new Border
+            {
+                Background = Palette.Field,
+                BorderBrush = Palette.Seam,
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(6),
+                Padding = new Thickness(9, 6, 9, 6),
+                Margin = new Thickness(0, 2, 0, 2)
+            };
+            var stack = new StackPanel();
+            var top = new DockPanel { Margin = new Thickness(0, 0, 0, 3) };
+            string badgeText = string.IsNullOrEmpty(entry.tier) || entry.tier.Equals(entry.kind, StringComparison.OrdinalIgnoreCase)
+                ? entry.kind
+                : $"{entry.tier} · {entry.kind}";
+            var badge = new Border
+            {
+                Background = Palette.Raised,
+                BorderBrush = Palette.Seam,
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(4),
+                Padding = new Thickness(6, 1, 6, 1),
+                Margin = new Thickness(8, 0, 0, 0),
+                VerticalAlignment = VerticalAlignment.Center,
+                Child = Theme.Sized(new TextBlock { Text = badgeText, Foreground = Palette.Muted }, "SmallSize")
+            };
+            DockPanel.SetDock(badge, Dock.Right);
+            top.Children.Add(badge);
+            top.Children.Add(Theme.Sized(new TextBlock
+            {
+                Text = entry.name,
+                FontWeight = FontWeights.SemiBold,
+                Foreground = Palette.Text,
+                TextWrapping = TextWrapping.Wrap,
+                VerticalAlignment = VerticalAlignment.Center
+            }, "SmallSize"));
+            stack.Children.Add(top);
+
+            void AddSlot(string label, string effect)
+            {
+                var row = new Grid { Margin = new Thickness(0, 2, 0, 0) };
+                row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(52) });
+                row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+                var lbl = Theme.Sized(new TextBlock { Text = label, Foreground = Palette.Faint }, "SmallSize");
+                var val = Theme.Sized(new TextBlock
+                {
+                    Text = effect,
+                    Foreground = effect == "—" ? Palette.Faint : Palette.Muted,
+                    TextWrapping = TextWrapping.Wrap
+                }, "SmallSize");
+                System.Windows.Documents.Typography.SetNumeralAlignment(val, FontNumeralAlignment.Tabular);
+                Grid.SetColumn(val, 1);
+                row.Children.Add(lbl);
+                row.Children.Add(val);
+                stack.Children.Add(row);
+            }
+            AddSlot("Martial", entry.martial);
+            AddSlot("Caster", entry.caster);
+            AddSlot("Armour", entry.armour);
+            if (!string.IsNullOrWhiteSpace(entry.note))
+            {
+                stack.Children.Add(Theme.Sized(new TextBlock
+                {
+                    Text = entry.note,
+                    Foreground = Palette.Faint,
+                    TextWrapping = TextWrapping.Wrap,
+                    Margin = new Thickness(0, 3, 0, 0)
+                }, "SmallSize"));
+            }
+            card.Child = stack;
+            RuneRows.Children.Add(card);
+        }
+    }
 }

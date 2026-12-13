@@ -42,7 +42,9 @@ public partial class MainWindow
     ScrollViewer ToolScroll => Toolkit.ToolScroll;
     StackPanel ComparePage => Toolkit.ComparePage;
     TextBlock CompareHint => Toolkit.CompareHint;
+    CheckBox CompareQuality20 => Toolkit.CompareQuality20;
     ContentControl DeltaCard => Toolkit.DeltaCard;
+    TextBlock DeltaHeading => Toolkit.DeltaHeading;
     TextBlock DeltaFigure => Toolkit.DeltaFigure;
     TextBlock DeltaUnit => Toolkit.DeltaUnit;
     StackPanel DeltaRows => Toolkit.DeltaRows;
@@ -122,6 +124,12 @@ public partial class MainWindow
     TextBox SpiritMax => Toolkit.SpiritMax;
     TextBox SpiritCosts => Toolkit.SpiritCosts;
     TextBlock SpiritResult => Toolkit.SpiritResult;
+    Expander RunesExpander => Toolkit.RunesExpander;
+    ComboBox RuneKind => Toolkit.RuneKind;
+    TextBox RuneSearch => Toolkit.RuneSearch;
+    TextBlock RuneSearchHint => Toolkit.RuneSearchHint;
+    TextBlock RuneCount => Toolkit.RuneCount;
+    StackPanel RuneRows => Toolkit.RuneRows;
     StackPanel TradePage => Toolkit.TradePage;
     TextBlock TradeEmpty => Toolkit.TradeEmpty;
     ContentControl TradeCard => Toolkit.TradeCard;

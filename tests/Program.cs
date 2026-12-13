@@ -854,6 +854,80 @@ class Check : HttpMessageHandler
                 Directory.Delete(probeSeed, true);
             }
         }
+        // Track 6: Runes & Soul Cores reference + 20%-quality normalization & Gear.Delta.
+        {
+            if (Runes.Entries.Count < 20
+                || !Runes.Entries.Any(e => e.kind == "Rune")
+                || !Runes.Entries.Any(e => e.kind == "Soul Core"))
+                throw new Exception($"Runes.Entries incomplete: {Runes.Entries.Count}");
+
+            var allBlank = Runes.Search("", "All");
+            var runeBlank = Runes.Search("", "Rune");
+            var coreBlank = Runes.Search("", "Soul Core");
+            if (allBlank.Count == 0 || allBlank.Count > 15
+                || runeBlank.Count == 0 || runeBlank.Count > 15 || runeBlank.Any(e => e.kind != "Rune")
+                || coreBlank.Count == 0 || coreBlank.Count > 15 || coreBlank.Any(e => e.kind != "Soul Core"))
+                throw new Exception("Runes.Search blank/kind bounds failed");
+
+            var ironPhys = Runes.Search("iron physical");
+            var soulCoreQuery = Runes.Search("soul core");
+            var tacatiChaos = Runes.Search("tacati chaos", "Soul Core");
+            if (ironPhys.Count == 0 || ironPhys.Count > 20 || !ironPhys.Any(e => e.name == "Iron Rune")
+                || soulCoreQuery.Count == 0 || soulCoreQuery.Count > 20 || soulCoreQuery.Any(e => e.kind != "Soul Core")
+                || !tacatiChaos.Any(e => e.name == "Soul Core of Tacati")
+                || Runes.Search("zzznomatch").Count != 0)
+                throw new Exception("Runes.Search multi-term query failed");
+
+            // 1) 0%-quality weapon with Physical + Elemental damage (scales ONLY physical component)
+            var hybridWep0 = Gear.Read("Item Class: Crossbows\nRarity: Rare\nHybrid Bow\nCrossbow\n--------\nPhysical Damage: 20-40\nElemental Damage: 5-15, 10-30\nAttacks per Second: 1.50");
+            if (hybridWep0.QualityPercent() != 0 || hybridWep0.IsCorrupted()
+                || hybridWep0.Properties()["Listed hit DPS"] != 90m
+                || hybridWep0.PropertiesAtQuality(20)["Listed hit DPS"] != 99m)
+                throw new Exception($"Hybrid weapon 20% Q scaling failed: {hybridWep0.PropertiesAtQuality(20)["Listed hit DPS"]}");
+
+            // 2) 0%-quality pure-Elemental weapon (DPS unchanged at 20% Q)
+            var eleWep0 = Gear.Read("Item Class: Crossbows\nRarity: Rare\nSpark Bow\nCrossbow\n--------\nElemental Damage: 20-40\nAttacks per Second: 1.50");
+            if (eleWep0.Properties()["Listed hit DPS"] != 45m || eleWep0.PropertiesAtQuality(20)["Listed hit DPS"] != 45m)
+                throw new Exception($"Pure elemental weapon 20% Q should stay unchanged: {eleWep0.PropertiesAtQuality(20)["Listed hit DPS"]}");
+
+            // 3) 0%-quality Armour/Evasion/ES piece (scales by 1.2x)
+            var armour0 = Gear.Read("Item Class: Body Armours\nRarity: Rare\nIron Shell\nPlate Vest\n--------\nArmour: 100\nEvasion Rating: 150\nEnergy Shield: 50");
+            var armour20 = armour0.PropertiesAtQuality(20);
+            if (armour20["Armour"] != 120m || armour20["Evasion Rating"] != 180m || armour20["Energy Shield"] != 60m)
+                throw new Exception($"Armour 20% Q scaling failed: {string.Join(", ", armour20)}");
+
+            // 4) Partial-quality (+10%) gear (scales by 1.20 / 1.10)
+            var armour10 = Gear.Read("Item Class: Body Armours\nRarity: Rare\nHalf Shell\nPlate Vest\n--------\nQuality: +10%\nArmour: 110\nEvasion Rating: 220");
+            var armour10Proj = armour10.PropertiesAtQuality(20);
+            if (armour10.QualityPercent() != 10 || armour10Proj["Armour"] != 120m || armour10Proj["Evasion Rating"] != 240m)
+                throw new Exception($"Partial quality scaling failed: {string.Join(", ", armour10Proj)}");
+
+            // 5) +20% and +24% gear (unchanged)
+            var armourAt20 = Gear.Read("Item Class: Body Armours\nRarity: Rare\nFull Shell\nPlate Vest\n--------\nQuality: +20%\nArmour: 240");
+            var armourAt24 = Gear.Read("Item Class: Body Armours\nRarity: Rare\nOver Shell\nPlate Vest\n--------\nQuality: +24%\nArmour: 240\nCorrupted");
+            if (armourAt20.QualityPercent() != 20 || armourAt20.PropertiesAtQuality(20)["Armour"] != 240m
+                || armourAt24.QualityPercent() != 24 || !armourAt24.IsCorrupted() || armourAt24.PropertiesAtQuality(20)["Armour"] != 240m)
+                throw new Exception("20%/24% quality gear should not downgrade");
+
+            // 6) Corrupted 0%-quality gear (unchanged)
+            var corrupted0 = Gear.Read("Item Class: Body Armours\nRarity: Rare\nVaal Shell\nPlate Vest\n--------\nArmour: 100\nCorrupted");
+            if (!corrupted0.IsCorrupted() || corrupted0.QualityPercent() != 0 || corrupted0.PropertiesAtQuality(20)["Armour"] != 100m)
+                throw new Exception("Corrupted 0% quality gear must not project 20% Q");
+
+            // 7) Ring and Waystone (unchanged)
+            var plainRing = Gear.Read("Item Class: Rings\nRarity: Rare\nTest Ring\nGold Ring\n--------\n+50 to maximum Life");
+            if (plainRing.PropertiesAtQuality(20).Count != plainRing.Properties().Count
+                || waystone.PropertiesAtQuality(20).Count != waystone.Properties().Count)
+                throw new Exception("Ring/Waystone PropertiesAtQuality should match Properties");
+
+            // Gear.Delta(a, b, normalizeQuality: true) vs false
+            var phys0 = Gear.Read("Item Class: Crossbows\nRarity: Rare\nDrop Bow\nCrossbow\n--------\nPhysical Damage: 20-40\nAttacks per Second: 1.50\n+20% to Fire Resistance");
+            var phys20 = Gear.Read("Item Class: Crossbows\nRarity: Rare\nEquipped Bow\nCrossbow\n--------\nQuality: +20%\nPhysical Damage: 24-48\nAttacks per Second: 1.50\n+10% to Fire Resistance");
+            var deltaRaw = Gear.Delta(phys0, phys20, normalizeQuality: false);
+            var deltaNorm = Gear.Delta(phys0, phys20, normalizeQuality: true);
+            if (!deltaRaw.Contains("-9 Listed hit DPS") || deltaNorm.Contains("Listed hit DPS") || !deltaNorm.Contains("+10% to fire resistance"))
+                throw new Exception($"Delta normalizeQuality mismatch: raw='{deltaRaw}' norm='{deltaNorm}'");
+        }
         app.Shutdown();
         Console.WriteLine("PASS");
     }

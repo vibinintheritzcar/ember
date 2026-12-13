@@ -21,9 +21,10 @@
 
     <StackPanel x:Name="ComparePage">
      <TextBlock x:Name="CompareHint" Style="{StaticResource Roomy}" Margin="0,0,0,10"/>
+     <CheckBox x:Name="CompareQuality20" Content="Normalize DPS / defences to 20% quality" IsChecked="True" Margin="0,0,0,8"/>
      <ContentControl x:Name="DeltaCard" Style="{StaticResource Label}" Margin="0,0,0,12" Visibility="Collapsed">
       <StackPanel>
-       <TextBlock Text="A minus B · listed changes" FontWeight="SemiBold" Margin="0,0,0,4"/>
+       <TextBlock x:Name="DeltaHeading" Text="A minus B · listed changes" FontWeight="SemiBold" Margin="0,0,0,4"/>
        <StackPanel Orientation="Horizontal" Margin="0,2,0,6"><TextBlock x:Name="DeltaFigure" Style="{StaticResource Figure}"/><TextBlock x:Name="DeltaUnit" Style="{StaticResource Unit}"/></StackPanel>
        <StackPanel x:Name="DeltaRows"/>
        <TextBlock x:Name="Delta" Visibility="Collapsed"/>
@@ -150,6 +151,21 @@
         <TextBox x:Name="SpiritCosts" Grid.Column="2" Text="30, 30" MaxLength="60" TextWrapping="NoWrap" ToolTip="Comma-separated Spirit costs of active buffs (e.g. 30, 30, 60)" AutomationProperties.Name="Active Spirit costs"/>
        </Grid>
        <TextBlock x:Name="SpiritResult" Style="{StaticResource Hint}" Margin="0,4,0,0"/>
+      </StackPanel>
+     </Expander>
+     <Expander x:Name="RunesExpander" Header="Runes &amp; Soul Cores" Margin="0,10,0,0">
+      <StackPanel>
+       <Grid Margin="0,6,0,4">
+        <Grid.ColumnDefinitions><ColumnDefinition Width="104"/><ColumnDefinition Width="8"/><ColumnDefinition/></Grid.ColumnDefinitions>
+        <ComboBox x:Name="RuneKind" SelectedValuePath="id" Margin="0" VerticalAlignment="Center" AutomationProperties.Name="Filter augment type"/>
+        <Grid Grid.Column="2">
+         <TextBox x:Name="RuneSearch" Padding="32,7,9,7" Margin="0" TextWrapping="NoWrap" MaxLength="60" AutomationProperties.Name="Search runes and soul cores"/>
+         <e:Icon Kind="search" Width="16" Height="16" HorizontalAlignment="Left" Margin="11,0,0,0" IsHitTestVisible="False" TextElement.Foreground="{x:Static e:Palette.Faint}"/>
+         <TextBlock x:Name="RuneSearchHint" Text="Search rune or effect" Margin="33,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False" Foreground="{x:Static e:Palette.Faint}"/>
+        </Grid>
+       </Grid>
+       <TextBlock x:Name="RuneCount" Style="{StaticResource Hint}" Margin="0,2,0,4"/>
+       <StackPanel x:Name="RuneRows" Margin="0,2,0,4"/>
       </StackPanel>
      </Expander>
     </StackPanel>
