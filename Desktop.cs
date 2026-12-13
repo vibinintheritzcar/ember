@@ -28,7 +28,7 @@ public partial class MainWindow
         Closing += (_, e) => { if (!exiting) { e.Cancel = true; PassThrough(false); orb?.Hide(); Hide(); } };
         Closed += (_, _) => { tray.Visible = false; tray.Icon?.Dispose(); tray.Dispose(); menu.Dispose(); };
     }
-    void RestoreOverlay()
+    internal void RestoreOverlay()
     {
         orb?.Hide(); PassThrough(false); Show(); WindowState = WindowState.Normal; Activate();
         if (Chat.IsVisible) Input.Focus();
