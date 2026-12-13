@@ -18,10 +18,17 @@ public partial class MainWindow
     int renderNumber;
     string tradeItem = "\0";
     readonly List<(CheckBox check, TextBox min, TradeStat stat)> selectedStats = [];
-    static TextBlock Line(string text, bool accent = false) => new() { Text = text, TextWrapping = TextWrapping.Wrap, Foreground = accent ? Brushes.BurlyWood : Brushes.LightGray, FontSize = 13, Margin = new Thickness(0, 3, 0, 4) };
+    static TextBlock Line(string text, bool accent = false) => new() { Text = text, TextWrapping = TextWrapping.Wrap, Foreground = accent ? Palette.Text : Palette.Muted, FontWeight = accent ? FontWeights.SemiBold : FontWeights.Normal, Margin = new Thickness(0, 3, 0, 4) };
     static Button ActionButton(string label, Action callback)
     {
-        var btn = new Button { Content = label, Padding = new Thickness(9, 5, 9, 5), FontSize = 12, Margin = new Thickness(3, 2, 0, 2) };
+        var btn = Theme.Sized(new Button { Content = label, Padding = new Thickness(9, 5, 9, 5), Margin = new Thickness(3, 2, 0, 2) }, "SmallSize");
+        btn.Click += (_, _) => callback(); return btn;
+    }
+    /// Destructive row action: a drawn trash icon alone, named for screen readers and in its tooltip.
+    Button DangerButton(string label, Action callback)
+    {
+        var btn = new Button { Content = new Icon("trash", 15), Style = (Style)FindResource("Danger"), Padding = new Thickness(7, 5, 7, 5), Margin = new Thickness(12, 2, 0, 2), ToolTip = label, VerticalAlignment = VerticalAlignment.Center };
+        System.Windows.Automation.AutomationProperties.SetName(btn, label);
         btn.Click += (_, _) => callback(); return btn;
     }
     void EnsureGear()
@@ -68,7 +75,7 @@ public partial class MainWindow
         foreach (var pair in gearStore.Equipped.OrderBy(p => p.Key))
         {
             var row = new DockPanel();
-            var forget = ActionButton("×", () =>
+            var forget = DangerButton("Forget", () =>
             {
                 gearStore.Equipped.Remove(pair.Key);
                 if (!Commit(gearStore, gearPath)) { loadedCharacter = "\0"; EnsureGear(); }
@@ -80,7 +87,6 @@ public partial class MainWindow
             row.Children.Add(Line(pair.Key + " · " + Context.ItemTitle(pair.Value), pair.Key == savedSlot)); EquippedList.Children.Add(row);
         }
     }
-    void ToolTab(object sender, RoutedEventArgs e) => SelectPage(int.Parse((string)((Button)sender).Tag));
     void SelectPage(int index)
     {
         var pages = new[] { ComparePage, CraftPage, TradePage, StashPage };
@@ -88,8 +94,7 @@ public partial class MainWindow
         for (int i = 0; i < pages.Length; i++)
         {
             pages[i].Visibility = i == index ? Visibility.Visible : Visibility.Collapsed;
-            tabs[i].Foreground = i == index ? Brushes.BurlyWood : Brushes.LightGray;
-            tabs[i].Background = new SolidColorBrush(i == index ? Color.FromRgb(53, 43, 33) : Color.FromRgb(28, 33, 39));
+            tabs[i].Tag = i == index ? "on" : null;
         }
         ToolScroll.ScrollToHome();
         if (index >= 2) LoadLeagues();
@@ -121,28 +126,41 @@ public partial class MainWindow
         if (TradeLeague.SelectedValue == null) return;
         Quote.Text = ""; Asks.Clear(); ManualValue.Clear(); StackInput.Clear();
         vaultPath = Inventory.Location("@stash", currentLeague);
+        LeagueLine.Text = "League: " + currentLeague;
         try { vault = Inventory.Read(vaultPath); stashReady = true; }
         catch { vault = new(); stashReady = false; Warn("Could not load this league’s stash. Changes disabled."); }
         DrawEstimate(); DrawStash();
     }
     void DrawEstimate()
     {
-        EstimateLabel.Text = candidate != null && vault.Bands.TryGetValue(Inventory.Identity(candidate), out var band) ? band.Describe() : "";
+        if (candidate != null && vault.Bands.TryGetValue(Inventory.Identity(candidate), out var band)) ShowBand(band);
+        else EstimateLabel.Text = "";
+        EstimateRow.Visibility = Shown(EstimateLabel.Text != "");
+        TradePendingText.Text = EstimateLabel.Text != "" || candidate == null ? "" : candidate.Rarity == "Rare"
+            ? "Not estimated yet. Search PoE 2 trade, then paste three or more comparable prices below."
+            : "Not priced yet. Check poe.ninja, or paste comparable prices below.";
+    }
+    void ShowBand(Band band, string suffix = "")
+    {
+        EstimateFigure.Text = $"{band.Median:0.##}";
+        EstimateUnit.Text = band.Currency;
+        EstimateLabel.Text = band.Describe() + suffix;
+        EstimateRow.Visibility = Visibility.Visible; TradePendingText.Text = "";
     }
     void TradeForm()
     {
         if (tradeItem == item) return;
         tradeItem = item;
         Asks.Clear(); MaxPrice.Clear(); MinLevel.Clear(); ManualValue.Clear();
-        TradeHeading.Text = candidate?.Title ?? "Find equipment";
+        TradeHeading.Text = candidate == null ? "" : $"{candidate.Title} · {candidate.Rarity} {(candidate.Title == candidate.Base ? "" : candidate.Base)}".Trim().ToUpperInvariant();
         TypeFilter.Text = candidate?.Rarity is "Rare" or "Unique" or "Normal" ? candidate.Base : "";
         RarityFilter.ItemsSource = new[] { "Any", "Normal", "Magic", "Rare", "Unique" }.Select(x => new Option(x, x));
         RarityFilter.SelectedValue = candidate?.Rarity ?? "Any"; if (RarityFilter.SelectedIndex < 0) RarityFilter.SelectedIndex = 0;
-        PriceUnit.ItemsSource = new[] { "exalted", "divine", "chaos" }.Select(x => new Option(x, x)); PriceUnit.SelectedIndex = 0;
+        PriceUnit.ItemsSource = new[] { "exalted", "divine", "chaos" }.Select(x => new Option(x, char.ToUpper(x[0]) + x[1..])); PriceUnit.SelectedIndex = 0;
         selectedStats.Clear(); TradeRows.Children.Clear();
         if (candidate != null) foreach (var stat in Trade.Stats(candidate).DistinctBy(s => s.Id))
         {
-            var check = new CheckBox { Content = stat.Label, IsChecked = true, Foreground = Brushes.WhiteSmoke, VerticalAlignment = VerticalAlignment.Center, FontSize = 12 };
+            var check = new CheckBox { Content = stat.Label, IsChecked = true, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 3, 8, 3) };
             var value = new TextBox { Width = 72, Text = stat.Minimum.ToString(CultureInfo.InvariantCulture), Margin = new Thickness(0, 2, 0, 2), Padding = new Thickness(5), MaxLength = 8 };
             var row = new DockPanel(); DockPanel.SetDock(value, Dock.Right); row.Children.Add(value); row.Children.Add(check);
             TradeRows.Children.Add(row); selectedStats.Add((check, value, stat));
@@ -189,7 +207,7 @@ public partial class MainWindow
             }
             if (prices.Count < 3) throw new ArgumentException($"Matched {prices.Count} offers, skipped {skipped}. At least three matches are needed.");
             var band = Trade.Estimate(prices, unit, table);
-            EstimateLabel.Text = band.Describe() + (blocks ? $" · {skipped} skipped" : "");
+            ShowBand(band, blocks ? $" · {skipped} skipped" : "");
             if (candidate != null && stashReady) { vault.Bands[Inventory.Identity(candidate)] = band; Commit(vault, vaultPath); }
         }
         catch (ArgumentException ex) { Warn(ex.Message); }
@@ -197,13 +215,18 @@ public partial class MainWindow
     }
     void DrawStash()
     {
-        StashTitle.Text = (currentLeague == "" ? "Loading league…" : currentLeague) + "  ·  Change league under Trade";
+        StashTitle.Text = (currentLeague == "" ? "League not loaded yet" : currentLeague) + " · Change it under Trade";
         AddStash.IsEnabled = stashReady && candidate != null; AddStacks.IsEnabled = stashReady; SnapshotButton.IsEnabled = stashReady && vault.Stash.Count > 0;
         AddStash.Content = candidate == null ? "Paste A under Compare first" : $"Add {candidate.Quantity} × {candidate.Title}";
-        HoldingRows.Children.Clear(); Snapshots.Children.Clear();
+        HoldingRows.Children.Clear(); Snapshots.Children.Clear(); HistoryHeading.Visibility = Shown(vault.History.Count > 0);
         var last = vault.History.LastOrDefault();
-        NetWorth.Text = last == null ? "No snapshot yet" : $"{last.Total:0.####} {last.Unit}";
-        Coverage.Text = last == null ? "Track copied items and imported stacks in this league." : $"Last snapshot · {last.At:g} · {last.Missing} unpriced lines excluded" + (last.Contents.SequenceEqual(vault.Stash) ? "" : "\nInventory changed. Reprice to update.");
+        NetWorth.Text = last == null ? "" : $"{last.Total:0.##}"; NetWorthUnit.Text = last?.Unit ?? "";
+        NetWorthRow.Visibility = Shown(last != null);
+        StashCaption.Margin = new Thickness(0, 4, 0, last == null ? 8 : 0);
+        bool empty = candidate == null && vault.Stash.Count == 0;
+        StashEmpty.Visibility = Shown(empty); AddGroup.Visibility = Shown(candidate != null);
+        SnapshotButton.Visibility = Shown(vault.Stash.Count > 0 || last != null);
+        Coverage.Text = last == null ? "No snapshot yet. Add items or stacks, then reprice." : $"Last snapshot {Theme.Ago(last.At)}" + (last.Missing > 0 ? $" · {last.Missing} unpriced {(last.Missing == 1 ? "line" : "lines")} excluded" : "") + (last.Contents.SequenceEqual(vault.Stash) ? "" : "\nInventory changed. Reprice to update.");
         int index = 0;
         foreach (var h in vault.Stash.ToArray())
         {
@@ -213,21 +236,27 @@ public partial class MainWindow
                 int i = vault.Stash.IndexOf(h); if (i < 0) return;
                 if (count <= 0) vault.Stash.RemoveAt(i); else vault.Stash[i] = h with { Count = count }; PersistVault();
             }
-            foreach (var b in new[] { ActionButton("×", () => Change(0)), ActionButton("+", () => Change(Math.Min(100000000, h.Count + 1))), ActionButton("−", () => Change(h.Count - 1)) })
-            {
-                DockPanel.SetDock(b, Dock.Right); row.Children.Add(b);
-            }
-            var price = h.Manual != null ? $" · {h.Manual:0.####} div each" : h.Category == "Manual" ? " · unpriced" : "";
+            row.Margin = new Thickness(0, 4, 0, 4);
+            var minus = ActionButton("", () => Change(h.Count - 1)); var plus = ActionButton("", () => Change(Math.Min(100000000, h.Count + 1)));
+            minus.Content = new Icon("minus", 14); plus.Content = new Icon("plus", 14);
+            foreach (var b in new[] { minus, plus }) { b.Width = 30; b.Padding = new Thickness(0, 5, 0, 5); b.ToolTip = b == plus ? "One more" : "One fewer"; System.Windows.Automation.AutomationProperties.SetName(b, (b == plus ? "One more " : "One fewer ") + h.Name); }
+            var buttons = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+            buttons.Children.Add(minus); buttons.Children.Add(plus); buttons.Children.Add(DangerButton("Remove " + h.Name, () => Change(0)));
+            DockPanel.SetDock(buttons, Dock.Right); row.Children.Add(buttons);
+            var price = h.Manual != null ? $"{h.Manual:0.##} div each" : h.Category == "Manual" ? "unpriced" : "";
             if (last?.Values != null && index < last.Values.Count && index < last.Contents.Count && last.Contents[index] == h)
-                price = last.Values[index] is decimal value ? $" · {value:0.####} div total" : " · unpriced";
+                price = last.Values[index] is decimal value ? $"{value:0.##} div total" : "unpriced";
             index++;
-            row.Children.Add(Line($"{h.Count} × {h.Name}" + price));
+            var text = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+            text.Children.Add(new TextBlock { Text = $"{h.Count} × {h.Name}", TextWrapping = TextWrapping.Wrap, Foreground = Palette.Text });
+            if (price != "") text.Children.Add(Theme.Sized(new TextBlock { Text = price, Foreground = Palette.Muted }, "SmallSize"));
+            row.Children.Add(text);
             HoldingRows.Children.Add(row);
         }
         if (vault.History.Count > 1) { var change = vault.History[^1].Total - vault.History[^2].Total; Snapshots.Children.Add(Line($"Change since previous snapshot: {change:+0.####;-0.####;0} div", true)); }
         foreach (var snap in vault.History.AsEnumerable().Reverse().Take(30))
         {
-            var line = Line($"{snap.At:g}   ·   {snap.Total:0.####} {snap.Unit}   ·   {snap.Missing} unpriced");
+            var line = Line($"{Theme.Stamp(snap.At)} · {snap.Total:0.##} {snap.Unit}" + (snap.Missing > 0 ? $" · {snap.Missing} unpriced" : ""));
             line.ToolTip = string.Join("\n", snap.Contents.Select(h => $"{h.Count} × {h.Name}")); Snapshots.Children.Add(line);
         }
     }

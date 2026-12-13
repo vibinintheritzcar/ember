@@ -1,366 +1,60 @@
-<Window x:Class="Ember.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
- Title="Ember • PoE 2" Width="426" Height="688" MinHeight="520" MinWidth="380" WindowStyle="None" AllowsTransparency="True" Topmost="True" Background="#101317" Foreground="#EFE9DC" FontFamily="Segoe UI" FontSize="14" UseLayoutRounding="True" PreviewKeyDown="Keys">
+<Window x:Class="Ember.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:e="clr-namespace:Ember" xmlns:v="clr-namespace:Ember.Views"
+ Title="Ember • PoE 2" Width="440" Height="720" MinHeight="460" MinWidth="340" WindowStyle="None" AllowsTransparency="True" Topmost="True"
+ Background="{x:Static e:Palette.Ground}" Foreground="{x:Static e:Palette.Text}" FontFamily="{x:Static e:Palette.Body}" FontSize="{DynamicResource BodySize}" UseLayoutRounding="True" TextOptions.TextFormattingMode="Ideal" PreviewKeyDown="Keys">
  <WindowChrome.WindowChrome><WindowChrome CaptionHeight="0" ResizeBorderThickness="5" GlassFrameThickness="0" CornerRadius="0"/></WindowChrome.WindowChrome>
- <Window.Resources>
-  <SolidColorBrush x:Key="Gold" Color="#EDBE7F"/>
-  <Style TargetType="ScrollBar">
-   <Setter Property="Width" Value="10"/>
-   <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ScrollBar">
-    <Grid Background="#101317" Margin="2,0">
-     <Track x:Name="PART_Track" IsDirectionReversed="True">
-      <Track.DecreaseRepeatButton><RepeatButton Command="ScrollBar.PageUpCommand" Opacity="0" Focusable="False"/></Track.DecreaseRepeatButton>
-      <Track.Thumb><Thumb MinHeight="22"><Thumb.Template><ControlTemplate TargetType="Thumb"><Border CornerRadius="3" Background="#59534C"/></ControlTemplate></Thumb.Template></Thumb></Track.Thumb>
-      <Track.IncreaseRepeatButton><RepeatButton Command="ScrollBar.PageDownCommand" Opacity="0" Focusable="False"/></Track.IncreaseRepeatButton>
-     </Track>
-    </Grid>
-   </ControlTemplate></Setter.Value></Setter>
-   <Style.Triggers><Trigger Property="Orientation" Value="Horizontal"><Setter Property="Width" Value="Auto"/><Setter Property="Height" Value="12"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ScrollBar"><Track x:Name="PART_Track"><Track.Thumb><Thumb MinWidth="24" Background="#59534C"/></Track.Thumb></Track></ControlTemplate></Setter.Value></Setter></Trigger></Style.Triggers>
-  </Style>
-  <Style TargetType="Button">
-   <Setter Property="Foreground" Value="#E4E1DC"/><Setter Property="Background" Value="#1C2127"/><Setter Property="Padding" Value="12,9"/><Setter Property="Cursor" Value="Hand"/>
-   <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
-    <Border x:Name="B" Background="{TemplateBinding Background}" CornerRadius="5" Padding="{TemplateBinding Padding}"><ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center"/></Border>
-    <ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="B" Property="Opacity" Value=".74"/></Trigger><Trigger Property="IsEnabled" Value="False"><Setter TargetName="B" Property="Opacity" Value=".45"/></Trigger></ControlTemplate.Triggers>
-   </ControlTemplate></Setter.Value></Setter>
-  </Style>
-  <Style x:Key="Icon" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}"><Setter Property="FontFamily" Value="Segoe MDL2 Assets"/><Setter Property="Background" Value="Transparent"/><Setter Property="Foreground" Value="#BEC2C8"/><Setter Property="Padding" Value="10"/></Style>
-  <Style x:Key="Input" TargetType="Control"><Setter Property="Background" Value="#191E24"/><Setter Property="Foreground" Value="#FAF7F1"/><Setter Property="BorderBrush" Value="#383E46"/><Setter Property="Padding" Value="9"/><Setter Property="Margin" Value="0,6,0,12"/></Style>
-  <Style TargetType="TextBox" BasedOn="{StaticResource Input}"><Setter Property="CaretBrush" Value="White"/><Setter Property="TextWrapping" Value="Wrap"/></Style>
-  <Style TargetType="PasswordBox" BasedOn="{StaticResource Input}"><Setter Property="CaretBrush" Value="White"/></Style>
-  <Style x:Key="Hint" TargetType="TextBlock"><Setter Property="TextWrapping" Value="Wrap"/><Setter Property="Foreground" Value="#A3ABB6"/><Setter Property="FontSize" Value="12"/></Style>
-  <Style x:Key="Prompt" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}"><Setter Property="HorizontalContentAlignment" Value="Left"/><Setter Property="Margin" Value="0,6,0,0"/><Setter Property="Padding" Value="14,11"/><EventSetter Event="Click" Handler="Suggest"/></Style>
-  <Style TargetType="ComboBox">
-   <Setter Property="Foreground" Value="#F4E6D4"/>
-   <Setter Property="ItemContainerStyle">
-    <Setter.Value><Style TargetType="ComboBoxItem">
-     <Setter Property="Foreground" Value="#ECE5DC"/>
-     <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ComboBoxItem">
-      <Border x:Name="Row" Padding="9,7" Background="Transparent">
-       <TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" ToolTip="{Binding id}"/>
-      </Border>
-      <ControlTemplate.Triggers>
-       <Trigger Property="IsSelected" Value="True"><Setter TargetName="Row" Property="Background" Value="#453422"/></Trigger>
-       <Trigger Property="IsHighlighted" Value="True"><Setter TargetName="Row" Property="Background" Value="#36414E"/></Trigger>
-      </ControlTemplate.Triggers>
-     </ControlTemplate></Setter.Value></Setter>
-    </Style></Setter.Value>
-   </Setter>
-   <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ComboBox">
-    <Grid>
-     <ToggleButton Focusable="False" ClickMode="Press" IsChecked="{Binding IsDropDownOpen,RelativeSource={RelativeSource TemplatedParent},Mode=TwoWay}">
-      <ToggleButton.Template><ControlTemplate TargetType="ToggleButton">
-       <Border Background="#191E24" BorderBrush="#49505A" BorderThickness="1" CornerRadius="4" Padding="9">
-        <DockPanel>
-         <Path DockPanel.Dock="Right" Margin="10,0,2,0" Stroke="#EDBE7F" StrokeThickness="1.5" VerticalAlignment="Center" Data="M0,0 L5,5 10,0"/>
-         <TextBlock Foreground="#F4E6D4" TextTrimming="CharacterEllipsis" Text="{Binding SelectedItem.Label, RelativeSource={RelativeSource AncestorType=ComboBox}}"/>
-        </DockPanel>
+
+ <Border BorderBrush="{x:Static e:Palette.Edge}" BorderThickness="1">
+  <Grid>
+   <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/></Grid.ColumnDefinitions>
+   <!-- Rail: monogram (drag handle), one icon per panel, window controls at the foot. -->
+   <Border Background="{x:Static e:Palette.Rail}" BorderBrush="{x:Static e:Palette.Seam}" BorderThickness="0,0,1,0">
+    <DockPanel Width="{DynamicResource RailSize}">
+     <Border DockPanel.Dock="Top" Height="58" Background="Transparent" MouseLeftButtonDown="MoveWindow" ToolTip="Drag to move">
+      <Border Width="32" Height="32" CornerRadius="2" Background="{x:Static e:Palette.Paper}" BorderBrush="{x:Static e:Palette.Ink}" BorderThickness="1" HorizontalAlignment="Center" VerticalAlignment="Center">
+       <Border Margin="2" BorderBrush="{x:Static e:Palette.Ink}" BorderThickness="0.75">
+        <TextBlock Text="E" FontFamily="{x:Static e:Palette.Label}" FontWeight="Bold" FontSize="18" Foreground="{x:Static e:Palette.Ink}" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,0,0,1"/>
        </Border>
-      </ControlTemplate></ToggleButton.Template>
-     </ToggleButton>
-     <Popup x:Name="PART_Popup" Placement="Bottom" IsOpen="{TemplateBinding IsDropDownOpen}" AllowsTransparency="True" Focusable="False">
-      <Border Width="{Binding ActualWidth,RelativeSource={RelativeSource TemplatedParent}}" MaxHeight="{TemplateBinding MaxDropDownHeight}" Background="#191E24" BorderBrush="#49505A" BorderThickness="1">
-       <ScrollViewer CanContentScroll="True" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><ItemsPresenter/></ScrollViewer>
       </Border>
-     </Popup>
-    </Grid>
-    <ControlTemplate.Triggers>
-     <Trigger Property="IsKeyboardFocusWithin" Value="True"><Setter Property="Opacity" Value=".94"/></Trigger>
-    </ControlTemplate.Triggers>
-   </ControlTemplate></Setter.Value></Setter>
-  </Style>
- </Window.Resources>
- <Border BorderBrush="#564637" BorderThickness="1">
- <DockPanel>
-  <Grid DockPanel.Dock="Top" Height="52" Background="#15191E" MouseLeftButtonDown="MoveWindow">
-   <StackPanel Orientation="Horizontal" Margin="17,0">
-    <Path Stroke="#F5C084" StrokeThickness="1.5" VerticalAlignment="Center" Data="M12,0 L23,15 12,30 1,15Z M12,6 L16,16 12,23 8,16Z M0,15H6 M18,15H24"/>
-    <TextBlock VerticalAlignment="Center" FontFamily="Georgia" FontSize="17" Margin="10,0" Foreground="{StaticResource Gold}" Text="E M B E R"/>
-    <TextBlock VerticalAlignment="Center" Style="{StaticResource Hint}" Text="POE 2"/>
-   </StackPanel>
-   <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,0,7,0">
-    <Button x:Name="ChatLog" Style="{StaticResource Icon}" Content="&#xE81C;" ToolTip="Chat history" Click="ShowHistory"/>
-    <Button Style="{StaticResource Icon}" x:Name="Plus" Content="&#xE710;" ToolTip="New chat" Click="NewChat"/>
-    <Button Style="{StaticResource Icon}" Content="&#xE713;" ToolTip="Settings and build" Click="Settings"/>
-    <Button Style="{StaticResource Icon}" Content="&#xE921;" ToolTip="Minimize" Click="Minimize"/>
-    <Button Style="{StaticResource Icon}" Content="&#xE8BB;" ToolTip="Hide in system tray" Click="Quit"/>
-   </StackPanel>
-  </Grid>
-  <TextBlock DockPanel.Dock="Bottom" x:Name="Notice" Style="{StaticResource Hint}" Foreground="#F4BD84" Margin="18,0,18,12" Visibility="Collapsed"/>
-  <DockPanel x:Name="Chat">
-   <Grid DockPanel.Dock="Top" Margin="18,12">
-    <Button x:Name="Setup" HorizontalAlignment="Right" Padding="9,5" FontSize="12" Foreground="{StaticResource Gold}" Background="#302820" Click="Settings" Content="Add API key"/>
-    <StackPanel Orientation="Horizontal" Margin="0,0,100,0" VerticalAlignment="Center">
-     <TextBlock FontFamily="Segoe MDL2 Assets" Foreground="{StaticResource Gold}" Text="&#xE707;" VerticalAlignment="Center" Margin="0,0,7,0"/>
-     <StackPanel><TextBlock x:Name="Player" MaxWidth="250" TextTrimming="CharacterEllipsis" FontSize="13" Foreground="{StaticResource Gold}" ToolTip="Last level-up in Client.txt. May belong to a previous character."/><TextBlock x:Name="Zone" MaxWidth="250" TextTrimming="CharacterEllipsis" FontSize="13" Foreground="#CBD0D5"/></StackPanel>
-    </StackPanel>
-   </Grid>
-   <StackPanel DockPanel.Dock="Bottom" Margin="18,8,18,14">
-    <DockPanel x:Name="AttachmentStrip" Visibility="Collapsed" Margin="0,0,0,7">
-     <Image x:Name="Thumbnail" Width="76" Height="45" Stretch="Uniform"><Image.ToolTip><ToolTip><Image Source="{Binding PlacementTarget.Source, RelativeSource={RelativeSource AncestorType=ToolTip}}" MaxWidth="680" MaxHeight="460"/></ToolTip></Image.ToolTip></Image>
-     <Button Content="Remove screenshot  ×" Click="RemoveShot" FontSize="12" Margin="7,0,0,0"/>
+     </Border>
+     <StackPanel DockPanel.Dock="Bottom" Margin="0,0,0,8">
+      <Button x:Name="MinimizeButton" Style="{StaticResource Rail}" ToolTip="Minimize" AutomationProperties.Name="Minimize"><e:Icon Kind="minus"/></Button>
+     </StackPanel>
+     <StackPanel x:Name="Nav" Margin="0,6,0,0">
+      <Button x:Name="NavChat" Style="{StaticResource Rail}" ToolTip="Chat  ·  Ctrl+1" AutomationProperties.Name="Chat"><e:Icon Kind="chat"/></Button>
+      <Button x:Name="ToolsButton" Style="{StaticResource Rail}" ToolTip="Item workbench  ·  Ctrl+2" AutomationProperties.Name="Item workbench"><e:Icon Kind="tools"/></Button>
+      <Button x:Name="NavStash" Style="{StaticResource Rail}" ToolTip="Stash value  ·  Ctrl+3" AutomationProperties.Name="Stash value"><e:Icon Kind="stash"/></Button>
+      <Button x:Name="ChatLog" Style="{StaticResource Rail}" ToolTip="Chat history  ·  Ctrl+4" AutomationProperties.Name="Chat history"><e:Icon Kind="history"/></Button>
+      <Button x:Name="Inspect" Style="{StaticResource Rail}" ToolTip="Game context  ·  Ctrl+5" AutomationProperties.Name="Game context"><e:Icon Kind="context"/></Button>
+      <Button x:Name="BuildBadge" Style="{StaticResource Rail}" ToolTip="My build  ·  Ctrl+6" AutomationProperties.Name="My build"><e:Icon Kind="build"/></Button>
+      <Button x:Name="NavSettings" Style="{StaticResource Rail}" ToolTip="Settings  ·  Ctrl+7" AutomationProperties.Name="Settings"><e:Icon Kind="settings"/></Button>
+     </StackPanel>
     </DockPanel>
-    <UniformGrid Columns="4" Margin="0,0,0,9">
-     <Button x:Name="Attach" Content="＋ Item" ToolTip="Attach copied item" Padding="4,6" Margin="0,0,3,0" FontSize="12" Click="AddItem"/>
-     <Button x:Name="ToolsButton" Content="Tools" ToolTip="Compare gear, check prices or attach a screenshot" Padding="4,6" Margin="3,0" FontSize="12" Click="ShowTools"/>
-     <Button x:Name="Inspect" Content="Context" ToolTip="Inspect what goes to the model" Padding="4,6" Margin="3,0" FontSize="12" Click="InspectContext"/>
-     <Button x:Name="BuildBadge" Content="My build" Padding="4,6" Margin="3,0,0,0" FontSize="12" Click="EditBuild"/>
-    </UniformGrid>
-    <Border BorderBrush="#504436" BorderThickness="1" CornerRadius="7" Background="#191E24">
-     <DockPanel Margin="5">
-      <Button DockPanel.Dock="Right" x:Name="Send" Width="36" Height="36" VerticalAlignment="Bottom" Background="{StaticResource Gold}" Foreground="#181511" FontFamily="Segoe MDL2 Assets" Content="&#xE74A;" ToolTip="Send question" Click="Submit"/>
-      <Grid>
-       <TextBlock x:Name="Placeholder" IsHitTestVisible="False" Foreground="#9399A2" Text="Ask about Path of Exile 2…" Margin="10,8"/>
-       <TextBox x:Name="Input" Background="Transparent" Margin="0" Padding="8" MaxLength="3000" MaxHeight="100" VerticalScrollBarVisibility="Auto" BorderThickness="0" AcceptsReturn="True" TextChanged="Typing" PreviewKeyDown="Enter"/>
-      </Grid>
+   </Border>
+   <DockPanel Grid.Column="1">
+    <!-- Header: who and where. Drag anywhere on it. -->
+    <Border x:Name="Header" DockPanel.Dock="Top" BorderBrush="{x:Static e:Palette.Seam}" BorderThickness="0,0,0,1" Background="Transparent" MouseLeftButtonDown="MoveWindow">
+     <DockPanel Margin="18,12,8,12">
+      <Button x:Name="HideButton" DockPanel.Dock="Right" Style="{StaticResource Ghost}" VerticalAlignment="Top" ToolTip="Hide in system tray" AutomationProperties.Name="Hide in system tray"><e:Icon Kind="close"/></Button>
+      <StackPanel VerticalAlignment="Center">
+       <TextBlock x:Name="Player" FontWeight="SemiBold" FontSize="15" TextTrimming="CharacterEllipsis" ToolTip="Last level-up in Client.txt. May belong to a previous character."/>
+       <TextBlock x:Name="Zone" Foreground="{x:Static e:Palette.Muted}" TextTrimming="CharacterEllipsis" Margin="0,2,0,0" Visibility="{DynamicResource RoomyVis}"/>
+       <TextBlock x:Name="LeagueLine" Foreground="{x:Static e:Palette.Muted}" TextTrimming="CharacterEllipsis" Margin="0,1,0,0" Visibility="{DynamicResource RoomyVis}"/>
+      </StackPanel>
      </DockPanel>
     </Border>
-    <Grid Margin="0,10,0,0"><TextBlock x:Name="ModelBadge" Style="{StaticResource Hint}" MaxWidth="210" HorizontalAlignment="Left" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/><TextBlock x:Name="Shortcut" HorizontalAlignment="Right" Style="{StaticResource Hint}" Text="Alt + Q   Show / hide"/></Grid>
-   </StackPanel>
-   <ScrollViewer x:Name="Scroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-    <StackPanel>
-     <StackPanel x:Name="Welcome">
-      <Viewbox x:Name="Hero" Stretch="Uniform">
-       <Canvas Width="424" Height="161" ClipToBounds="True">
-        <Canvas.Background><RadialGradientBrush Center=".5,.58" GradientOrigin=".5,.58" RadiusX=".58" RadiusY=".75"><GradientStop Color="#FFC57A" Offset="0"/><GradientStop Color="#9D5132" Offset=".26"/><GradientStop Color="#34282A" Offset=".6"/><GradientStop Color="#101317" Offset="1"/></RadialGradientBrush></Canvas.Background>
-        <Ellipse Canvas.Left="163" Canvas.Top="16" Width="98" Height="98" Stroke="#88E3AC73"/>
-        <Ellipse Canvas.Left="176" Canvas.Top="29" Width="72" Height="72" Fill="#392427" Stroke="#FFE9AA" StrokeThickness="2"><Ellipse.Effect><DropShadowEffect Color="#FF9637" ShadowDepth="0" BlurRadius="20"/></Ellipse.Effect></Ellipse>
-        <Path Stroke="#EAB273" Data="M212,2 V42 M212,9 L216,16 212,23 208,16Z M148,65 H187 M237,65 H276 M155,62 V68 M269,62 V68"/>
-        <Path Fill="#684039" Data="M0,93 L65,54 89,79 112,68 153,98 187,92 230,114 271,77 287,80 323,44 355,82 405,53 424,80 V161 H0Z"/>
-        <Path Fill="#36292C" Data="M0,54 L42,67 59,62 107,95 117,90 158,111 195,120 260,98 280,102 311,83 318,86 375,52 424,76 V161 H0Z"/>
-        <Path Fill="#201D22" Data="M0,71 L92,110 127,103 165,127 187,109 187,93 190,81 193,95 193,102 199,98 199,80 202,67 205,82 205,87 209,76 212,45 215,76 219,88 222,69 225,88 225,101 231,96 234,80 237,109 265,123 302,104 325,110 424,57 V161 H0Z"/>
-        <Path Stroke="#FFBF70" StrokeThickness="2" Data="M212,84 V93 M202,90 V95 M222,93 V98 M212,104 V111"/>
-        <Path Fill="#101317" Data="M0,49 L18,81 23,70 32,91 57,102 61,82 68,106 88,117 112,119 150,140 193,134 210,139 239,129 269,136 320,116 346,111 355,89 358,101 387,82 396,56 401,72 424,45 V161 H0Z"/>
-        <Canvas x:Name="Sparks"/>
-        <Rectangle Width="424" Height="161"><Rectangle.Fill><LinearGradientBrush StartPoint="0,0" EndPoint="0,1"><GradientStop Color="#101317"/><GradientStop Color="#00101317" Offset=".19"/><GradientStop Color="#00101317" Offset=".61"/><GradientStop Color="#101317" Offset=".97"/></LinearGradientBrush></Rectangle.Fill></Rectangle>
-       </Canvas>
-      </Viewbox>
-      <StackPanel Margin="20,0,20,8">
-       <TextBlock FontFamily="Georgia" FontSize="24" HorizontalAlignment="Center" Text="What do you need, Exile?"/>
-       <TextBlock Style="{StaticResource Hint}" HorizontalAlignment="Center" Margin="0,9,0,14" Text="Copy an item with Ctrl+C, then choose + Item."/>
-       <Button Style="{StaticResource Prompt}" Content="◇     Which modifiers matter on this item?"/>
-       <Button Style="{StaticResource Prompt}" Content="✧     How can I improve my build?"/>
-       <Button Style="{StaticResource Prompt}" Content="↗     What should I do in this area?"/>
-      </StackPanel>
-     </StackPanel>
-     <StackPanel x:Name="Transcript" Margin="18,0"/>
-    </StackPanel>
-   </ScrollViewer>
-  </DockPanel>
-  <DockPanel x:Name="Library" Visibility="Collapsed" Margin="18,16">
-   <Button DockPanel.Dock="Bottom" Margin="0,12,0,0" x:Name="LibraryBack" Content="Back to chat" Click="Cancel"/>
-   <TextBlock DockPanel.Dock="Top" Text="Chat history" FontFamily="Georgia" FontSize="23"/>
-   <TextBlock DockPanel.Dock="Top" Style="{StaticResource Hint}" Margin="0,8,0,0" Text="Search questions and answers for this character"/>
-   <TextBox DockPanel.Dock="Top" x:Name="Search" TextChanged="FilterHistory"/>
-   <TextBlock DockPanel.Dock="Top" x:Name="Totals" Style="{StaticResource Hint}" Margin="0,0,0,12"/>
-   <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel x:Name="Results"/></ScrollViewer>
-  </DockPanel>
-  <DockPanel x:Name="Toolkit" Visibility="Collapsed" Margin="18,14">
-   <Button DockPanel.Dock="Bottom" x:Name="ToolsBack" Content="Back to chat" Click="Cancel" Margin="0,10,0,0"/>
-    <StackPanel DockPanel.Dock="Top">
-     <DockPanel Margin="0,0,0,9">
-      <Button Content="Screenshot…" DockPanel.Dock="Right" Click="ChooseImage" Padding="9,5" FontSize="12"/>
-      <TextBlock Text="Item workbench" FontFamily="Georgia" FontSize="21"/>
-     </DockPanel>
-     <UniformGrid Columns="4" Margin="0,0,0,10">
-      <Button x:Name="Tab0" Content="Compare" Tag="0" Click="ToolTab" Padding="3,8" Margin="1" FontSize="13"/>
-      <Button x:Name="Tab1" Content="Craft" Tag="1" Click="ToolTab" Padding="3,8" Margin="1" FontSize="13"/>
-      <Button x:Name="Tab2" Content="Trade" Tag="2" Click="ToolTab" Padding="3,8" Margin="1" FontSize="13"/>
-      <Button x:Name="Tab3" Content="Stash" Tag="3" Click="ToolTab" Padding="3,8" Margin="1" FontSize="13"/>
-     </UniformGrid>
-    </StackPanel>
-    <ScrollViewer x:Name="ToolScroll" VerticalScrollBarVisibility="Auto">
-    <StackPanel Margin="0,0,5,0">
-    <StackPanel x:Name="ComparePage">
-     <TextBlock Style="{StaticResource Hint}" Margin="0,2,0,10" Text="Hover in game and press Ctrl+Alt+C for tiers. Paste A to compare with your saved slot, or paste a second item."/>
-     <Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
-      <StackPanel Margin="0,0,4,0">
-       <Button x:Name="PasteLeft" Content="Paste item A" Click="PasteItem"/>
-       <StackPanel x:Name="FirstItem" Margin="5,10"/>
-      </StackPanel>
-      <StackPanel Grid.Column="1" Margin="4,0,0,0">
-       <DockPanel><Button DockPanel.Dock="Right" x:Name="ClearSecond" Content="×" ToolTip="Remove item B" Click="RemoveSecond"/><Button x:Name="PasteRight" Content="Paste item B" Click="PasteItem"/></DockPanel>
-       <StackPanel x:Name="SecondItem" Margin="5,10"/>
-      </StackPanel>
-     </Grid>
-     <TextBlock x:Name="Delta" Foreground="{StaticResource Gold}" TextWrapping="Wrap" Margin="0,0,0,6"/>
-     <TextBlock x:Name="RollStatus" Style="{StaticResource Hint}" Margin="0,0,0,8"/>
-     <UniformGrid Columns="2">
-      <Button x:Name="CompareAction" Content="Ask about upgrade" Margin="2" Click="Prepare" FontSize="12"/>
-      <Button x:Name="ModAction" Content="Explain modifiers" Margin="2" Click="Prepare" FontSize="12"/>
-     </UniformGrid>
-     <TextBlock Text="Equipped gear" FontFamily="Georgia" FontSize="17" Margin="0,13,0,5"/>
-     <TextBlock x:Name="SlotInfo" Style="{StaticResource Hint}"/>
-     <UniformGrid Columns="2" Margin="0,7">
-      <Button Content="Save A as equipped" Click="SaveSlot" x:Name="SaveA" FontSize="12" Margin="1"/>
-      <Button Content="Save second ring" Click="SaveSlot" x:Name="SaveRing" FontSize="12" Margin="1"/>
-     </UniformGrid>
-     <StackPanel x:Name="EquippedList"/>
-     <TextBlock x:Name="ToolsHint" Style="{StaticResource Hint}" Margin="0,8"/>
-    </StackPanel>
-    <StackPanel x:Name="CraftPage" Visibility="Collapsed">
-     <TextBlock x:Name="CraftHeading" Foreground="{StaticResource Gold}" FontSize="16" TextWrapping="Wrap"/>
-     <TextBlock x:Name="CraftBody" TextWrapping="Wrap" LineHeight="21" Margin="0,12"/>
-     <TextBlock x:Name="PoolLink" Margin="0,4,0,12"/>
-     <Button x:Name="CraftAction" Content="Prepare a personalized crafting question" Click="Prepare"/>
-     <TextBlock Style="{StaticResource Hint}" Margin="0,10" Text="Targets are examples from normal modifier families. Base restrictions and special crafts can change the available pool."/>
-    </StackPanel>
-    <StackPanel x:Name="TradePage" Visibility="Collapsed">
-     <TextBlock x:Name="TradeHeading" FontSize="16" Foreground="{StaticResource Gold}" TextWrapping="Wrap"/>
-     <Button Content="Check price on poe.ninja" x:Name="PriceButton" Click="Price" Margin="0,8"/>
-     <TextBlock x:Name="Quote" TextWrapping="Wrap" Foreground="{StaticResource Gold}"/>
-     <TextBlock Text="League" Margin="0,5,0,0"/>
-     <ComboBox x:Name="TradeLeague" SelectedValuePath="id" Margin="0,4,0,9" SelectionChanged="TradeChanged"/>
-     <TextBlock Text="Base type and rarity"/>
-     <Grid Margin="0,4,0,9"><Grid.ColumnDefinitions><ColumnDefinition Width="3*"/><ColumnDefinition Width="2*"/></Grid.ColumnDefinitions>
-       <TextBox x:Name="TypeFilter" Margin="0,0,6,0" TextWrapping="NoWrap" MaxLength="100" ToolTip="Leave blank to allow any base type"/>
-       <ComboBox Grid.Column="1" x:Name="RarityFilter" SelectedValuePath="id"/>
-     </Grid>
-     <UniformGrid Columns="3">
-      <StackPanel Margin="0,0,4,0"><TextBlock Text="Min item level" Style="{StaticResource Hint}"/><TextBox x:Name="MinLevel" MaxLength="3"/></StackPanel>
-      <StackPanel Margin="0,0,4,0"><TextBlock Text="Max price" Style="{StaticResource Hint}"/><TextBox x:Name="MaxPrice" MaxLength="10"/></StackPanel>
-      <StackPanel><TextBlock Text="Currency" Style="{StaticResource Hint}"/><ComboBox x:Name="PriceUnit" SelectedValuePath="id" Margin="0,6,0,0"/></StackPanel>
-     </UniformGrid>
-     <CheckBox x:Name="Online" Content="Online sellers only" Foreground="#E4E1DC" IsChecked="True"/>
-     <TextBlock Text="Minimum rolls" Margin="0,10,0,3" Foreground="{StaticResource Gold}"/>
-     <StackPanel x:Name="TradeRows"/>
-     <Button x:Name="OpenSearch" Content="Search PoE 2 trade ↗" Click="OpenTrade" Background="{StaticResource Gold}" Foreground="#171513" Margin="0,8"/>
-     <TextBlock Style="{StaticResource Hint}" Text="Sign in on the trade site first. If it asks you to sign in, reopen the search afterward."/>
-     <TextBlock Text="Estimate from comparable listings" FontFamily="Georgia" FontSize="17" Margin="0,12,0,6"/>
-     <TextBlock Style="{StaticResource Hint}" Text="Paste at least three similar prices (8 ex, 10 ex, 12 ex) or complete English items with ~price notes. Full items use the filters above. Bare numbers use the selected currency."/>
-     <Button x:Name="ReviewPrice" Content="Send screenshot to AI for price review" Click="ReadImage" Visibility="Collapsed" Margin="0,8,0,0"/>
-     <TextBox x:Name="Asks" Height="71" MaxLength="18000" AcceptsReturn="True" VerticalScrollBarVisibility="Auto"/>
-     <Button x:Name="EstimateButton" Content="Calculate price range" Click="EstimateRare"/>
-     <TextBlock x:Name="EstimateLabel" Foreground="{StaticResource Gold}" TextWrapping="Wrap" Margin="0,8"/>
-     <Button x:Name="MarketAction" Content="Ask about value drivers" Click="Prepare" Margin="0,8"/>
-    </StackPanel>
-    <StackPanel x:Name="StashPage" Visibility="Collapsed">
-     <TextBlock x:Name="StashTitle" Foreground="{StaticResource Gold}" TextWrapping="Wrap"/>
-     <TextBlock x:Name="NetWorth" FontSize="24" FontFamily="Georgia" Margin="0,7,0,3"/>
-     <TextBlock x:Name="Coverage" Style="{StaticResource Hint}" Margin="0,0,0,9"/>
-     <Button x:Name="AddStash" Click="AddHolding" Content="Add item A" Margin="0,4"/>
-     <TextBlock Style="{StaticResource Hint}" Text="Optional value per item in Divine Orbs. Leave blank for live prices or a saved rare estimate."/>
-     <TextBox x:Name="ManualValue" MaxLength="12"/>
-     <Button x:Name="ReviewStacks" Content="Send screenshot to AI for stack review" Click="ReadImage" Visibility="Collapsed" Margin="0,0,0,9"/>
-     <Expander x:Name="StackExpander" Header="Import currency stacks" Foreground="{StaticResource Gold}" Margin="0,0,0,9">
-      <StackPanel>
-       <TextBlock Style="{StaticResource Hint}" Text="One stack per line, e.g. 12 Exalted Orb or 3 Divine Orb. Imports add to current quantities."/>
-       <TextBox x:Name="StackInput" AcceptsReturn="True" Height="68" MaxLength="16000" VerticalScrollBarVisibility="Auto"/>
-       <Button x:Name="AddStacks" Content="Add stacks" Click="BulkStacks"/>
-      </StackPanel>
-     </Expander>
-     <StackPanel x:Name="HoldingRows"/>
-     <Button x:Name="SnapshotButton" Content="Reprice and save snapshot" Click="Reprice" Background="{StaticResource Gold}" Foreground="#171513" Margin="0,12"/>
-     <TextBlock Text="Value history" FontFamily="Georgia" FontSize="17" Margin="0,6,0,9"/>
-     <StackPanel x:Name="Snapshots"/>
-    </StackPanel>
-    </StackPanel>
-   </ScrollViewer>
-  </DockPanel>
-  <DockPanel x:Name="Inspector" Visibility="Collapsed" Margin="20,14">
-   <DockPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
-    <Button DockPanel.Dock="Right" Content="Edit build" Click="EditBuild" Margin="10,0,0,0"/>
-    <Button x:Name="Back" Content="Back to chat" Click="Cancel" Background="{StaticResource Gold}" Foreground="#171513"/>
+    <Border DockPanel.Dock="Bottom" x:Name="NoticeBar" Visibility="{Binding Visibility, ElementName=Notice}" BorderBrush="{x:Static e:Palette.Seam}" BorderThickness="0,1,0,0" Padding="18,9">
+     <DockPanel><e:Icon Kind="alert" Width="16" Height="16" DockPanel.Dock="Left" VerticalAlignment="Top" Margin="0,1,8,0" TextElement.Foreground="{x:Static e:Palette.Warn}"/>
+      <TextBlock x:Name="Notice" Foreground="{x:Static e:Palette.Text}" TextWrapping="Wrap" FontSize="{DynamicResource SmallSize}" Visibility="Collapsed"/></DockPanel>
+    </Border>
+    <Grid>
+     <v:ChatView x:Name="Chat"/>
+     <v:HistoryView x:Name="Library" Visibility="Collapsed"/>
+     <v:WorkbenchView x:Name="Toolkit" Visibility="Collapsed"/>
+     <v:ContextView x:Name="Inspector" Visibility="Collapsed"/>
+     <v:BuildView x:Name="Editor" Visibility="Collapsed"/>
+     <v:SettingsView x:Name="Options" Visibility="Collapsed"/>
+    </Grid>
    </DockPanel>
-   <TextBlock DockPanel.Dock="Top" Text="Game context" FontFamily="Georgia" FontSize="23" Margin="0,0,0,12"/>
-   <ScrollViewer VerticalScrollBarVisibility="Auto">
-    <StackPanel>
-     <Border Background="#1B2026" CornerRadius="6" Padding="14">
-      <StackPanel>
-       <TextBlock x:Name="Identity" Foreground="{StaticResource Gold}" FontSize="16" TextWrapping="Wrap"/>
-       <TextBlock x:Name="LocationLine" TextWrapping="Wrap" Margin="0,5,0,8"/>
-       <TextBlock x:Name="EventTime" Style="{StaticResource Hint}"/>
-      </StackPanel>
-     </Border>
-     <TextBlock Text="Latest recorded session" Margin="0,15,0,4" Foreground="{StaticResource Gold}"/>
-     <TextBlock x:Name="Stats" TextWrapping="Wrap" LineHeight="21"/>
-     <TextBlock Text="Recent areas" Margin="0,15,0,4" Foreground="{StaticResource Gold}"/>
-     <TextBlock x:Name="Route" TextWrapping="Wrap" LineHeight="21"/>
-     <TextBlock Text="Visits can span characters and do not confirm quest completion." Style="{StaticResource Hint}" Margin="0,5,0,0"/>
-     <TextBlock Text="Included with your next question" Margin="0,15,0,4" Foreground="{StaticResource Gold}"/>
-     <TextBlock x:Name="Shared" TextWrapping="Wrap" LineHeight="21"/>
-     <Button x:Name="TogglePayload" Content="Preview base messages" Click="ShowPayload" Margin="0,12,0,4"/>
-     <TextBox x:Name="Payload" Visibility="Collapsed" IsReadOnly="True" FontSize="12" MaxHeight="280" VerticalScrollBarVisibility="Auto"/>
-     <TextBlock Style="{StaticResource Hint}" Text="Profile names stay on this device unless you type them into a message or build field. The log refreshes every four seconds."/>
-    </StackPanel>
-   </ScrollViewer>
-  </DockPanel>
-  <DockPanel x:Name="Editor" Visibility="Collapsed" Margin="20,14">
-   <DockPanel DockPanel.Dock="Bottom" Margin="0,10,0,0">
-    <Button DockPanel.Dock="Left" x:Name="Discard" Content="Cancel" Click="Cancel" Margin="0,0,10,0"/>
-    <Button x:Name="SaveProfile" Content="Save build" Click="SaveBuild" Background="{StaticResource Gold}" Foreground="#171513"/>
-   </DockPanel>
-   <ScrollViewer VerticalScrollBarVisibility="Auto">
-    <StackPanel>
-     <TextBlock Text="Character build" FontFamily="Georgia" FontSize="23" Margin="0,0,0,8"/>
-     <ComboBox x:Name="Profiles" SelectedValuePath="id" TextSearch.TextPath="Label" SelectionChanged="SwitchDraft" MaxDropDownHeight="210"/>
-     <TextBlock x:Name="ProfileHint" Style="{StaticResource Hint}" Margin="0,6,0,9"/>
-     <DockPanel>
-      <Button DockPanel.Dock="Right" Content="Add profile" Click="AddProfile" Margin="6,0,0,12" FontSize="12"/>
-      <TextBox x:Name="NewName" MaxLength="64" TextWrapping="NoWrap" Margin="0,0,0,12" ToolTip="Character name for a manual profile"/>
-     </DockPanel>
-     <TextBlock Text="Skills and supports"/>
-     <TextBox x:Name="Skills" Height="48" AcceptsReturn="True" MaxLength="1500" VerticalScrollBarVisibility="Auto"/>
-     <TextBlock Text="Equipment and important modifiers"/>
-     <TextBox x:Name="Equipment" Height="48" AcceptsReturn="True" MaxLength="1500" VerticalScrollBarVisibility="Auto"/>
-     <TextBlock Text="Passive tree, keystones and ascendancy"/>
-     <TextBox x:Name="Passives" Height="48" AcceptsReturn="True" MaxLength="1500" VerticalScrollBarVisibility="Auto"/>
-     <TextBlock Text="Goals and notes"/>
-     <TextBlock Style="{StaticResource Hint}" Text="For example, “I need more boss damage without losing life.”"/>
-     <TextBox x:Name="Build" Height="48" AcceptsReturn="True" MaxLength="4000" VerticalScrollBarVisibility="Auto"/>
-     <CheckBox x:Name="SendBuild" Foreground="#E4E1DC" Content="Share active build details with the AI"/>
-    </StackPanel>
-   </ScrollViewer>
-  </DockPanel>
-  <DockPanel x:Name="Options" Visibility="Collapsed" Margin="20,14">
-   <DockPanel DockPanel.Dock="Bottom" Margin="0,10,0,0">
-    <Button DockPanel.Dock="Left" x:Name="CloseSettings" Content="Cancel" Click="Cancel" Margin="0,0,10,0"/>
-    <Button Content="Save settings" Background="{StaticResource Gold}" Foreground="#171513" Click="Save"/>
-   </DockPanel>
-   <ScrollViewer VerticalScrollBarVisibility="Auto">
-    <StackPanel>
-     <TextBlock Text="Settings" FontFamily="Georgia" FontSize="23" Margin="0,0,0,14"/>
-     <TextBlock Text="OpenRouter API key"/>
-     <PasswordBox x:Name="ApiKey" Margin="0,6,0,4"/>
-     <TextBlock Style="{StaticResource Hint}" Margin="0,0,0,12"><Hyperlink Foreground="{StaticResource Gold}" Click="GetKey">Get a key</Hyperlink>   ·   Encrypted for your Windows account</TextBlock>
-     <DockPanel><CheckBox x:Name="VisionOnly" DockPanel.Dock="Right" Content="Vision only" Foreground="#E4E1DC" Checked="FilterVision" Unchecked="FilterVision"/><TextBlock Text="OpenRouter model"/></DockPanel>
-     <ComboBox x:Name="Model" DisplayMemberPath="Label" SelectedValuePath="id" TextSearch.TextPath="name" MaxDropDownHeight="310" Margin="0,6,0,4" Padding="8" FontSize="13" ToolTip="Select a model. Type its name to jump through the list."/>
-     <TextBlock x:Name="ModelHint" Style="{StaticResource Hint}" Margin="0,0,0,12" Text="Free models appear first. Paid models use your credits."/>
-     <TextBlock Text="Assistant" FontFamily="Georgia" FontSize="18" Margin="0,15,0,10"/>
-     <TextBlock Text="Tone and reply length"/>
-     <Grid Margin="0,6,0,10"><Grid.ColumnDefinitions><ColumnDefinition Width="3*"/><ColumnDefinition Width="2*"/></Grid.ColumnDefinitions>
-      <ComboBox x:Name="StyleChoice" SelectedValuePath="id" Margin="0,0,5,0"/><ComboBox x:Name="DetailChoice" SelectedValuePath="id" Grid.Column="1"/>
-     </Grid>
-     <CheckBox x:Name="SaveHistory" Foreground="#E4E1DC" Content="Save encrypted chat history on this PC"/>
-     <CheckBox x:Name="Live" Foreground="#E4E1DC" Content="Look up game references and exchange rates" Margin="0,9,0,4"/>
-     <TextBlock Style="{StaticResource Hint}" Text="Matched game terms go to PoE 2 Wiki and PoE2DB. Market quotes come from poe.ninja."/>
-     <TextBlock Text="Market league (blank uses the featured league)" Margin="0,8,0,0"/>
-     <TextBox x:Name="League" MaxLength="72"/>
-     <TextBlock Text="Overlay" FontFamily="Georgia" FontSize="18" Margin="0,12,0,10"/>
-     <TextBlock Text="Opacity"/>
-     <Slider x:Name="Alpha" Minimum="0.45" Maximum="1" TickFrequency="0.05" IsSnapToTickEnabled="True" Margin="0,8"/>
-     <CheckBox x:Name="Small" Foreground="#E4E1DC" Content="Compact layout"/>
-     <CheckBox x:Name="Float" Foreground="#E4E1DC" Content="Show floating button when hidden by shortcut" Margin="0,9"/>
-     <TextBlock Text="Shortcuts · Alt + letter" Margin="0,8,0,0"/>
-     <UniformGrid Columns="4" Margin="0,6,0,0">
-      <StackPanel Margin="0,0,5,0"><TextBlock Text="Show" Style="{StaticResource Hint}"/><TextBox x:Name="ToggleKey" MaxLength="1" CharacterCasing="Upper" TextAlignment="Center"/></StackPanel>
-      <StackPanel Margin="0,0,5,0"><TextBlock Text="Capture" Style="{StaticResource Hint}"/><TextBox x:Name="CaptureKey" MaxLength="1" CharacterCasing="Upper" TextAlignment="Center"/></StackPanel>
-      <StackPanel Margin="0,0,5,0"><TextBlock Text="Analyze" Style="{StaticResource Hint}"/><TextBox x:Name="ItemKey" MaxLength="1" CharacterCasing="Upper" TextAlignment="Center"/></StackPanel>
-      <StackPanel Margin="0,0,5,0"><TextBlock Text="Pass clicks" Style="{StaticResource Hint}"/><TextBox x:Name="PassKey" MaxLength="1" CharacterCasing="Upper" TextAlignment="Center"/></StackPanel>
-     </UniformGrid>
-     <TextBlock Style="{StaticResource Hint}" Text="Analyze copies the hovered item with Ctrl+Alt+C. Capture attaches a game screenshot. Check attachments before sending."/>
-     <TextBlock Text="Game context" FontFamily="Georgia" FontSize="18" Margin="0,8,0,8"/>
-     <TextBlock Style="{StaticResource Hint}" Margin="0,0,0,12" Text="Use My build in chat to choose a character and enter skills, equipment, passives and goals."/>
-     <CheckBox x:Name="ShareCharacter" Foreground="#E4E1DC" Margin="0,0,0,7" Content="Include logged class and level for this profile"/>
-     <CheckBox x:Name="Include" Foreground="#E4E1DC" Content="Include area, act, recent route and area loads"/>
-     <DockPanel><Button DockPanel.Dock="Right" Content="Browse" Click="Browse" Margin="6,6,0,12"/><TextBox x:Name="Log" TextWrapping="NoWrap" ToolTip="Path to logs\Client.txt"/></DockPanel>
-     <TextBlock Style="{StaticResource Hint}" Text="Sending shares your enabled build, attached items, screenshot, enabled log details and recent chat with OpenRouter and the selected provider. Paid models may incur charges. Use + for a new chat. Delete saved chats in History."/>
-    </StackPanel>
-   </ScrollViewer>
-  </DockPanel>
- </DockPanel>
+  </Grid>
  </Border>
 </Window>
-
-
-
-

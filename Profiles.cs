@@ -31,7 +31,8 @@ public partial class MainWindow
         }
         character = game.Characters.GetValueOrDefault(active)?.ToString() ?? "";
         area = game.Area;
-        Player.Text = !profile.IncludeCharacter ? "Character sharing off" : character == "" ? (active == "" ? "No level-up recorded" : active + " · Manual") : character + (profile.Pinned == "" ? "  ·  Last logged" : "  ·  Pinned");
+        Player.Text = !profile.IncludeCharacter ? "Character sharing off" : character == "" ? (active == "" ? "No level-up recorded" : active + " · Manual") : character + (profile.Pinned == "" ? "" : " · Pinned");
+        LeagueLine.Text = currentLeague == "" ? "" : "League: " + currentLeague;
         Player.ToolTip = active == "" ? "Choose a character in My build" : active + " • Last known level";
         Zone.Text = !profile.IncludeArea ? "Area sharing off" : area == "" ? "No logged area" : area;
         Zone.ToolTip = game.Act + "  " + Zone.Text;
@@ -46,11 +47,13 @@ public partial class MainWindow
     }
     void RenderInspector()
     {
-        Identity.Text = (active == "" ? "Default profile" : active) + (character == "" ? "" : "  ·  " + character);
-        LocationLine.Text = (game.Act == "" ? "" : game.Act + "  ·  ") + (area == "" ? "No logged area" : area);
-        EventTime.Text = (profile.Pinned == "" ? "Auto · last level-up" : "Pinned profile") + (game.LastEvent == "" ? "" : "\nLast game event  " + game.LastEvent);
-        Stats.Text = $"{game.Visits} area {(game.Visits == 1 ? "load" : "loads")}   ·   {game.Levels} {(game.Levels == 1 ? "level-up" : "level-ups")}";
-        Route.Text = game.Trail.Count == 0 ? "No visits recorded" : string.Join("  →  ", game.Trail.TakeLast(6));
+        var known = game.Characters.GetValueOrDefault(active);
+        Identity.Text = ((active == "" ? "Default character" : active) + (known == null ? "" : " · " + known.Class)).ToUpperInvariant();
+        LevelFigure.Text = known?.Level.ToString() ?? "—"; LevelUnit.Text = known == null ? "NO LEVEL-UP LOGGED" : "LEVEL";
+        LocationLine.Text = (game.Act == "" ? "" : game.Act + " · ") + (area == "" ? "No logged area" : area.Replace("Area level ", "Area\u00A0level\u00A0"));
+        EventTime.Text = (profile.Pinned == "" ? "Auto · last level-up" : "Pinned profile") + (game.LastEvent == "" ? "" : "\nLast game event  " + (DateTime.TryParse(game.LastEvent, System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var when) ? Theme.Ago(when) : game.LastEvent));
+        Stats.Text = $"{game.Visits} area {(game.Visits == 1 ? "load" : "loads")} · {game.Levels} {(game.Levels == 1 ? "level-up" : "level-ups")}";
+        Route.Text = game.Trail.Count == 0 ? "No visits recorded" : string.Join("\n", game.Trail.TakeLast(6).Reverse());
         var fields = new List<string>();
         if (profile.IncludeCharacter && character != "") fields.Add("Class and level");
         if (profile.IncludeArea && (area != "" || game.Visits > 0)) fields.Add("Area and campaign context");
@@ -60,7 +63,7 @@ public partial class MainWindow
         if (shot != null) fields.Add("Screenshot (one message)");
         if (profile.Prefs.Research) fields.Add("Live references added on send");
         fields.Add($"{Math.Min(12, history.Count)} prior messages");
-        Shared.Text = string.Join("   ·   ", fields);
+        Shared.Text = string.Join(" · ", fields);
         TogglePayload.Content = Payload.IsVisible ? "Hide message preview" : "Preview base messages";
         if (Payload.IsVisible) Payload.Text = string.Join("\n\n", Preview(Input.Text.Trim()).Select(m => m.role.ToUpperInvariant() + "\n" + m.content));
     }
@@ -95,7 +98,7 @@ public partial class MainWindow
         draftKey = option.id == "" ? autoKey : option.id;
         var d = drafts.GetValueOrDefault(draftKey) ?? new();
         Skills.Text = d.Skills; Equipment.Text = d.Equipment; Passives.Text = d.Passives; Build.Text = d.Goals;
-        ProfileHint.Text = (option.id == "" ? "Auto follows the last level-up." : "Pinned until you select Auto.") + " Add a character by name below.";
+        ProfileHint.Text = (option.id == "" ? "Auto follows the last level-up." : "Pinned until you select Auto.");
     }
     void AddProfile(object s, RoutedEventArgs e)
     {
@@ -105,7 +108,7 @@ public partial class MainWindow
     }
     void SaveBuild(object s, RoutedEventArgs e)
     {
-        if (NewName.Text.Trim() != "") { Warn("Click Add profile or clear the new name first."); return; }
+        if (NewName.Text.Trim() != "") { Warn("Click Add character or clear the name first."); return; }
         StoreDraft();
         var next = profile with { Build = "", Builds = new(drafts), Pinned = Profiles.SelectedValue as string ?? "", ShareBuild = SendBuild.IsChecked == true };
         try { next.Save(); } catch { Warn("Unable to save build profiles."); return; }

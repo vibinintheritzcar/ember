@@ -94,7 +94,7 @@ public partial class MainWindow
             }
         }
         catch (ArgumentException ex) { RestoreOverlay(); Warn(ex.Message); }
-        catch { RestoreOverlay(); Warn(action == 2 ? "Game capture unavailable. Open Tools and choose a saved screenshot." : "Could not copy an item. Use Ctrl+C and Attach item."); }
+        catch { RestoreOverlay(); Warn(action == 2 ? "Game capture unavailable. Use Screenshot under the chat box to choose a saved image." : "Could not copy an item. Use Ctrl+Alt+C in game, then Attach item."); }
         finally{capturing=false;}
     }
     readonly System.Windows.Threading.DispatcherTimer focusTimer = new() { Interval = TimeSpan.FromMilliseconds(100) };
@@ -110,17 +110,27 @@ public partial class MainWindow
         inGame = activeGame;
         ConfigureKeys();
     }
+    /// Every on-screen hotkey mention comes from the saved letters. Ctrl+Alt+C is the game's own copy and never changes.
+    void KeyCopy(Preferences p)
+    {
+        Shortcut.Text = $"Alt+{p.Analyze} item · Alt+{p.Capture} screenshot · Alt+{p.Toggle} hide";
+        StepAnalyze.Text = $"PRESS ALT+{p.Analyze}";
+        CompareHint.Text = $"Press Alt+{p.Analyze} over an item in game, or copy it with Ctrl+Alt+C and paste it here. A compares with your saved slot unless you paste a second item.";
+        CraftEmptyText.Text = $"Crafting checks need an item. Press Alt+{p.Analyze} over one in game, or paste one under Compare.";
+        KeyHint.Text = $"Alt+{p.Analyze} copies the hovered item with the game's Ctrl+Alt+C. Alt+{p.Capture} attaches a game screenshot. Alt+{p.Toggle} hides Ember. Check attachments before sending. Ctrl+1 to Ctrl+7 switch panels.";
+        ToolsHint.Text = $"Alt+{p.Capture} captures the game window. Screenshots are sent once with your question.";
+    }
     void ConfigureKeys()
     {
-        if (handle == 0) return;
         var p = profile.Prefs;
+        KeyCopy(p);
+        if (handle == 0) return;
         for (int i = 1; i <= 4; i++) UnregisterHotKey(handle, i);
         var keys = new[] { p.Toggle, p.Capture, p.Analyze, p.Pass };
-        Shortcut.Text = $"Alt + {p.Toggle}   Show / hide";
         var failed = new List<string>();
         for (int i = 0; i < 4; i++) if ((i == 0 || i == 3 || inGame) && !RegisterHotKey(handle, i + 1, 0x4001, keys[i][0]))
         {
-            failed.Add("Alt+" + keys[i]); if (i == 0) Shortcut.Text = "Shortcut unavailable";
+            failed.Add("Alt+" + keys[i]); if (i == 0) Shortcut.Text = "Show/hide shortcut unavailable. Change it in Settings.";
         }
         if (failed.Count > 0) Warn("Unavailable shortcuts: " + string.Join(", ", failed) + ". Change them in Settings.");
     }
@@ -138,8 +148,9 @@ public partial class MainWindow
         if (!profile.Prefs.Floating || exiting) return;
         if (orb == null)
         {
-            var btn = new Button { Content = "◈", FontSize = 29, Padding = new Thickness(0), Foreground = Brushes.BurlyWood, Background = new SolidColorBrush(Color.FromRgb(29, 29, 33)), ToolTip = "Open companion · drag to move" };
-            orb = new Window { Width = 48, Height = 48, Left = Math.Min(Left + ActualWidth - 48, SystemParameters.WorkArea.Right - 50), Top = Top, WindowStyle = WindowStyle.None, ResizeMode = ResizeMode.NoResize, ShowInTaskbar = false, ShowActivated = false, Topmost = true, Content = btn };
+            var btn = new Button { Content = "E", FontFamily = Palette.Label, FontWeight = FontWeights.Bold, FontSize = 24, Padding = new Thickness(0), Foreground = Palette.Paper, Background = Palette.Rail, BorderBrush = Palette.Paper, BorderThickness = new Thickness(1.5), ToolTip = "Open Ember · drag to move", HorizontalContentAlignment = HorizontalAlignment.Center };
+            System.Windows.Automation.AutomationProperties.SetName(btn, "Open Ember");
+            orb = new Window { Width = 48, Height = 48, Background = Palette.Rail, AllowsTransparency = false, Left = Math.Min(Left + ActualWidth - 48, SystemParameters.WorkArea.Right - 50), Top = Top, WindowStyle = WindowStyle.None, ResizeMode = ResizeMode.NoResize, ShowInTaskbar = false, ShowActivated = false, Topmost = true, Content = btn };
             Point start = default;
             btn.PreviewMouseLeftButtonDown += (_, e) => start = e.GetPosition(orb);
             btn.PreviewMouseMove += (_, e) => { if (e.LeftButton == MouseButtonState.Pressed && (start - e.GetPosition(orb)).Length > 6) { btn.ReleaseMouseCapture(); orb.DragMove(); } };
@@ -152,13 +163,14 @@ public partial class MainWindow
     void ApplyDisplay()
     {
         Opacity = Math.Clamp(profile.Prefs.Opacity, .45, 1);
+        Theme.Density(profile.Prefs.Compact);
         if (profile.Prefs.Compact)
         {
-            MinHeight = 315; Height = 410; Width = 384; Hero.Visibility = Visibility.Collapsed;
+            MinHeight = 400; MinWidth = 320; Height = Math.Min(520, SystemParameters.WorkArea.Height - 24); Width = 360;
         }
         else
         {
-            MinHeight = 520; Height = Math.Min(688, SystemParameters.WorkArea.Height - 24); Width = 426; Hero.Visibility = Visibility.Visible;
+            MinHeight = 460; MinWidth = 380; Height = Math.Min(720, SystemParameters.WorkArea.Height - 24); Width = 440;
         }
         Top = Math.Clamp(Top, SystemParameters.WorkArea.Top, Math.Max(SystemParameters.WorkArea.Top, SystemParameters.WorkArea.Bottom - Height));
         ConfigureKeys();

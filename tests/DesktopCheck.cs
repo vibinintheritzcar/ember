@@ -126,7 +126,7 @@ class DesktopCheck : HttpMessageHandler
             var settings = typeof(MainWindow).GetField("profile", BindingFlags.Instance | BindingFlags.NonPublic);
             settings.SetValue(win, profile with { Options = profile.Prefs with { Opacity = 0.75, Compact = true } });
             Private("ApplyDisplay"); Tick();
-            if (win.Height != 410 || win.Opacity != 0.75 || Find<FrameworkElement>("Hero").IsVisible) throw new Exception("Compact");
+            if (win.Height != Math.Min(520, SystemParameters.WorkArea.Height - 24) || win.Width != 360 || win.Opacity != 0.75 || Find<FrameworkElement>("Shortcut").IsVisible) throw new Exception("Compact");
             Render("compact");
             SendMessage(hwnd, 0x312, 1, 0); Tick();
             var orb = (Window)typeof(MainWindow).GetField("orb", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(win);

@@ -126,7 +126,7 @@ public record Gear(string Raw, string Title, string Base, string Rarity, string 
         if (Rarity == "Normal") result.Add("Start with an Orb of Transmutation for a low-cost magic base. An Orb of Alchemy goes straight to rare. Pick one route before spending.");
         else
         {
-            result.Add($"{p} known prefixes · {s} known suffixes" + (unknown ? " · incomplete data. Copy with Ctrl+Alt+C before spending." : ""));
+            result.Add($"{p} known {(p == 1 ? "prefix" : "prefixes")} · {s} known {(s == 1 ? "suffix" : "suffixes")}" + (unknown ? " · incomplete data. Copy with Ctrl+Alt+C before spending." : ""));
             if (Rarity == "Magic") result.Add(!unknown && p + s == 1 ? "Use an Orb of Augmentation for the other affix. If both rolls fit, use a Regal Orb to upgrade to rare." : "Keep strong rolls with a Regal Orb if the base warrants the cost.");
             if (Rarity == "Rare") result.Add(unknown ? "Verify open affixes before adding a random modifier." : p + s >= 6 ? "Full rare. Avoid an Exalted Orb. An Orb of Annulment can remove your best roll." : "An Exalted Orb adds a random modifier. Spend only if several available outcomes help your build.");
         }

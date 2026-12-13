@@ -8,7 +8,9 @@ public partial class MainWindow : Window
     {
         if (store != null) journal = store;
         if (backend != null) router = backend;
+        Theme.Install();
         InitializeComponent();
+        WireViews();
         StartOverlay(configuration);
     }
 }

@@ -1,14 +1,16 @@
 # Ember · Path of Exile 2 desktop companion
 
-Open [Ember.exe](dist/Ember.exe) on Windows with the .NET 10 Desktop Runtime. Keep the files in dist together. Use windowed or borderless mode. Drag the header to move the panel and resize from its edges. **X** sends it to the Windows tray. Left-click the tray icon to restore, or right-click and select **Exit Ember** to quit.
+Open [Ember.exe](dist/Ember.exe) on Windows with the .NET 10 Desktop Runtime. Keep the files in dist together. Use windowed or borderless mode. Drag the header or the **E** mark to move the panel and resize from its edges.
+
+The icon rail on the left switches panels: Chat, Item workbench, Stash value, Chat history, Game context, My build and Settings. **Ctrl+1** to **Ctrl+7** select them from the keyboard, and **Tab** moves between controls. The two icons at the foot of the rail minimize Ember or send it to the Windows tray. Left-click the tray icon to restore, or right-click and select **Exit Ember** to quit.
 
 ## Quick start
 
-1. Choose **Settings** and save an [OpenRouter key](https://openrouter.ai/keys). The dropdown shows free and paid models, with a **Vision only** filter. The bundled catalog works offline and refreshes from OpenRouter without sending a key. The default [free router](https://openrouter.ai/openrouter/free) can select different providers.
-2. Open **My build**. Auto follows the latest English level-up entry. Pin a detected character or enter a name and select **Add profile**. Enter skills, equipment, passives and goals manually. Save applies all edited profiles. Selecting a different character clears current chat and attachments. Saved chats remain accessible under their original profile.
-3. Use **Context** to review the last logged class, level, location, inferred campaign act, session counts and six recent areas. Preview shows base messages, including the system prompt, recent exchanges and draft. Live references are added on send. The screenshot thumbnail identifies an image that will be sent once.
+1. Open **Settings** (gear icon) and save an [OpenRouter key](https://openrouter.ai/keys). The dropdown shows free and paid models, with a **Vision only** filter. The bundled catalog works offline and refreshes from OpenRouter without sending a key. The default [free router](https://openrouter.ai/openrouter/free) can select different providers.
+2. Open **My build** (person icon). Auto follows the latest English level-up entry. Pin a detected character or enter a name and select **Add character**. Enter skills, equipment, passives and goals manually. Save applies all edited profiles. Selecting a different character clears current chat and attachments. Saved chats remain accessible under their original profile.
+3. Use **Game context** (pin icon) to review the last logged class, level, location, inferred campaign act, session counts and six recent areas. Preview shows base messages, including the system prompt, recent exchanges and draft. Live references are added on send. The screenshot thumbnail identifies an image that will be sent once.
 4. **Enter** sends and **Shift+Enter** adds a line break. Stop cancels and restores your question. Open **Settings** to adjust tone and reply length. Answers stream, then render as Markdown. Right-click an answer to copy it. Select numbered references to open the retrieved pages.
-5. **+** starts a new conversation. Use the clock icon to search previous questions and answers for the active character, resume a conversation or delete it. History totals reflect the matching saved conversations. Per-answer tokens and cost in USD come from OpenRouter when available. Approximate values use the model catalog and text length. Missing image costs are marked unavailable. Failed, cancelled and unsaved requests can still count toward provider billing.
+5. **+** in the header starts a new conversation. Use **Chat history** (clock icon) to search previous questions and answers for the active character, resume a conversation or delete it. History totals reflect the matching saved conversations. Per-answer tokens and cost in USD come from OpenRouter when available. Approximate values use the model catalog and text length. Missing image costs are marked unavailable. Failed, cancelled and unsaved requests can still count toward provider billing.
 
 ## Overlay controls
 
@@ -20,11 +22,11 @@ Open [Ember.exe](dist/Ember.exe) on Windows with the .NET 10 Desktop Runtime. Ke
 | Alt+D | With an item under the cursor in the focused game, copy it with Ctrl+Alt+C and open local analysis. |
 | Escape | Return from the current panel or minimize chat. |
 
-Change shortcut letters, compact layout, opacity and the floating button in **Settings**. Each shortcut requires a different letter. Capture and item shortcuts are registered only when a matching game window is in the foreground. Item copying replaces clipboard contents. No request to the model is sent by either shortcut.
+Change shortcut letters, compact layout (a narrower panel with secondary hints hidden), opacity and the floating button in **Settings**. Each shortcut requires a different letter. Capture and item shortcuts are registered only when a matching game window is in the foreground. Item copying replaces clipboard contents. No request to the model is sent by either shortcut.
 
 ## Item workbench
 
-Press **Alt+D** over an item in the focused game or open **Tools**. The hotkey copies English advanced item text once and replaces clipboard contents. To paste manually use **Ctrl+Alt+C** in PoE 2. Plain **Ctrl+C** also works, but some modifiers will be missing tier or range information.
+Press **Alt+D** over an item in the focused game or open the **Item workbench** (wrench icon). The hotkey copies English advanced item text once and replaces clipboard contents. To paste manually use **Ctrl+Alt+C** in PoE 2. Plain **Ctrl+C** also works, but some modifiers will be missing tier or range information.
 
 ### Compare
 
@@ -55,8 +57,8 @@ The [official stash API](https://www.pathofexile.com/developer/docs/reference) i
 
 ## Screenshots and references
 
-- **+ Item** attaches a copied item. Click its label to detach both items. The Context panel lists attachments.
-- **Tools → Choose screenshot** accepts PNG, JPEG and BMP. Use this when Windows capture cannot read a rendered frame. Hover the attachment for a preview. Remove private information before sending. Images are converted to JPEG, limited to 1920 pixels on the longer side, and detached after a successful answer.
+- **Attach item** attaches a copied item. Click its label to detach both items. The Context panel lists attachments.
+- **Screenshot** (under the chat box or in the workbench) accepts PNG, JPEG and BMP. Use this when Windows capture cannot read a rendered frame. Hover the attachment for a preview. Remove private information before sending. Images are converted to JPEG, limited to 1920 pixels on the longer side, and detached after a successful answer.
 - Automatic reference lookup matches known game terms locally and fetches relevant [PoE 2 Wiki](https://www.poe2wiki.net/), [PoE2DB](https://poe2db.tw/us/) and market data. It selects excerpts from the patch version linked on PoE2DB. Coverage depends on indexing, site availability and matching terms. New hotfixes can lag. Check the dates and linked sources for important decisions. References are cached in memory for up to 30 minutes and market data for up to five minutes.
 
 ## Privacy
@@ -81,3 +83,4 @@ Run with the Windows .NET 10 SDK.
 - `dotnet publish Ember.csproj -c Release -o dist --self-contained false` builds the distributable folder.
 
 
+- UI layout: `MainWindow.xaml` is the shell (rail, header, notice). Each panel is a UserControl in `Views/`. Colors, fonts, icons and densities live in `Theme/Palette.cs`, and styles in `Theme/Theme.xaml`. After adding or renaming named controls in a view, run `python tools/accessors.py`. The Barlow fonts in `Fonts/` are under the SIL Open Font License (`Fonts/OFL.txt`).

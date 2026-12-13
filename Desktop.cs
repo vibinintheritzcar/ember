@@ -35,7 +35,7 @@ public partial class MainWindow
 
     public record Choice(string id, string name, bool free, bool vision = false, decimal input = 0, decimal output = 0)
     {
-        public string Label => name + (vision ? "  ·  Vision" : "") + (free ? "  ·  Free" : "  ·  Paid");
+        public string Label => System.Text.RegularExpressions.Regex.Replace(name, @"\s*\(free\)\s*$", "", System.Text.RegularExpressions.RegexOptions.IgnoreCase) + (vision ? " · Vision" : "") + (free ? " · Free" : " · Paid");
     }
     List<Choice>? catalog;
     static readonly HttpClient client = new() { Timeout = TimeSpan.FromSeconds(12) };

@@ -42,7 +42,7 @@ public record Comparable(decimal Amount, string Unit);
 public record Band(decimal Low, decimal Median, decimal High, int Samples, string Currency)
 {
     public DateTime At { get; init; } = DateTime.Now;
-    public string Describe() => $"{Median:0.####} {Currency} median  ·  {Samples} asks\nMiddle 50%: {Low:0.####}–{High:0.####} {Currency}" + (Samples < 6 ? "\nSmall sample. Check more listings." : "") + $"\nRecorded {At:g}";
+    public string Describe() => $"{Median:0.####} {Currency} median · {Samples} asks\nMiddle 50%: {Low:0.####}–{High:0.####} {Currency}" + (Samples < 6 ? "\nSmall sample. Check more listings." : "") + $"\nRecorded {At:MMM d, h:mm tt}";
 }
 public static class Trade
 {

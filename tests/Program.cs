@@ -40,7 +40,7 @@ class Check : HttpMessageHandler
         var file = Path.GetTempFileName();
         File.WriteAllText(file, "[DEBUG Client 1] Generating level 8 area \"abc\"\n[INFO Client 1] [SCENE] Set Source [Test]\n[INFO Client 1] : Example (Mercenary) is now level 9\n[INFO Client 1] Player: PRIVATE");
         var game = GameLog.Read(file);
-        if (game.Area != "Test  ·  Area level 8" || game.Characters["Example"].Level != 9) throw new Exception();
+        if (game.Area != "Test · Area level 8" || game.Characters["Example"].Level != 9) throw new Exception();
         File.AppendAllText(file, "\n[DEBUG Client 2] Generating level 10 area \"G1_10\"\n[INFO Client 2] [SCENE] Set Source [Next]\n[INFO Client 2] : Other (Monk) is now level 10");
         game = GameLog.Read(file);
         if (game.Act != "Act 1" || game.Latest != "Other" || game.Characters.Count != 2 || game.Levels != 1 || game.Visits != 1 || game.Trail.Count != 2) throw new Exception();
@@ -87,9 +87,13 @@ class Check : HttpMessageHandler
         var profiles = (ComboBox)win.FindName("Profiles");
         if (profiles.Items.Count > 1) { profiles.SelectedIndex = 1; profiles.SelectedIndex = 0; }
         Click("Discard");
+        // First-run empty states for every panel, for design review.
+        Click("ToolsButton"); Render("empty-compare");
+        foreach (var (tab, name) in new[] { ("Tab1", "empty-craft"), ("Tab2", "empty-trade"), ("Tab3", "empty-stash") }) { Click(tab); Render(name); }
+        Click("ChatLog"); Render("empty-history"); Click("NavChat");
         ((Button)win.FindName("Setup")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         win.UpdateLayout();
-        if (!((DockPanel)win.FindName("Options")).IsVisible) throw new Exception();
+        if (!((FrameworkElement)win.FindName("Options")).IsVisible) throw new Exception();
         var settings = new RenderTargetBitmap((int)win.ActualWidth, (int)win.ActualHeight, 96, 96, PixelFormats.Pbgra32);
         settings.Render(win);
         var snapshot = new PngBitmapEncoder(); snapshot.Frames.Add(BitmapFrame.Create(settings));

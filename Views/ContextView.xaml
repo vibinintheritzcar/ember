@@ -1,0 +1,31 @@
+<UserControl x:Class="Ember.Views.ContextView" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:e="clr-namespace:Ember">
+ <DockPanel Margin="{DynamicResource PanelPad}">
+  <DockPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
+   <Button DockPanel.Dock="Left" x:Name="EditBuildButton" Content="Edit build" Margin="0,0,8,0"/>
+   <Button x:Name="Back" Style="{StaticResource Primary}" Content="Ask about this area"/>
+  </DockPanel>
+  <TextBlock DockPanel.Dock="Top" Style="{StaticResource Head}" Text="Game context" Margin="0,0,0,12"/>
+  <ScrollViewer Style="{StaticResource Overlay}">
+   <StackPanel>
+    <ContentControl Style="{StaticResource Label}">
+     <StackPanel>
+      <TextBlock x:Name="Identity" TextWrapping="Wrap" Margin="0,4,0,0"/>
+      <StackPanel x:Name="LevelBlock" Orientation="Horizontal" Margin="0,2,0,6"><TextBlock x:Name="LevelFigure" Style="{StaticResource Figure}"/><TextBlock x:Name="LevelUnit" Style="{StaticResource Unit}" Text="LEVEL"/></StackPanel>
+      <ContentControl Style="{StaticResource Line}"><TextBlock x:Name="LocationLine" TextWrapping="Wrap"/></ContentControl>
+      <ContentControl Style="{StaticResource Line}"><TextBlock x:Name="EventTime" TextWrapping="Wrap" Foreground="{x:Static e:Palette.InkSoft}"/></ContentControl>
+     </StackPanel>
+    </ContentControl>
+    <TextBlock Style="{StaticResource Section}" Text="Latest recorded session"/>
+    <TextBlock x:Name="Stats" TextWrapping="Wrap" LineHeight="21"/>
+    <TextBlock Style="{StaticResource Section}" Text="Recent areas"/>
+    <TextBlock x:Name="Route" TextWrapping="Wrap" LineHeight="22" Foreground="{x:Static e:Palette.Muted}"/>
+    <TextBlock Style="{StaticResource Hint}" Margin="0,5,0,0" Text="Visits can span characters and do not confirm quest completion."/>
+    <TextBlock Style="{StaticResource Section}" Text="Sent with your next question"/>
+    <TextBlock x:Name="Shared" TextWrapping="Wrap" LineHeight="21"/>
+    <Button x:Name="TogglePayload" Content="Preview base messages" HorizontalAlignment="Left" Margin="0,12,0,4"/>
+    <TextBox x:Name="Payload" Visibility="Collapsed" IsReadOnly="True" FontSize="12" MaxHeight="280" VerticalScrollBarVisibility="Auto"/>
+    <TextBlock Style="{StaticResource Hint}" Margin="0,8,0,0" Text="Profile names stay on this PC unless you type them into a message or build field. The log is read every four seconds."/>
+   </StackPanel>
+  </ScrollViewer>
+ </DockPanel>
+</UserControl>

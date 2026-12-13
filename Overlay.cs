@@ -24,12 +24,6 @@ public partial class MainWindow
         Height = Math.Min(Height, screen.Height - 24);
         Top = screen.Top + (screen.Height - Height) / 2;
         Left = screen.Left+Math.Max(24,Math.Round(screen.Width*.045));
-        var rng = new Random(41);
-        for (int i = 0; i < 100; i++)
-        {
-            var star = new System.Windows.Shapes.Ellipse { Width = 1 + rng.NextDouble(), Height = 1.5, Fill = Brushes.Wheat, Opacity = rng.NextDouble() * .8 };
-            Canvas.SetLeft(star, rng.Next(424)); Canvas.SetTop(star, rng.Next(140)); Sparks.Children.Add(star);
-        }
         try { profile = configuration ?? Profile.Load(); if (profile.Log == "") profile = profile with { Log = Context.Locate() }; }
         catch { Warn("Could not load settings. Open Settings to reconfigure."); }
         InitTray();
@@ -77,16 +71,23 @@ public partial class MainWindow
         catch { game = new(); stamp = default; }
         UpdateGame();
     }
+    /// "meta/muse-ember-1.1:free" reads as "muse-ember-1.1"; the router id reads as "auto (free)".
+    internal static string ShortModel(string id)
+    {
+        if (id == "openrouter/free") return "auto · free";
+        var name = id[(id.LastIndexOf('/') + 1)..];
+        int colon = name.IndexOf(':'); return colon > 0 ? name[..colon] : name;
+    }
     void Refresh()
     {
         stamp = default; ReadArea();
-        Setup.Content = profile.Secret == "" ? "Add API key" : "Settings";
-        ModelBadge.Text = profile.Model;
+        KeyBanner.Visibility = profile.Secret == "" ? Visibility.Visible : Visibility.Collapsed;
+        ModelBadge.Text = ShortModel(profile.Model); ModelBadge.ToolTip = profile.Model;
     }
     void MoveWindow(object s, MouseButtonEventArgs e) { if (e.LeftButton == MouseButtonState.Pressed) DragMove(); }
     void Minimize(object s, RoutedEventArgs e) => WindowState = WindowState.Minimized;
     void Quit(object s, RoutedEventArgs e) => Close();
-    void Keys(object s, KeyEventArgs e) { if (e.Key == Key.Escape) { if (!Chat.IsVisible) Cancel(s, e); else WindowState = WindowState.Minimized; } }
+    void Keys(object s, KeyEventArgs e) { if (RailKey(e)) return; if (e.Key == Key.Escape) { if (!Chat.IsVisible) Cancel(s, e); else WindowState = WindowState.Minimized; } }
     void Warn(string text = "") { Notice.Text = text; Notice.Visibility = text == "" ? Visibility.Collapsed : Visibility.Visible; }
     void Settings(object s, RoutedEventArgs e)
     {

@@ -1,0 +1,147 @@
+<UserControl x:Class="Ember.Views.WorkbenchView" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:e="clr-namespace:Ember">
+ <DockPanel Margin="{DynamicResource PanelPad}">
+  <StackPanel DockPanel.Dock="Top">
+   <DockPanel Margin="0,0,0,8">
+    <Button x:Name="WorkbenchShot" DockPanel.Dock="Right" Style="{StaticResource Small}" Content="Screenshot…" ToolTip="Attach a saved screenshot for AI price or stack review"/>
+    <TextBlock Style="{StaticResource Head}" Text="Item workbench"/>
+   </DockPanel>
+   <UniformGrid Columns="4" Margin="0,0,0,12">
+    <Button x:Name="Tab0" Style="{StaticResource Tab}" Content="Compare" Tag="on"/>
+    <Button x:Name="Tab1" Style="{StaticResource Tab}" Content="Craft"/>
+    <Button x:Name="Tab2" Style="{StaticResource Tab}" Content="Trade"/>
+    <Button x:Name="Tab3" Style="{StaticResource Tab}" Content="Stash"/>
+   </UniformGrid>
+  </StackPanel>
+  <ScrollViewer x:Name="ToolScroll" Style="{StaticResource Overlay}">
+   <StackPanel>
+
+    <StackPanel x:Name="ComparePage">
+     <TextBlock x:Name="CompareHint" Style="{StaticResource Roomy}" Margin="0,0,0,10"/>
+     <ContentControl x:Name="DeltaCard" Style="{StaticResource Label}" Margin="0,0,0,12" Visibility="Collapsed">
+      <StackPanel>
+       <TextBlock Text="A MINUS B · LISTED CHANGES" Margin="0,4,0,0"/>
+       <StackPanel Orientation="Horizontal" Margin="0,2,0,6"><TextBlock x:Name="DeltaFigure" Style="{StaticResource Figure}"/><TextBlock x:Name="DeltaUnit" Style="{StaticResource Unit}"/></StackPanel>
+       <StackPanel x:Name="DeltaRows"/>
+       <TextBlock x:Name="Delta" Visibility="Collapsed"/>
+      </StackPanel>
+     </ContentControl>
+     <Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="12"/><ColumnDefinition/></Grid.ColumnDefinitions>
+      <StackPanel>
+       <Button x:Name="PasteLeft" Content="Paste item A"/>
+       <StackPanel x:Name="FirstItem" Margin="2,10"/>
+      </StackPanel>
+      <StackPanel Grid.Column="2">
+       <DockPanel><Button DockPanel.Dock="Right" x:Name="ClearSecond" Style="{StaticResource Ghost}" Padding="6" Margin="4,0,0,0" ToolTip="Remove item B" AutomationProperties.Name="Remove item B"><e:Icon Kind="close" Width="16" Height="16"/></Button><Button x:Name="PasteRight" Content="Paste item B"/></DockPanel>
+       <StackPanel x:Name="SecondItem" Margin="2,10"/>
+      </StackPanel>
+     </Grid>
+     <TextBlock x:Name="RollStatus" Style="{StaticResource Hint}" Margin="0,0,0,10" Visibility="Collapsed"/>
+     <UniformGrid x:Name="CompareActions" Columns="2">
+      <Button x:Name="CompareAction" Content="Ask about upgrade" Margin="0,0,4,0"/>
+      <Button x:Name="ModAction" Content="Explain modifiers" Margin="4,0,0,0"/>
+     </UniformGrid>
+     <TextBlock Style="{StaticResource Section}" Margin="0,16,0,4" Text="Equipped gear"/>
+     <TextBlock x:Name="SlotInfo" Style="{StaticResource Roomy}"/>
+     <UniformGrid x:Name="SaveActions" Columns="2" Margin="0,8">
+      <Button x:Name="SaveA" Style="{StaticResource Small}" Content="Save A as equipped" Margin="0,0,4,0"/>
+      <Button x:Name="SaveRing" Style="{StaticResource Small}" Content="Save second ring" Margin="4,0,0,0"/>
+     </UniformGrid>
+     <StackPanel x:Name="EquippedList"/>
+     <TextBlock x:Name="ToolsHint" Style="{StaticResource Roomy}" Margin="0,10"/>
+    </StackPanel>
+
+    <StackPanel x:Name="CraftPage" Visibility="Collapsed">
+     <StackPanel x:Name="CraftEmpty">
+      <TextBlock x:Name="CraftEmptyText" TextWrapping="Wrap"/>
+      <Button x:Name="CraftToCompare" Style="{StaticResource Primary}" Content="Go to Compare" HorizontalAlignment="Left" Margin="0,12,0,0"/>
+     </StackPanel>
+     <ContentControl x:Name="CraftCard" Style="{StaticResource Label}">
+      <StackPanel>
+       <TextBlock x:Name="CraftHeading" TextWrapping="Wrap" Margin="0,4,0,0"/>
+       <StackPanel x:Name="CraftFigureRow" Orientation="Horizontal" Margin="0,2,0,6"><TextBlock x:Name="CraftFigure" Style="{StaticResource Figure}"/><TextBlock x:Name="CraftUnit" Style="{StaticResource Unit}"/></StackPanel>
+       <ContentControl Style="{StaticResource Line}"><TextBlock x:Name="CraftVerdict" TextWrapping="Wrap" LineHeight="20"/></ContentControl>
+      </StackPanel>
+     </ContentControl>
+     <StackPanel x:Name="CraftTargets" Margin="0,2,0,0"/>
+     <TextBlock x:Name="CraftBody" TextWrapping="Wrap" LineHeight="22" Margin="0,12,0,10"/>
+     <TextBlock x:Name="PoolLink" Margin="0,2,0,12"/>
+     <Button x:Name="CraftAction" Content="Prepare a crafting question"/>
+     <TextBlock x:Name="CraftNote" Style="{StaticResource Hint}" Margin="0,10" Text="Targets are examples from normal modifier families. Base restrictions and special crafts can change the available pool."/>
+    </StackPanel>
+
+    <StackPanel x:Name="TradePage" Visibility="Collapsed">
+     <TextBlock x:Name="TradeEmpty" TextWrapping="Wrap" Margin="0,0,0,4" Text="No item attached. Search by base type below, or paste an item under Compare to price it."/>
+     <ContentControl x:Name="TradeCard" Style="{StaticResource Label}" Margin="0,0,0,10">
+      <StackPanel>
+       <TextBlock x:Name="TradeHeading" TextWrapping="Wrap" Margin="0,4,0,0"/>
+       <StackPanel x:Name="EstimateRow" Orientation="Horizontal" Margin="0,2,0,6"><TextBlock x:Name="EstimateFigure" Style="{StaticResource Figure}"/><TextBlock x:Name="EstimateUnit" Style="{StaticResource Unit}"/></StackPanel>
+       <ContentControl x:Name="EstimateCard" Style="{StaticResource Line}"><TextBlock x:Name="EstimateLabel" TextWrapping="Wrap" LineHeight="20"/></ContentControl>
+       <ContentControl x:Name="TradePending" Style="{StaticResource Line}"><TextBlock x:Name="TradePendingText" TextWrapping="Wrap" LineHeight="20"/></ContentControl>
+       <ContentControl x:Name="QuoteCard" Style="{StaticResource Line}"><TextBlock x:Name="Quote" TextWrapping="Wrap" LineHeight="20"/></ContentControl>
+      </StackPanel>
+     </ContentControl>
+     <Button x:Name="PriceButton" Content="Check price on poe.ninja" Margin="0,0,0,8" HorizontalAlignment="Left"/>
+     <TextBlock Style="{StaticResource Field}" Text="League"/>
+     <ComboBox x:Name="TradeLeague" SelectedValuePath="id" AutomationProperties.Name="League"/>
+     <TextBlock Style="{StaticResource Field}" Text="Base type and rarity"/>
+     <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="3*"/><ColumnDefinition Width="2*"/></Grid.ColumnDefinitions>
+      <TextBox x:Name="TypeFilter" Margin="0,6,6,4" TextWrapping="NoWrap" MaxLength="100" ToolTip="Leave blank to allow any base type" AutomationProperties.Name="Base type"/>
+      <ComboBox Grid.Column="1" x:Name="RarityFilter" SelectedValuePath="id" AutomationProperties.Name="Rarity"/>
+     </Grid>
+     <UniformGrid Columns="3" Margin="0,4,0,0">
+      <StackPanel><TextBlock Text="Min item level" Style="{StaticResource Field}" Margin="0,8,0,6"/><TextBox x:Name="MinLevel" MaxLength="3" AutomationProperties.Name="Minimum item level"/></StackPanel>
+      <StackPanel><TextBlock Text="Max price" Style="{StaticResource Field}" Margin="0,8,0,6"/><TextBox x:Name="MaxPrice" MaxLength="10" AutomationProperties.Name="Maximum price"/></StackPanel>
+      <StackPanel><TextBlock Text="Currency" Style="{StaticResource Field}" Margin="0,8,0,6"/><ComboBox x:Name="PriceUnit" SelectedValuePath="id" AutomationProperties.Name="Currency"/></StackPanel>
+     </UniformGrid>
+     <CheckBox x:Name="Online" Content="Online sellers only" IsChecked="True"/>
+     <TextBlock Style="{StaticResource Section}" Text="Minimum rolls"/>
+     <StackPanel x:Name="TradeRows"/>
+     <Button x:Name="OpenSearch" Style="{StaticResource Primary}" Margin="0,10,0,6">
+      <StackPanel Orientation="Horizontal"><TextBlock Text="Search PoE 2 trade" VerticalAlignment="Center"/><e:Icon Kind="external" Width="15" Height="15" Margin="8,0,0,0"/></StackPanel>
+     </Button>
+     <TextBlock Style="{StaticResource Roomy}" Text="Opens in your browser. Sign in on the trade site first; if it asks, reopen the search afterward."/>
+     <TextBlock Style="{StaticResource Section}" Text="Estimate from comparable prices"/>
+     <TextBlock Style="{StaticResource Roomy}" Text="Paste at least three similar prices (8 ex, 10 ex, 12 ex) or complete English items with ~price notes. Full items use the filters above. Bare numbers use the selected currency."/>
+     <Button x:Name="ReviewPrice" Content="Send screenshot to AI for price review" Visibility="Collapsed" Margin="0,8,0,0"/>
+     <TextBox x:Name="Asks" Height="72" MaxLength="18000" AcceptsReturn="True" VerticalScrollBarVisibility="Auto" AutomationProperties.Name="Comparable prices"/>
+     <Button x:Name="EstimateButton" Content="Calculate price range" HorizontalAlignment="Left"/>
+     <Button x:Name="MarketAction" Content="Ask about value drivers" Margin="0,10,0,0" HorizontalAlignment="Left"/>
+    </StackPanel>
+
+    <StackPanel x:Name="StashPage" Visibility="Collapsed">
+     <TextBlock x:Name="StashTitle" Style="{StaticResource Hint}" Margin="0,0,0,8" Visibility="{DynamicResource RoomyVis}"/>
+     <ContentControl Style="{StaticResource Label}">
+      <StackPanel>
+       <TextBlock x:Name="StashCaption" Text="STASH VALUE · LATEST SNAPSHOT" Margin="0,4,0,0"/>
+       <StackPanel x:Name="NetWorthRow" Orientation="Horizontal" Margin="0,2,0,6"><TextBlock x:Name="NetWorth" Style="{StaticResource Figure}"/><TextBlock x:Name="NetWorthUnit" Style="{StaticResource Unit}"/></StackPanel>
+       <ContentControl Style="{StaticResource Line}"><TextBlock x:Name="Coverage" TextWrapping="Wrap" LineHeight="20"/></ContentControl>
+      </StackPanel>
+     </ContentControl>
+     <Button x:Name="SnapshotButton" Style="{StaticResource Primary}" Content="Reprice and save snapshot" Margin="0,12,0,4"/>
+     <TextBlock Style="{StaticResource Section}" Text="Holdings"/>
+     <StackPanel x:Name="StashEmpty">
+      <TextBlock TextWrapping="Wrap" Text="Nothing tracked yet. Add an item from Compare, or import currency stacks below."/>
+      <Button x:Name="StashToCompare" Content="Go to Compare" HorizontalAlignment="Left" Margin="0,10,0,0"/>
+     </StackPanel>
+     <StackPanel x:Name="AddGroup">
+      <Button x:Name="AddStash" Content="Add item A" HorizontalAlignment="Left"/>
+      <TextBlock Style="{StaticResource Field}" Text="Value per item in Divine Orbs (optional)"/>
+      <TextBox x:Name="ManualValue" MaxLength="12" TextWrapping="NoWrap" AutomationProperties.Name="Manual value per item"/>
+      <TextBlock Style="{StaticResource Roomy}" Text="Leave blank for live prices or a saved rare estimate."/>
+     </StackPanel>
+     <Button x:Name="ReviewStacks" Content="Send screenshot to AI for stack review" Visibility="Collapsed" Margin="0,8,0,0"/>
+     <Expander x:Name="StackExpander" Header="Import currency stacks" Margin="0,10,0,8">
+      <StackPanel>
+       <TextBlock Style="{StaticResource Hint}" Text="One stack per line, e.g. 12 Exalted Orb or 3 Divine Orb. Imports add to current quantities."/>
+       <TextBox x:Name="StackInput" AcceptsReturn="True" Height="70" MaxLength="16000" VerticalScrollBarVisibility="Auto" AutomationProperties.Name="Currency stacks"/>
+       <Button x:Name="AddStacks" Content="Add stacks" HorizontalAlignment="Left"/>
+      </StackPanel>
+     </Expander>
+     <StackPanel x:Name="HoldingRows"/>
+     <TextBlock x:Name="HistoryHeading" Style="{StaticResource Section}" Text="Value history"/>
+     <StackPanel x:Name="Snapshots"/>
+    </StackPanel>
+   </StackPanel>
+  </ScrollViewer>
+ </DockPanel>
+</UserControl>

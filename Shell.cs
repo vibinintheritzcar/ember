@@ -1,0 +1,104 @@
+using System.ComponentModel;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+namespace Ember;
+
+/// The shell: icon rail navigation, event wiring for the panel views, keyboard panel switching.
+public partial class MainWindow
+{
+    Button[] rail = [];
+    void WireViews()
+    {
+        CraftToCompare.Click += (_, _) => SelectPage(0); StashToCompare.Click += (_, _) => SelectPage(0);
+        Back.Click += AskArea;
+        // Rail
+        rail = [NavChat, ToolsButton, NavStash, ChatLog, Inspect, BuildBadge, NavSettings];
+        NavChat.Click += (s, e) => { if (Chat.Visibility != Visibility.Visible) Cancel(s, e); };
+        ToolsButton.Click += (s, e) => Go(ShowTools, 0);
+        NavStash.Click += (s, e) => Go(ShowTools, 3);
+        ChatLog.Click += (s, e) => Go(ShowHistory);
+        Inspect.Click += (s, e) => Go(InspectContext);
+        BuildBadge.Click += EditBuild;
+        NavSettings.Click += Settings;
+        MinimizeButton.Click += Minimize;
+        HideButton.Click += Quit;
+        Plus.Click += NewChat;
+        foreach (var view in new FrameworkElement[] { Chat, Library, Toolkit, Inspector, Editor, Options, StashPage })
+            DependencyPropertyDescriptor.FromProperty(VisibilityProperty, typeof(UIElement)).AddValueChanged(view, (_, _) => SyncRail());
+        SyncRail();
+
+        // Chat
+        Setup.Click += Settings;
+        RemoveShotButton.Click += RemoveShot;
+        Attach.Click += AddItem;
+        ShotButton.Click += ChooseImage;
+        Send.Click += Submit;
+        Input.TextChanged += Typing;
+        Input.PreviewKeyDown += Enter;
+        foreach (var prompt in new[] { PromptMods, PromptBuild, PromptArea }) prompt.Click += Suggest;
+
+        // History
+        Search.TextChanged += FilterHistory;
+
+        // Workbench
+        WorkbenchShot.Click += ChooseImage;
+        foreach (var (tab, i) in new[] { Tab0, Tab1, Tab2, Tab3 }.Select((t, i) => (t, i))) tab.Click += (_, _) => SelectPage(i);
+        PasteLeft.Click += PasteItem; PasteRight.Click += PasteItem; ClearSecond.Click += RemoveSecond;
+        foreach (var b in new[] { CompareAction, ModAction, CraftAction, MarketAction }) b.Click += Prepare;
+        SaveA.Click += SaveSlot; SaveRing.Click += SaveSlot;
+        PriceButton.Click += Price; TradeLeague.SelectionChanged += TradeChanged; OpenSearch.Click += OpenTrade;
+        ReviewPrice.Click += ReadImage; ReviewStacks.Click += ReadImage;
+        EstimateButton.Click += EstimateRare;
+        AddStash.Click += AddHolding; AddStacks.Click += BulkStacks; SnapshotButton.Click += Reprice;
+        Watch(Quote, QuoteCard); Watch(Delta, DeltaCard); Watch(EstimateLabel, EstimateCard); Watch(TradePendingText, TradePending);
+
+        // Context
+        EditBuildButton.Click += EditBuild; TogglePayload.Click += ShowPayload;
+
+        // Build
+        Discard.Click += Cancel; SaveProfile.Click += SaveBuild; AddProfileButton.Click += AddProfile; Profiles.SelectionChanged += SwitchDraft;
+
+        // Settings
+        CloseSettings.Click += Cancel; SaveSettings.Click += Save; KeyLink.Click += GetKey; BrowseButton.Click += Browse;
+        VisionOnly.Checked += FilterVision; VisionOnly.Unchecked += FilterVision;
+    }
+    /// A label card only shows when it has something to say.
+    /// Context's primary action: return to chat with the area question ready to send.
+    void AskArea(object s, RoutedEventArgs e)
+    {
+        Cancel(s, e);
+        if (Input.Text.Trim() == "") Input.Text = "What should I do in this area?";
+        Input.Focus(); Input.CaretIndex = Input.Text.Length;
+    }
+    static void Watch(TextBlock text, FrameworkElement card) =>
+        DependencyPropertyDescriptor.FromProperty(TextBlock.TextProperty, typeof(TextBlock)).AddValueChanged(text, (_, _) =>
+            card.Visibility = string.IsNullOrWhiteSpace(text.Text) ? Visibility.Collapsed : Visibility.Visible);
+    /// Rail navigation: leave the current panel (as Cancel does), then open the target.
+    void Go(RoutedEventHandler open, int page = -1)
+    {
+        if (pending != null) { Warn("Stop the current request before switching panels."); return; }
+        if (Chat.Visibility != Visibility.Visible) Cancel(this, new());
+        open(this, new());
+        if (page >= 0 && Toolkit.Visibility == Visibility.Visible) SelectPage(page);
+    }
+    void SyncRail()
+    {
+        if (rail.Length == 0) return;
+        bool Shown(UIElement e) => e.Visibility == Visibility.Visible;
+        bool stash = Shown(Toolkit) && Shown(StashPage);
+        var on = new[] { Shown(Chat), Shown(Toolkit) && !stash, stash, Shown(Library), Shown(Inspector), Shown(Editor), Shown(Options) };
+        for (int i = 0; i < rail.Length; i++) rail[i].Tag = on[i] ? "on" : null;
+    }
+    /// Ctrl+1 to Ctrl+7 select rail items, so every panel is reachable from the keyboard.
+    bool RailKey(KeyEventArgs e)
+    {
+        if (Keyboard.Modifiers != ModifierKeys.Control || e.Key < Key.D1 || e.Key > Key.D7) return false;
+        var target = rail[e.Key - Key.D1];
+        if (target.IsEnabled) target.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        return e.Handled = true;
+    }
+    /// Controls now live inside panel views with their own name scopes; look there too.
+    public new object? FindName(string name) =>
+        base.FindName(name) ?? new FrameworkElement[] { Chat, Library, Toolkit, Inspector, Editor, Options }.Select(v => v.FindName(name)).FirstOrDefault(x => x != null);
+}

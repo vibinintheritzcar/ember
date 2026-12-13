@@ -71,7 +71,7 @@ public class GameLog
         {
             string name = scene.Groups[1].Value + scene.Groups[2].Value;
             if (Regex.IsMatch(name, @"^Act \d+$")) return;
-            Area = name + (level == "" ? "" : "  ·  Area level " + level);
+            Area = name + (level == "" ? "" : " · Area level " + level);
             Act = chapter;
             if (Trail.LastOrDefault() != name) Trail.Add(name);
         }

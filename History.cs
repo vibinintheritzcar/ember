@@ -22,12 +22,15 @@ public partial class MainWindow
         Results.Children.Clear();
         var matches = archive.Where(c => c.Matches(Search.Text.Trim())).ToList();
         var usage = matches.SelectMany(c => c.Turns).Select(t => t.Usage).ToArray();
-        Totals.Text = $"{matches.Count} chats · {usage.Sum(t => t.Tokens):N0} tokens · {usage.Sum(t => t.Cost):0.######} USD" + (usage.Any(t => t.Estimate || t.Cost == null) ? " (partial or estimated)" : "");
+        Totals.Visibility = matches.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
+        if (Search.Parent is UIElement box) box.Visibility = archive.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
+        Totals.Text = $"{matches.Count} {(matches.Count == 1 ? "chat" : "chats")} · {usage.Sum(t => t.Tokens):N0} tokens · ${usage.Sum(t => t.Cost):0.######}" + (usage.Any(t => t.Estimate || t.Cost == null) ? " (partial or estimated)" : "");
         foreach (var entry in matches)
         {
             var turn = entry.Turns.First(t => t.Question.Contains(Search.Text.Trim(), StringComparison.OrdinalIgnoreCase) || t.Answer.Contains(Search.Text.Trim(), StringComparison.OrdinalIgnoreCase));
             var row = new DockPanel { Margin = new Thickness(0, 0, 0, 8) };
-            var remove = new Button { Content = "×", ToolTip = "Delete chat", Margin = new Thickness(5, 0, 0, 0) };
+            var remove = new Button { Content = new Icon("trash", 16), ToolTip = "Delete chat", Style = (Style)FindResource("Danger"), VerticalAlignment = VerticalAlignment.Center };
+            System.Windows.Automation.AutomationProperties.SetName(remove, "Delete chat");
             remove.Click += (_, _) =>
             {
                 if (MessageBox.Show(this, "Delete this saved conversation?", "Delete chat", MessageBoxButton.YesNo) != MessageBoxResult.Yes) return;
@@ -36,13 +39,13 @@ public partial class MainWindow
             };
             DockPanel.SetDock(remove, Dock.Right); row.Children.Add(remove);
             var label = new StackPanel();
-            label.Children.Add(new TextBlock { Text = turn.Question, TextTrimming = TextTrimming.CharacterEllipsis });
-            label.Children.Add(new TextBlock { Text = $"{entry.Updated:g}   ·   {entry.Turns.Count} {(entry.Turns.Count == 1 ? "reply" : "replies")}", Style = (Style)Resources["Hint"] });
-            var open = new Button { Content = label, HorizontalContentAlignment = HorizontalAlignment.Stretch };
+            label.Children.Add(new TextBlock { Text = turn.Question.Split('\n')[0].Trim(), TextTrimming = TextTrimming.CharacterEllipsis, TextWrapping = TextWrapping.NoWrap });
+            label.Children.Add(new TextBlock { Text = $"{Theme.Stamp(entry.Updated)} · {entry.Turns.Count} {(entry.Turns.Count == 1 ? "reply" : "replies")}", Style = (Style)FindResource("Hint") });
+            var open = new Button { Content = label, HorizontalContentAlignment = HorizontalAlignment.Stretch, FontWeight = FontWeights.Normal, Padding = new Thickness(12, 9, 12, 9) };
             open.Click += (_, _) => { Cancel(this, new()); RestoreChat(entry); };
             row.Children.Add(open); Results.Children.Add(row);
         }
-        if (matches.Count == 0) Results.Children.Add(new TextBlock { Text = archive.Count == 0 ? "No saved chats for this profile yet." : "No matches.", Style = (Style)Resources["Hint"] });
+        if (matches.Count == 0) Results.Children.Add(new TextBlock { Text = archive.Count == 0 ? "No saved chats for this character yet. Questions you ask are saved here." : "No matches.", Style = (Style)FindResource("Hint") });
     }
     void RestoreChat(Conversation entry)
     {
@@ -50,8 +53,8 @@ public partial class MainWindow
         ResetChat(); conversation = entry; Welcome.Visibility = Visibility.Collapsed;
         foreach (var turn in entry.Turns)
         {
-            Bubble("YOU" + (turn.Screenshot ? "  ·  Screenshot" : "") + (turn.Item == "" ? "" : "  ·  " + turn.Item), turn.Question);
-            var panel = Bubble("EMBER", ""); Finish(panel, turn);
+            Bubble("You" + (turn.Screenshot ? " · Screenshot" : "") + (turn.Item == "" ? "" : " · " + turn.Item), turn.Question);
+            var panel = Bubble("", ""); Finish(panel, turn);
             history.Add(new("user", turn.Question)); history.Add(new("assistant", turn.Answer));
         }
         Scroll.ScrollToEnd();

@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using System.Windows.Documents;
 using Microsoft.Win32;
 using System.IO;
 namespace Ember;
@@ -35,14 +36,55 @@ public record ItemData(string Title, string Rarity, string Base, string[] Mods)
 }
 public partial class MainWindow
 {
-    string comparison = "";
+    string comparison = "", craftText = "";
+    static Visibility Shown(bool on) => on ? Visibility.Visible : Visibility.Collapsed;
+    /// Craft label: caption, open affix count as the figure, verdict line. Targets become rows with the tier at the right.
+    void ShowCraft(string text)
+    {
+        craftText = text;
+        CraftHeading.Text = candidate == null ? "" : $"{candidate.Title} · {candidate.Rarity} {(candidate.Title == candidate.Base ? "" : candidate.Base)}".Trim().ToUpperInvariant();
+        int open = -1;
+        if (candidate is { Rarity: "Magic" or "Rare" } g && !g.Rolls.Any(r => r.Side == "" || r.Side is "Prefix" or "Suffix" && r.Group == ""))
+        {
+            int limit = g.Rarity == "Magic" ? 1 : 3;
+            int Count(string side) => g.Rolls.Where(r => r.Side == side).Select(r => r.Group).Distinct().Count();
+            open = Math.Max(0, limit - Count("Prefix")) + Math.Max(0, limit - Count("Suffix"));
+        }
+        CraftFigure.Text = open < 0 ? "" : open.ToString(); CraftUnit.Text = open == 1 ? "OPEN AFFIX" : "OPEN AFFIXES";
+        CraftFigureRow.Visibility = Shown(open >= 0);
+        var parts = text.Replace('—', '–').Split("\n\n");
+        var verdict = new List<string>(); var rest = new List<string>();
+        CraftTargets.Children.Clear();
+        foreach (var part in parts)
+        {
+            var lines = part.Split('\n');
+            var head = System.Text.RegularExpressions.Regex.Match(lines[0], @"^(Prefix|Suffix) targets at item level (\d+):$");
+            if (head.Success)
+            {
+                CraftTargets.Children.Add(new TextBlock { Text = $"{head.Groups[1].Value} targets · item level {head.Groups[2].Value}", Style = (Style)FindResource("Section"), Margin = new Thickness(0, 14, 0, 4) });
+                foreach (var line in lines.Skip(1))
+                {
+                    var m = System.Text.RegularExpressions.Regex.Match(line.TrimStart('•', ' '), @"^(.*?) · (T\d+)$");
+                    var row = new DockPanel { Margin = new Thickness(0, 3, 0, 3) };
+                    var tier = new TextBlock { Text = m.Success ? m.Groups[2].Value : "", Foreground = Palette.Muted, Margin = new Thickness(12, 0, 0, 0), VerticalAlignment = VerticalAlignment.Top };
+                    DockPanel.SetDock(tier, Dock.Right); row.Children.Add(tier);
+                    row.Children.Add(new TextBlock { Text = m.Success ? m.Groups[1].Value : line.TrimStart('•', ' '), TextWrapping = TextWrapping.Wrap });
+                    CraftTargets.Children.Add(row);
+                }
+            }
+            else if (CraftTargets.Children.Count == 0) verdict.Add(part);
+            else rest.Add(part);
+        }
+        CraftVerdict.Text = string.Join("\n", verdict);
+        CraftBody.Text = string.Join("\n\n", rest);
+        CraftBody.Visibility = Shown(rest.Count > 0);
+    }
     string? shot;
     async void Price(object s, RoutedEventArgs e)
     {
         var original = item;
         if (original == "") return;
         var league = currentLeague;
-        if (candidate?.Rarity == "Rare") { Asks.Focus(); Warn("Use Search PoE 2 trade and paste comparable prices below."); return; }
         Quote.Text = "Checking poe.ninja…"; PriceButton.IsEnabled = false;
         try
         {
@@ -57,7 +99,6 @@ public partial class MainWindow
     void ShowTools(object sender, RoutedEventArgs e)
     {
         if (pending != null || !Chat.IsVisible) return;
-        ToolsHint.Text = $"In game, Alt+{profile.Prefs.Capture} captures the game window and Alt+{profile.Prefs.Analyze} copies a hovered item. Screenshots are sent once with your question.";
         ReviewStatus(); Warn(); Chat.Visibility = Visibility.Collapsed; Toolkit.Visibility = Visibility.Visible; SelectPage(0); DrawItems();
     }
     async void DrawItems()
@@ -69,30 +110,35 @@ public partial class MainWindow
         void Panel(StackPanel target, Gear? data)
         {
             target.Children.Clear();
-            if (data == null) { target.Children.Add(new TextBlock { Text = target == FirstItem ? "Paste a copied item here." : "Paste B or save your equipped gear below.", Style = (Style)Resources["Hint"] }); return; }
-            if (target == SecondItem && savedSlot != null) target.Children.Add(Line("Equipped · " + savedSlot, true));
+            if (data == null) { target.Children.Add(new TextBlock { Text = target == FirstItem ? "Paste a copied item here." : "Paste B or save your equipped gear below.", Style = (Style)FindResource("Hint") }); return; }
             target.Children.Add(Line(data.Title, true));
-            target.Children.Add(new TextBlock { Text = data.Rarity + (data.Title == data.Base ? "" : " · " + data.Base) + (data.Level > 0 ? " · iLvl " + data.Level : ""), Style = (Style)Resources["Hint"] });
+            target.Children.Add(new TextBlock { Text = (target == SecondItem && savedSlot != null ? "Equipped " + savedSlot.ToLowerInvariant() + " · " : "") + data.Rarity + (data.Title == data.Base ? "" : " · " + data.Base) + (data.Level > 0 ? " · iLvl " + data.Level : ""), Style = (Style)FindResource("Hint") });
             foreach (var property in data.Properties()) target.Children.Add(Line($"{property.Value:0.##} {property.Key}", true));
             foreach (var roll in data.Rolls.Take(30))
             {
                 target.Children.Add(Line(Roll.Plain(roll.Text)));
-                if (roll.Label != "") target.Children.Add(new TextBlock { Text = roll.Label, Style = (Style)Resources["Hint"], Foreground = Brushes.BurlyWood });
-                if (ItemData.Explain(roll.Text) is { Length: > 0 } hint) target.Children.Add(new TextBlock { Text = hint, Style = (Style)Resources["Hint"] });
+                if (roll.Label != "") target.Children.Add(new TextBlock { Text = roll.Label.Replace("Range ", "Range\u00A0").Replace("–", "\u2060–\u2060"), Style = (Style)FindResource("Hint"), Foreground = Palette.Faint });
+                if (target == FirstItem && ItemData.Explain(roll.Text) is { Length: > 0 } hint) target.Children.Add(new TextBlock { Text = hint, Style = (Style)FindResource("Hint") });
             }
-            target.Children.Add(new Expander { Header = "Full text", Foreground = Brushes.BurlyWood, Margin = new Thickness(0, 8, 0, 0), Content = new TextBlock { Text = data.Raw, Style = (Style)Resources["Hint"] } });
+            target.Children.Add(new Expander { Header = "Full text", Margin = new Thickness(0, 8, 0, 0), Content = new TextBlock { Text = data.Raw, Style = (Style)FindResource("Hint") } });
         }
         Panel(FirstItem, candidate); Panel(SecondItem, other);
         var delta = candidate != null && other != null ? Gear.Delta(candidate, other) : "";
         Delta.Text = delta == "" ? "" : "A versus B · listed changes\n" + delta;
-        RollStatus.Text = "";
+        DrawDelta(delta);
+        RollStatus.Text = ""; RollStatus.Visibility = Visibility.Collapsed;
         PasteRight.IsEnabled = item != "";
         CompareAction.IsEnabled = item != "" && comparison != "";
         CraftAction.IsEnabled = MarketAction.IsEnabled = PriceButton.IsEnabled = ModAction.IsEnabled = item != "";
-        PriceButton.Content = candidate?.Rarity == "Rare" ? "Estimate with comparable listings" : "Check price on poe.ninja";
+        PriceButton.Visibility = Shown(candidate != null && candidate.Rarity != "Rare");
+        PasteRight.Visibility = Shown(item != "");
+        TradeEmpty.Visibility = Shown(candidate == null); TradeCard.Visibility = Shown(candidate != null);
         ClearSecond.IsEnabled = comparison != "";
-        CraftHeading.Text = candidate?.Title ?? "Choose an item under Compare";
-        CraftBody.Text = candidate?.Craft([]) ?? "";
+        ClearSecond.Visibility = Shown(comparison != "");
+        CompareActions.Visibility = SaveActions.Visibility = Shown(item != "");
+        CraftEmpty.Visibility = Shown(candidate == null);
+        CraftCard.Visibility = CraftAction.Visibility = CraftNote.Visibility = PoolLink.Visibility = Shown(candidate != null);
+        ShowCraft(candidate?.Craft([]) ?? "");
         PoolLink.Inlines.Clear();
         DrawSlots(); TradeForm();
         if (StashPage.IsVisible) DrawStash();
@@ -106,11 +152,36 @@ public partial class MainWindow
             candidate = candidate.Resolve(pool);
             Panel(FirstItem, candidate);
             if (other?.Page == candidate.Page) Panel(SecondItem, other.Resolve(pool));
-            CraftBody.Text = candidate.Craft(pool);
+            ShowCraft(candidate.Craft(pool));
             PoolLink.Inlines.Add(RichAnswer.Link("Modifier pool · PoE2DB", "https://poe2db.tw/us/" + candidate.Page));
             RollStatus.Text = "Game tiers take priority. Matched normal tiers use T1 for the highest bracket.";
         }
         catch { if (version == renderNumber) RollStatus.Text = "Modifier table unavailable. Showing copied values."; }
+    }
+    /// The label leads with the first listed change at display size; every change gets a drawn up or down marker.
+    void DrawDelta(string delta)
+    {
+        DeltaRows.Children.Clear(); DeltaFigure.Text = DeltaUnit.Text = "";
+        var lines = delta.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        if (lines.Length == 0) return;
+        var head = System.Text.RegularExpressions.Regex.Match(lines[0], @"^([+\-−]?[\d.,]+%?)\s+(?:to\s+)?(.*)$");
+        if (head.Success) { DeltaFigure.Text = head.Groups[1].Value; DeltaUnit.Text = head.Groups[2].Value.Replace("maximum ", ""); }
+        foreach (var line in lines) DeltaRows.Children.Add(Marked(line, Palette.Ink, Palette.Oxblood));
+    }
+    /// A line with a drawn trend marker: up for gains, down (in the warning tone) for losses.
+    public static FrameworkElement Marked(string text, Brush up, Brush down)
+    {
+        var trimmed = text.TrimStart();
+        bool loss = trimmed.StartsWith('-') || trimmed.StartsWith('−'), gain = trimmed.StartsWith('+');
+        var row = new DockPanel { Margin = new Thickness(0, 3, 0, 3) };
+        if (gain || loss)
+        {
+            var mark = new Icon(loss ? "down" : "up", 12) { Margin = new Thickness(0, 4, 8, 0), VerticalAlignment = VerticalAlignment.Top };
+            TextElement.SetForeground(mark, loss ? down : up);
+            DockPanel.SetDock(mark, Dock.Left); row.Children.Add(mark);
+        }
+        row.Children.Add(new TextBlock { Text = text, TextWrapping = TextWrapping.Wrap });
+        return row;
     }
     void PasteItem(object s, RoutedEventArgs e)
     {
@@ -132,7 +203,7 @@ public partial class MainWindow
             s == MarketAction ? "What makes this item valuable? Use only sourced prices for the selected league. If no direct quote exists, explain how to check comparable listings." :
             "Explain each modifier and highlight the strongest ones for my build.";
         if (s == CompareAction && Delta.Text != "") Input.Text += "\n" + Delta.Text;
-        if (s == CraftAction && CraftBody.Text != "") Input.Text += "\nLocal crafting checks:\n" + CraftBody.Text;
+        if (s == CraftAction && craftText != "") Input.Text += "\nLocal crafting checks:\n" + craftText;
         if (s == MarketAction && EstimateLabel.Text != "") Input.Text += "\nComparable listing estimate in " + currentLeague + ": " + EstimateLabel.Text;
         Cancel(s, e); Input.CaretIndex = Input.Text.Length;
     }

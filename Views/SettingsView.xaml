@@ -1,0 +1,51 @@
+<UserControl x:Class="Ember.Views.SettingsView" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:e="clr-namespace:Ember">
+ <DockPanel Margin="{DynamicResource PanelPad}">
+  <DockPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
+   <Button DockPanel.Dock="Left" x:Name="CloseSettings" Content="Cancel" Margin="0,0,8,0"/>
+   <Button x:Name="SaveSettings" Style="{StaticResource Primary}" Content="Save settings"/>
+  </DockPanel>
+  <ScrollViewer Style="{StaticResource Overlay}">
+   <StackPanel>
+    <TextBlock Style="{StaticResource Head}" Text="Settings"/>
+    <TextBlock Style="{StaticResource Section}" Text="AI helper"/>
+    <TextBlock Text="OpenRouter API key" FontWeight="Medium"/>
+    <PasswordBox x:Name="ApiKey" AutomationProperties.Name="OpenRouter API key"/>
+    <TextBlock Style="{StaticResource Hint}"><Hyperlink x:Name="KeyLink">Get a key</Hyperlink>   ·   Encrypted for your Windows account</TextBlock>
+    <DockPanel Margin="0,12,0,0"><CheckBox x:Name="VisionOnly" DockPanel.Dock="Right" Content="Vision only" Margin="0"/><TextBlock Text="Model" FontWeight="Medium"/></DockPanel>
+    <ComboBox x:Name="Model" DisplayMemberPath="Label" SelectedValuePath="id" TextSearch.TextPath="name" MaxDropDownHeight="310" ToolTip="Type a model's name to jump through the list." AutomationProperties.Name="Model"/>
+    <TextBlock x:Name="ModelHint" Style="{StaticResource Hint}" Text="Free models appear first. Paid models use your credits."/>
+    <TextBlock Style="{StaticResource Field}" Text="Tone and reply length"/>
+    <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="3*"/><ColumnDefinition Width="2*"/></Grid.ColumnDefinitions>
+     <ComboBox x:Name="StyleChoice" SelectedValuePath="id" Margin="0,6,6,4" AutomationProperties.Name="Tone"/><ComboBox x:Name="DetailChoice" SelectedValuePath="id" Grid.Column="1" AutomationProperties.Name="Reply length"/>
+    </Grid>
+    <CheckBox x:Name="SaveHistory" Content="Save encrypted chat history on this PC"/>
+    <CheckBox x:Name="Live" Content="Look up game references and exchange rates"/>
+    <TextBlock Style="{StaticResource Hint}" Margin="28,2,0,0" Text="Matched game terms go to PoE 2 Wiki and PoE2DB. Market quotes come from poe.ninja."/>
+    <TextBlock Style="{StaticResource Field}" Text="Market league"/>
+    <TextBox x:Name="League" MaxLength="72" TextWrapping="NoWrap" AutomationProperties.Name="Market league"/>
+    <TextBlock Style="{StaticResource Hint}" Text="Leave blank for the featured league."/>
+
+    <TextBlock Style="{StaticResource Section}" Text="Overlay"/>
+    <TextBlock Text="Opacity" FontWeight="Medium"/>
+    <Slider x:Name="Alpha" Minimum="0.45" Maximum="1" TickFrequency="0.05" IsSnapToTickEnabled="True" Margin="0,8" AutomationProperties.Name="Opacity"/>
+    <CheckBox x:Name="Small" Content="Compact layout"/>
+    <CheckBox x:Name="Float" Content="Show a floating button when hidden by shortcut"/>
+    <TextBlock Style="{StaticResource Field}" Text="Shortcuts · Alt + letter"/>
+    <UniformGrid Columns="4">
+     <StackPanel><TextBlock Text="Show" Style="{StaticResource Hint}" Margin="0,6,0,0"/><TextBox x:Name="ToggleKey" MaxLength="1" CharacterCasing="Upper" TextAlignment="Center" AutomationProperties.Name="Show shortcut"/></StackPanel>
+     <StackPanel><TextBlock Text="Capture" Style="{StaticResource Hint}" Margin="0,6,0,0"/><TextBox x:Name="CaptureKey" MaxLength="1" CharacterCasing="Upper" TextAlignment="Center" AutomationProperties.Name="Capture shortcut"/></StackPanel>
+     <StackPanel><TextBlock Text="Analyze" Style="{StaticResource Hint}" Margin="0,6,0,0"/><TextBox x:Name="ItemKey" MaxLength="1" CharacterCasing="Upper" TextAlignment="Center" AutomationProperties.Name="Analyze shortcut"/></StackPanel>
+     <StackPanel><TextBlock Text="Pass clicks" Style="{StaticResource Hint}" Margin="0,6,0,0"/><TextBox x:Name="PassKey" MaxLength="1" CharacterCasing="Upper" TextAlignment="Center" AutomationProperties.Name="Click-through shortcut"/></StackPanel>
+    </UniformGrid>
+    <TextBlock x:Name="KeyHint" Style="{StaticResource Hint}"/>
+
+    <TextBlock Style="{StaticResource Section}" Text="Game context"/>
+    <CheckBox x:Name="ShareCharacter" Content="Include logged class and level for this profile"/>
+    <CheckBox x:Name="Include" Content="Include area, act, recent route and area loads"/>
+    <TextBlock Style="{StaticResource Field}" Text="Client.txt location"/>
+    <DockPanel><Button DockPanel.Dock="Right" x:Name="BrowseButton" Style="{StaticResource Small}" Content="Browse" Margin="8,6,0,4"/><TextBox x:Name="Log" TextWrapping="NoWrap" ToolTip="Path to logs\Client.txt" AutomationProperties.Name="Client log path"/></DockPanel>
+    <TextBlock Style="{StaticResource Hint}" Margin="0,10,0,0" Text="Sending shares your enabled build, attached items, screenshot, enabled log details and recent chat with OpenRouter and the selected provider. Paid models may incur charges. Start a new chat with + in the header. Delete saved chats in History."/>
+   </StackPanel>
+  </ScrollViewer>
+ </DockPanel>
+</UserControl>

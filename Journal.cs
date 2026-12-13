@@ -6,7 +6,7 @@ namespace Ember;
 
 public record Usage(int Tokens, decimal? Cost, bool Estimate = false)
 {
-    public string Label => (Estimate ? "≈ " : "") + (Tokens > 0 ? $"{Tokens:N0} tokens" : "Tokens unavailable") + "  ·  " + (Cost is decimal c ? $"\u0024{c:0.######}" : "Cost unavailable");
+    public string Label => (Estimate ? "≈ " : "") + (Tokens > 0 ? $"{Tokens:N0} tokens" : "Tokens unavailable") + " · " + (Cost is decimal c ? $"\u0024{c:0.######}" : "Cost unavailable");
 }
 public record Exchange(string Question, string Answer, List<Source> Sources, Usage Usage, string Model, string Item = "", bool Screenshot = false);
 public record Conversation(Guid Id, string Character, DateTime Updated, List<Exchange> Turns)

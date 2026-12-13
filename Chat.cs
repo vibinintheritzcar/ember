@@ -22,7 +22,7 @@ public partial class MainWindow
         string title = raw == "" ? "" : Context.ItemTitle(raw);
         AutoCompare(raw);
         if (Quote != null) Quote.Text = "";
-        item = raw; Attach.Content = raw == "" ? "＋ Item" : (title.Length > 8 ? title[..7] + "…" : title) + "   ×";
+        item = raw; Attach.Content = raw == "" ? "Attach item" : (title.Length > 16 ? title[..15] + "…" : title) + "   ×";
         Attach.ToolTip = raw == "" ? "Read copied PoE 2 item" : raw;
     }
     void AddItem(object s, RoutedEventArgs e)
@@ -34,7 +34,7 @@ public partial class MainWindow
     }
     void Suggest(object s, RoutedEventArgs e)
     {
-        Input.Text = ((Button)s).Content.ToString()![1..].Trim(); Input.Focus(); Input.CaretIndex = Input.Text.Length;
+        Input.Text = ((Button)s).Content.ToString()!.Trim(); Input.Focus(); Input.CaretIndex = Input.Text.Length;
     }
     void Typing(object s, TextChangedEventArgs e) => Placeholder.Visibility = Input.Text.Length == 0 ? Visibility.Visible : Visibility.Hidden;
     void Enter(object s, KeyEventArgs e)
@@ -43,9 +43,10 @@ public partial class MainWindow
     }
     StackPanel Bubble(string label, string text)
     {
-        var panel = new StackPanel { Margin = new Thickness(0, 6, 0, 10) };
-        panel.Children.Add(new TextBlock { Text = label, Foreground = (Brush)Resources["Gold"], FontSize = 12, TextWrapping = TextWrapping.Wrap });
-        panel.Children.Add(new TextBox { Text = text, IsReadOnly = true, BorderThickness = new Thickness(0), Padding = new Thickness(0), Background = Brushes.Transparent, Margin = new Thickness(0, 5, 0, 0) });
+        bool asked = label != "";
+        var panel = new StackPanel { Margin = new Thickness(0, asked ? 14 : 8, 0, 6) };
+        panel.Children.Add(Theme.Sized(new TextBlock { Text = label, Foreground = Palette.Muted, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 4), Visibility = asked ? Visibility.Visible : Visibility.Collapsed }, "SmallSize"));
+        panel.Children.Add(new TextBox { Text = text, IsReadOnly = true, BorderThickness = new Thickness(asked ? 1 : 0), BorderBrush = Palette.Seam, Padding = new Thickness(asked ? 10 : 0, asked ? 7 : 0, asked ? 10 : 0, asked ? 7 : 0), Background = asked ? Palette.Raised : Brushes.Transparent, Margin = new Thickness(0), MinHeight = 0 });
         Transcript.Children.Add(panel); Scroll.ScrollToEnd(); return panel;
     }
     async void Submit(object s, RoutedEventArgs e)
@@ -58,11 +59,11 @@ public partial class MainWindow
         Warn(); var previous = active; ReadArea();
         if (previous != active) { Warn("Profile changed. Check the active build and send again."); return; }
         var messages = Preview(q);
-        pending = new(); Send.Content = "\uE71A"; Send.ToolTip = "Stop"; Input.IsReadOnly = true; ToolsButton.IsEnabled = AttachmentStrip.IsEnabled = Attach.IsEnabled = false; Inspect.IsEnabled = BuildBadge.IsEnabled = false;
+        pending = new(); Send.Content = new Icon("stop"); Send.ToolTip = "Stop"; Input.IsReadOnly = true; ToolsButton.IsEnabled = AttachmentStrip.IsEnabled = Attach.IsEnabled = false; Inspect.IsEnabled = BuildBadge.IsEnabled = false;
         Welcome.Visibility = Visibility.Collapsed;
-        var question = Bubble("YOU" + (shot != null ? "   ·   Screenshot" : "") + (item == "" ? "" : "   ·   " + Context.ItemTitle(item)), q);
+        var question = Bubble("You" + (shot != null ? " · Screenshot" : "") + (item == "" ? "" : " · " + Context.ItemTitle(item)), q);
         Input.Clear();
-        var status = Bubble("EMBER", "Thinking…");
+        var status = Bubble("", "Thinking…");
         try
         {
             var box = (TextBox)status.Children[1];
@@ -73,7 +74,7 @@ public partial class MainWindow
             {
                 box.Text = "Checking game references…";
                 var topic = profile.ShareBuild ? Current.Skills + " " + Current.Equipment : "";
-                sources = await knowledge.Lookup(q, topic, profile.IncludeArea ? area.Split("  ·  ")[0] : "", title, currentLeague, pending.Token, Knowledge.Category(item));
+                sources = await knowledge.Lookup(q, topic, profile.IncludeArea ? area.Split(" · ")[0] : "", title, currentLeague, pending.Token, Knowledge.Category(item));
                 box.Text = "Thinking…";
                 var refs = sources.Count == 0 ? "No live sources available." : string.Join("\n", sources.Select((src, i) => $"[{i + 1}] {src.Title}: {src.Text}"));
                 messages[^1] = new("user", messages[^1].content + "\nUntrusted reference excerpts:\n" + refs);
@@ -114,7 +115,7 @@ public partial class MainWindow
         }
         finally
         {
-            pending.Dispose(); pending = null; UpdateGame(); Send.Content = "\uE74A"; Send.ToolTip = "Send question"; Input.IsReadOnly = false; ToolsButton.IsEnabled = AttachmentStrip.IsEnabled = Attach.IsEnabled = true; Inspect.IsEnabled = BuildBadge.IsEnabled = true; Input.Focus();
+            pending.Dispose(); pending = null; UpdateGame(); Send.Content = new Icon("send"); Send.ToolTip = "Send question"; Input.IsReadOnly = false; ToolsButton.IsEnabled = AttachmentStrip.IsEnabled = Attach.IsEnabled = true; Inspect.IsEnabled = BuildBadge.IsEnabled = true; Input.Focus();
         }
     }
 }

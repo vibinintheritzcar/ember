@@ -1,0 +1,275 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:e="clr-namespace:Ember" xmlns:sys="clr-namespace:System;assembly=System.Runtime">
+
+ <!-- Density: comfortable defaults; MainWindow.ApplyDensity swaps these for compact. -->
+ <sys:Double x:Key="BodySize">14.5</sys:Double>
+ <sys:Double x:Key="SmallSize">12.5</sys:Double>
+ <sys:Double x:Key="HeadSize">22</sys:Double>
+ <sys:Double x:Key="FigureSize">60</sys:Double>
+ <sys:Double x:Key="RailSize">56</sys:Double>
+ <Thickness x:Key="PanelPad">20,16,20,16</Thickness>
+ <Thickness x:Key="LabelPad">16,6,16,10</Thickness>
+ <Visibility x:Key="RoomyVis">Visible</Visibility>
+
+ <!-- Focus: a visible amber ring, the only other place amber appears besides selection and the primary action. -->
+ <Style x:Key="Focus">
+  <Setter Property="Control.Template"><Setter.Value><ControlTemplate>
+   <Rectangle Margin="-3" Stroke="{x:Static e:Palette.Amber}" StrokeThickness="1.5" RadiusX="5" RadiusY="5" SnapsToDevicePixels="True"/>
+  </ControlTemplate></Setter.Value></Setter>
+ </Style>
+
+ <Style TargetType="TextBlock"><Setter Property="TextOptions.TextFormattingMode" Value="Ideal"/></Style>
+ <Style x:Key="Hint" TargetType="TextBlock">
+  <Setter Property="TextWrapping" Value="Wrap"/><Setter Property="Foreground" Value="{x:Static e:Palette.Muted}"/><Setter Property="FontSize" Value="{DynamicResource SmallSize}"/><Setter Property="LineHeight" Value="18"/>
+ </Style>
+ <Style x:Key="Roomy" TargetType="TextBlock" BasedOn="{StaticResource Hint}"><Setter Property="Visibility" Value="{DynamicResource RoomyVis}"/></Style>
+ <Style x:Key="Head" TargetType="TextBlock">
+  <Setter Property="FontFamily" Value="{x:Static e:Palette.Label}"/><Setter Property="FontWeight" Value="SemiBold"/><Setter Property="FontSize" Value="{DynamicResource HeadSize}"/><Setter Property="Foreground" Value="{x:Static e:Palette.Text}"/>
+ </Style>
+ <Style x:Key="Section" TargetType="TextBlock">
+  <Setter Property="FontFamily" Value="{x:Static e:Palette.Label}"/><Setter Property="FontWeight" Value="SemiBold"/><Setter Property="FontSize" Value="{DynamicResource SectionSize}"/><Setter Property="Foreground" Value="{x:Static e:Palette.Text}"/><Setter Property="Margin" Value="0,24,0,2"/>
+ </Style>
+ <Style x:Key="Field" TargetType="TextBlock"><Setter Property="Foreground" Value="{x:Static e:Palette.Text}"/><Setter Property="Margin" Value="0,10,0,0"/><Setter Property="FontWeight" Value="Medium"/></Style>
+
+ <!-- The label: warm paper, ink, a double rule. The world's one light surface. -->
+ <Style x:Key="Label" TargetType="ContentControl">
+  <Setter Property="Foreground" Value="{x:Static e:Palette.Ink}"/><Setter Property="Focusable" Value="False"/>
+  <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ContentControl">
+   <Border Background="{x:Static e:Palette.Paper}" BorderBrush="{x:Static e:Palette.Ink}" BorderThickness="1.5" CornerRadius="2" SnapsToDevicePixels="True">
+    <Border Margin="3" BorderBrush="{x:Static e:Palette.Ink}" BorderThickness="0.75" Padding="{DynamicResource LabelPad}">
+     <ContentPresenter TextElement.FontFamily="{x:Static e:Palette.Label}" TextElement.FontWeight="Medium" TextElement.FontSize="15"/>
+    </Border>
+   </Border>
+  </ControlTemplate></Setter.Value></Setter>
+ </Style>
+ <!-- One numbered label row: number column, content, a soft ink rule underneath. -->
+ <Style x:Key="Row" TargetType="HeaderedContentControl">
+  <Setter Property="Focusable" Value="False"/>
+  <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="HeaderedContentControl">
+   <Border BorderBrush="{x:Static e:Palette.InkRule}" BorderThickness="0,0,0,1" Padding="0,7,0,6">
+    <DockPanel>
+     <ContentPresenter DockPanel.Dock="Left" ContentSource="Header" Width="30" TextElement.Foreground="{x:Static e:Palette.InkSoft}" TextElement.FontWeight="Medium"/>
+     <ContentPresenter/>
+    </DockPanel>
+   </Border>
+  </ControlTemplate></Setter.Value></Setter>
+ </Style>
+ <Style x:Key="LastRow" TargetType="HeaderedContentControl" BasedOn="{StaticResource Row}">
+  <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="HeaderedContentControl">
+   <DockPanel Margin="0,7,0,2">
+    <ContentPresenter DockPanel.Dock="Left" ContentSource="Header" Width="30" TextElement.Foreground="{x:Static e:Palette.InkSoft}" TextElement.FontWeight="Medium"/>
+    <ContentPresenter/>
+   </DockPanel>
+  </ControlTemplate></Setter.Value></Setter>
+ </Style>
+ <!-- An unnumbered label line, for rows that are not a sequence. -->
+ <Style x:Key="Line" TargetType="ContentControl">
+  <Setter Property="Focusable" Value="False"/>
+  <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ContentControl">
+   <Border BorderBrush="{x:Static e:Palette.InkRule}" BorderThickness="0,1,0,0" Padding="0,7,0,4"><ContentPresenter/></Border>
+  </ControlTemplate></Setter.Value></Setter>
+ </Style>
+ <Style x:Key="Unit" TargetType="TextBlock">
+  <Setter Property="FontFamily" Value="{x:Static e:Palette.Label}"/><Setter Property="FontWeight" Value="Bold"/><Setter Property="FontSize" Value="20"/><Setter Property="VerticalAlignment" Value="Bottom"/><Setter Property="Margin" Value="10,0,0,7"/><Setter Property="Typography.Capitals" Value="AllSmallCaps"/><Setter Property="Foreground" Value="{x:Static e:Palette.Ink}"/>
+ </Style>
+ <Style x:Key="Figure" TargetType="TextBlock">
+  <Setter Property="FontFamily" Value="{x:Static e:Palette.Label}"/><Setter Property="FontWeight" Value="Bold"/><Setter Property="FontSize" Value="{DynamicResource FigureSize}"/><Setter Property="Foreground" Value="{x:Static e:Palette.Ink}"/>
+  <Setter Property="Typography.NumeralAlignment" Value="Tabular"/><Setter Property="LineStackingStrategy" Value="BlockLineHeight"/><Setter Property="LineHeight" Value="{DynamicResource FigureSize}"/>
+ </Style>
+
+ <!-- Buttons. Secondary is the default; Primary is the single amber action per panel. -->
+ <Style TargetType="Button">
+  <Setter Property="Foreground" Value="{x:Static e:Palette.Text}"/><Setter Property="Background" Value="{x:Static e:Palette.Raised}"/><Setter Property="BorderBrush" Value="{x:Static e:Palette.Edge}"/>
+  <Setter Property="BorderThickness" Value="1"/><Setter Property="Padding" Value="14,8"/><Setter Property="Cursor" Value="Hand"/><Setter Property="FontWeight" Value="Medium"/>
+  <Setter Property="HorizontalContentAlignment" Value="Center"/><Setter Property="FocusVisualStyle" Value="{StaticResource Focus}"/>
+  <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
+   <Border x:Name="B" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="4" Padding="{TemplateBinding Padding}" SnapsToDevicePixels="True">
+    <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center"/>
+   </Border>
+   <ControlTemplate.Triggers>
+    <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="B" Property="Background" Value="{x:Static e:Palette.Hover}"/><Setter TargetName="B" Property="BorderBrush" Value="{x:Static e:Palette.Muted}"/></Trigger>
+    <Trigger Property="IsPressed" Value="True"><Setter TargetName="B" Property="Opacity" Value=".8"/></Trigger>
+    <Trigger Property="IsEnabled" Value="False"><Setter TargetName="B" Property="Opacity" Value=".4"/></Trigger>
+   </ControlTemplate.Triggers>
+  </ControlTemplate></Setter.Value></Setter>
+ </Style>
+ <Style x:Key="Primary" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+  <Setter Property="Background" Value="{x:Static e:Palette.Amber}"/><Setter Property="BorderBrush" Value="{x:Static e:Palette.Amber}"/><Setter Property="Foreground" Value="{x:Static e:Palette.Ink}"/><Setter Property="FontWeight" Value="SemiBold"/>
+  <Style.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter Property="Opacity" Value=".88"/></Trigger>
+   <Trigger Property="IsEnabled" Value="False"><Setter Property="Background" Value="{x:Static e:Palette.Raised}"/><Setter Property="BorderBrush" Value="{x:Static e:Palette.Seam}"/><Setter Property="Foreground" Value="{x:Static e:Palette.Faint}"/><Setter Property="Opacity" Value="1"/></Trigger></Style.Triggers>
+ </Style>
+ <Style x:Key="Ghost" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+  <Setter Property="Background" Value="{x:Static e:Palette.Clear}"/><Setter Property="BorderBrush" Value="{x:Static e:Palette.Clear}"/><Setter Property="Foreground" Value="{x:Static e:Palette.Muted}"/><Setter Property="Padding" Value="8"/>
+ </Style>
+ <!-- Destructive actions stand alone and outlined (raise from the developer console world). -->
+ <Style x:Key="Danger" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+  <Setter Property="Background" Value="{x:Static e:Palette.Clear}"/><Setter Property="BorderBrush" Value="{x:Static e:Palette.Oxblood}"/><Setter Property="Foreground" Value="{x:Static e:Palette.Warn}"/><Setter Property="Padding" Value="8,6"/><Setter Property="Margin" Value="14,0,0,0"/>
+ </Style>
+ <Style x:Key="Small" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}"><Setter Property="Padding" Value="10,5"/><Setter Property="FontSize" Value="{DynamicResource SmallSize}"/></Style>
+ <!-- Rail item: icon tile; Tag="on" marks the active panel with amber tint and a leading tick on the rail edge. -->
+ <Style x:Key="Rail" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+  <Setter Property="Foreground" Value="{x:Static e:Palette.Muted}"/><Setter Property="Background" Value="{x:Static e:Palette.Clear}"/><Setter Property="Padding" Value="0"/>
+  <Setter Property="Width" Value="{DynamicResource RailSize}"/><Setter Property="Height" Value="44"/>
+  <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
+   <Grid Background="Transparent">
+    <Rectangle x:Name="Tick" Width="3" Height="24" HorizontalAlignment="Left" Fill="{x:Static e:Palette.Amber}" Visibility="Hidden"/>
+    <Border x:Name="Tile" Width="38" Height="38" CornerRadius="6" Background="Transparent">
+     <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+    </Border>
+   </Grid>
+   <ControlTemplate.Triggers>
+    <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Tile" Property="Background" Value="{x:Static e:Palette.Hover}"/><Setter Property="Foreground" Value="{x:Static e:Palette.Text}"/></Trigger>
+    <Trigger Property="Tag" Value="on"><Setter TargetName="Tile" Property="Background" Value="{x:Static e:Palette.AmberTint}"/><Setter TargetName="Tick" Property="Visibility" Value="Visible"/><Setter Property="Foreground" Value="{x:Static e:Palette.Amber}"/></Trigger>
+    <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Tile" Property="Opacity" Value=".35"/></Trigger>
+   </ControlTemplate.Triggers>
+  </ControlTemplate></Setter.Value></Setter>
+ </Style>
+ <!-- Workbench tabs: text with an amber underline when selected. -->
+ <Style x:Key="Tab" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+  <Setter Property="Foreground" Value="{x:Static e:Palette.Muted}"/><Setter Property="Padding" Value="4,9"/>
+  <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
+   <Border x:Name="B" Background="Transparent" BorderBrush="{x:Static e:Palette.Seam}" BorderThickness="0,0,0,1" Padding="{TemplateBinding Padding}">
+    <ContentPresenter HorizontalAlignment="Center" TextElement.FontFamily="{x:Static e:Palette.Label}" TextElement.FontSize="15"/>
+   </Border>
+   <ControlTemplate.Triggers>
+    <Trigger Property="IsMouseOver" Value="True"><Setter Property="Foreground" Value="{x:Static e:Palette.Text}"/></Trigger>
+    <Trigger Property="Tag" Value="on"><Setter TargetName="B" Property="BorderBrush" Value="{x:Static e:Palette.Amber}"/><Setter TargetName="B" Property="BorderThickness" Value="0,0,0,2"/><Setter Property="Foreground" Value="{x:Static e:Palette.Text}"/></Trigger>
+   </ControlTemplate.Triggers>
+  </ControlTemplate></Setter.Value></Setter>
+ </Style>
+ <Style x:Key="Prompt" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+  <Setter Property="HorizontalContentAlignment" Value="Left"/><Setter Property="Margin" Value="0,6,0,0"/><Setter Property="Padding" Value="14,10"/><Setter Property="FontWeight" Value="Normal"/>
+ </Style>
+
+ <!-- Inputs -->
+ <Style x:Key="Input" TargetType="Control">
+  <Setter Property="Background" Value="{x:Static e:Palette.Field}"/><Setter Property="Foreground" Value="{x:Static e:Palette.Text}"/><Setter Property="BorderBrush" Value="{x:Static e:Palette.Edge}"/>
+  <Setter Property="BorderThickness" Value="1"/><Setter Property="Padding" Value="8,6"/><Setter Property="MinHeight" Value="34"/><Setter Property="Margin" Value="0,6,0,4"/><Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+ </Style>
+ <ControlTemplate x:Key="FieldBox" TargetType="Control">
+  <Border x:Name="B" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="4" SnapsToDevicePixels="True">
+   <ScrollViewer x:Name="PART_ContentHost" Focusable="False" VerticalAlignment="Center"/>
+  </Border>
+  <ControlTemplate.Triggers>
+   <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="B" Property="BorderBrush" Value="{x:Static e:Palette.Amber}"/></Trigger>
+   <Trigger Property="IsEnabled" Value="False"><Setter TargetName="B" Property="Opacity" Value=".45"/></Trigger>
+  </ControlTemplate.Triggers>
+ </ControlTemplate>
+ <Style TargetType="TextBox" BasedOn="{StaticResource Input}">
+  <Setter Property="CaretBrush" Value="{x:Static e:Palette.Text}"/><Setter Property="SelectionBrush" Value="{x:Static e:Palette.Amber}"/><Setter Property="TextWrapping" Value="Wrap"/><Setter Property="Template" Value="{StaticResource FieldBox}"/>
+ </Style>
+ <Style TargetType="PasswordBox" BasedOn="{StaticResource Input}">
+  <Setter Property="CaretBrush" Value="{x:Static e:Palette.Text}"/><Setter Property="SelectionBrush" Value="{x:Static e:Palette.Amber}"/><Setter Property="Template" Value="{StaticResource FieldBox}"/>
+ </Style>
+ <Style TargetType="CheckBox">
+  <Setter Property="Foreground" Value="{x:Static e:Palette.Text}"/><Setter Property="Margin" Value="0,7,0,0"/><Setter Property="Cursor" Value="Hand"/><Setter Property="FocusVisualStyle" Value="{StaticResource Focus}"/>
+  <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="CheckBox">
+   <DockPanel Background="Transparent">
+    <Border x:Name="Box" DockPanel.Dock="Left" Width="18" Height="18" CornerRadius="3" BorderThickness="1.5" BorderBrush="{x:Static e:Palette.Edge}" Background="{x:Static e:Palette.Field}" VerticalAlignment="Top" Margin="0,1,10,0">
+     <Path x:Name="Mark" Data="M3.5,9 L7,12.5 L14,5" Stroke="{x:Static e:Palette.Amber}" StrokeThickness="2" Visibility="Collapsed" Margin="-1"/>
+    </Border>
+    <ContentPresenter VerticalAlignment="Center" TextBlock.Foreground="{TemplateBinding Foreground}"/>
+   </DockPanel>
+   <ControlTemplate.Triggers>
+    <Trigger Property="IsChecked" Value="True"><Setter TargetName="Box" Property="Background" Value="{x:Static e:Palette.AmberTint}"/><Setter TargetName="Box" Property="BorderBrush" Value="{x:Static e:Palette.Amber}"/><Setter TargetName="Mark" Property="Visibility" Value="Visible"/></Trigger>
+    <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Box" Property="BorderBrush" Value="{x:Static e:Palette.Muted}"/></Trigger>
+   </ControlTemplate.Triggers>
+  </ControlTemplate></Setter.Value></Setter>
+ </Style>
+ <Style TargetType="Hyperlink"><Setter Property="Foreground" Value="{x:Static e:Palette.Text}"/><Setter Property="TextDecorations" Value="Underline"/></Style>
+ <Style TargetType="Expander">
+  <Setter Property="Foreground" Value="{x:Static e:Palette.Text}"/>
+  <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Expander">
+   <DockPanel>
+    <ToggleButton DockPanel.Dock="Top" IsChecked="{Binding IsExpanded, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}" Cursor="Hand" FocusVisualStyle="{StaticResource Focus}" Foreground="{TemplateBinding Foreground}">
+     <ToggleButton.Template><ControlTemplate TargetType="ToggleButton">
+      <DockPanel Background="Transparent" Margin="0,4">
+       <Path x:Name="Chev" DockPanel.Dock="Left" Data="M2,1 L7,6 L2,11" Stroke="{x:Static e:Palette.Muted}" StrokeThickness="1.8" Margin="0,0,9,0" VerticalAlignment="Center" RenderTransformOrigin=".5,.5"><Path.RenderTransform><RotateTransform/></Path.RenderTransform></Path>
+       <ContentPresenter Content="{Binding Header, RelativeSource={RelativeSource AncestorType=Expander}}" TextElement.FontWeight="Medium"/>
+      </DockPanel>
+      <ControlTemplate.Triggers><Trigger Property="IsChecked" Value="True"><Setter TargetName="Chev" Property="RenderTransform"><Setter.Value><RotateTransform Angle="90"/></Setter.Value></Setter></Trigger></ControlTemplate.Triggers>
+     </ControlTemplate></ToggleButton.Template>
+    </ToggleButton>
+    <ContentPresenter x:Name="Body" Visibility="Collapsed" Margin="0,4,0,0"/>
+   </DockPanel>
+   <ControlTemplate.Triggers><Trigger Property="IsExpanded" Value="True"><Setter TargetName="Body" Property="Visibility" Value="Visible"/></Trigger></ControlTemplate.Triggers>
+  </ControlTemplate></Setter.Value></Setter>
+ </Style>
+ <Style TargetType="Slider">
+  <Setter Property="FocusVisualStyle" Value="{StaticResource Focus}"/><Setter Property="Height" Value="22"/>
+  <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Slider">
+   <Grid Background="Transparent">
+    <Border Height="3" CornerRadius="1.5" Background="{x:Static e:Palette.Edge}" VerticalAlignment="Center"/>
+    <Track x:Name="PART_Track">
+     <Track.DecreaseRepeatButton><RepeatButton Command="Slider.DecreaseLarge" Focusable="False"><RepeatButton.Template><ControlTemplate><Border Height="3" CornerRadius="1.5" Background="{x:Static e:Palette.Amber}"/></ControlTemplate></RepeatButton.Template></RepeatButton></Track.DecreaseRepeatButton>
+     <Track.IncreaseRepeatButton><RepeatButton Command="Slider.IncreaseLarge" Focusable="False"><RepeatButton.Template><ControlTemplate><Border Background="Transparent"/></ControlTemplate></RepeatButton.Template></RepeatButton></Track.IncreaseRepeatButton>
+     <Track.Thumb><Thumb Width="14" Height="14" Cursor="Hand"><Thumb.Template><ControlTemplate><Ellipse Fill="{x:Static e:Palette.Ground}" Stroke="{x:Static e:Palette.Amber}" StrokeThickness="2"/></ControlTemplate></Thumb.Template></Thumb></Track.Thumb>
+    </Track>
+   </Grid>
+  </ControlTemplate></Setter.Value></Setter>
+ </Style>
+
+ <Style TargetType="ComboBox">
+  <Setter Property="Foreground" Value="{x:Static e:Palette.Text}"/><Setter Property="Margin" Value="0,6,0,4"/><Setter Property="FocusVisualStyle" Value="{StaticResource Focus}"/>
+  <Setter Property="ItemContainerStyle"><Setter.Value><Style TargetType="ComboBoxItem">
+   <Setter Property="Foreground" Value="{x:Static e:Palette.Text}"/>
+   <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ComboBoxItem">
+    <Border x:Name="Row" Padding="10,7" Background="Transparent"><TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" ToolTip="{Binding id}"/></Border>
+    <ControlTemplate.Triggers>
+     <Trigger Property="IsHighlighted" Value="True"><Setter TargetName="Row" Property="Background" Value="{x:Static e:Palette.Hover}"/></Trigger>
+     <Trigger Property="IsSelected" Value="True"><Setter TargetName="Row" Property="Background" Value="{x:Static e:Palette.AmberTint}"/></Trigger>
+    </ControlTemplate.Triggers>
+   </ControlTemplate></Setter.Value></Setter>
+  </Style></Setter.Value></Setter>
+  <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ComboBox">
+   <Grid>
+    <ToggleButton x:Name="Toggle" Focusable="False" ClickMode="Press" Cursor="Hand" IsChecked="{Binding IsDropDownOpen,RelativeSource={RelativeSource TemplatedParent},Mode=TwoWay}">
+     <ToggleButton.Template><ControlTemplate TargetType="ToggleButton">
+      <Border x:Name="B" Background="{x:Static e:Palette.Field}" BorderBrush="{x:Static e:Palette.Edge}" BorderThickness="1" CornerRadius="4" Padding="10,7">
+       <DockPanel>
+        <Path DockPanel.Dock="Right" Margin="10,0,0,0" Stroke="{x:Static e:Palette.Muted}" StrokeThickness="1.8" VerticalAlignment="Center" Data="M0,0 L5,5 10,0"/>
+        <TextBlock Foreground="{x:Static e:Palette.Text}" TextTrimming="CharacterEllipsis" Text="{Binding SelectedItem.Label, RelativeSource={RelativeSource AncestorType=ComboBox}}"/>
+       </DockPanel>
+      </Border>
+      <ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="B" Property="BorderBrush" Value="{x:Static e:Palette.Muted}"/></Trigger></ControlTemplate.Triggers>
+     </ControlTemplate></ToggleButton.Template>
+    </ToggleButton>
+    <Popup x:Name="PART_Popup" Placement="Bottom" IsOpen="{TemplateBinding IsDropDownOpen}" AllowsTransparency="True" Focusable="False">
+     <Border Width="{Binding ActualWidth,RelativeSource={RelativeSource TemplatedParent}}" MaxHeight="{TemplateBinding MaxDropDownHeight}" Background="{x:Static e:Palette.Raised}" BorderBrush="{x:Static e:Palette.Edge}" BorderThickness="1" Margin="0,2,0,0">
+      <ScrollViewer CanContentScroll="True" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><ItemsPresenter/></ScrollViewer>
+     </Border>
+    </Popup>
+    <Border x:Name="Ring" BorderBrush="{x:Static e:Palette.Amber}" BorderThickness="1.5" CornerRadius="4" IsHitTestVisible="False" Visibility="Hidden"/>
+   </Grid>
+   <ControlTemplate.Triggers><Trigger Property="IsKeyboardFocusWithin" Value="True"><Setter TargetName="Ring" Property="Visibility" Value="Visible"/></Trigger></ControlTemplate.Triggers>
+  </ControlTemplate></Setter.Value></Setter>
+ </Style>
+
+ <Style TargetType="ScrollBar">
+  <Setter Property="Width" Value="8"/><Setter Property="MinWidth" Value="0"/><Setter Property="MinHeight" Value="0"/>
+  <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ScrollBar">
+   <Grid Background="Transparent" Margin="2,0">
+    <Track x:Name="PART_Track" IsDirectionReversed="True">
+     <Track.DecreaseRepeatButton><RepeatButton Command="ScrollBar.PageUpCommand" Opacity="0" Focusable="False"/></Track.DecreaseRepeatButton>
+     <Track.Thumb><Thumb MinHeight="24"><Thumb.Template><ControlTemplate TargetType="Thumb"><Border CornerRadius="2" Background="{x:Static e:Palette.Edge}"/></ControlTemplate></Thumb.Template></Thumb></Track.Thumb>
+     <Track.IncreaseRepeatButton><RepeatButton Command="ScrollBar.PageDownCommand" Opacity="0" Focusable="False"/></Track.IncreaseRepeatButton>
+    </Track>
+   </Grid>
+  </ControlTemplate></Setter.Value></Setter>
+  <Style.Triggers><Trigger Property="Orientation" Value="Horizontal"><Setter Property="Width" Value="Auto"/><Setter Property="Height" Value="8"/><Setter Property="MinHeight" Value="0"/>
+   <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ScrollBar"><Track x:Name="PART_Track"><Track.Thumb><Thumb MinWidth="24"><Thumb.Template><ControlTemplate TargetType="Thumb"><Border CornerRadius="2" Background="{x:Static e:Palette.Edge}"/></ControlTemplate></Thumb.Template></Thumb></Track.Thumb></Track></ControlTemplate></Setter.Value></Setter>
+  </Trigger></Style.Triggers>
+ </Style>
+ <!-- Panel scrolling: the bar rides in the panel's right padding, so content keeps one right edge whether it scrolls or not. -->
+ <Style x:Key="Overlay" TargetType="ScrollViewer">
+  <Setter Property="Focusable" Value="False"/><Setter Property="VerticalScrollBarVisibility" Value="Auto"/><Setter Property="HorizontalScrollBarVisibility" Value="Disabled"/>
+  <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ScrollViewer">
+   <Grid>
+    <ScrollContentPresenter x:Name="PART_ScrollContentPresenter" CanContentScroll="{TemplateBinding CanContentScroll}"/>
+    <ScrollBar x:Name="PART_VerticalScrollBar" Orientation="Vertical" HorizontalAlignment="Right" Value="{TemplateBinding VerticalOffset}" Maximum="{TemplateBinding ScrollableHeight}" ViewportSize="{TemplateBinding ViewportHeight}" Visibility="{TemplateBinding ComputedVerticalScrollBarVisibility}"><ScrollBar.RenderTransform><TranslateTransform X="11"/></ScrollBar.RenderTransform></ScrollBar>
+   </Grid>
+  </ControlTemplate></Setter.Value></Setter>
+ </Style>
+ <Style TargetType="ToolTip">
+  <Setter Property="Background" Value="{x:Static e:Palette.Raised}"/><Setter Property="Foreground" Value="{x:Static e:Palette.Text}"/><Setter Property="BorderBrush" Value="{x:Static e:Palette.Edge}"/><Setter Property="Padding" Value="8,5"/>
+ </Style>
+</ResourceDictionary>
