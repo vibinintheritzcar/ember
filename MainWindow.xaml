@@ -42,10 +42,10 @@
         <Ellipse x:Name="StatusOrb" Width="8" Height="8" VerticalAlignment="Center" Margin="0,1,7,0" Fill="{x:Static e:Palette.Amber}" ToolTip="Waiting for Path of Exile 2"/>
         <TextBlock x:Name="Player" FontWeight="SemiBold" FontSize="14.5" TextTrimming="CharacterEllipsis" ToolTip="Active character"/>
        </StackPanel>
-       <StackPanel Orientation="Horizontal" Margin="15,2,0,0" Visibility="{DynamicResource RoomyVis}">
+       <DockPanel Margin="15,2,0,0" Visibility="{DynamicResource RoomyVis}">
+        <TextBlock x:Name="LeagueLine" DockPanel.Dock="Right" Foreground="{x:Static e:Palette.Faint}" FontSize="{DynamicResource SmallSize}" Margin="8,0,0,0"/>
         <TextBlock x:Name="Zone" Foreground="{x:Static e:Palette.Muted}" FontSize="{DynamicResource SmallSize}" TextTrimming="CharacterEllipsis"/>
-        <TextBlock x:Name="LeagueLine" Foreground="{x:Static e:Palette.Faint}" FontSize="{DynamicResource SmallSize}" TextTrimming="CharacterEllipsis" Margin="6,0,0,0"/>
-       </StackPanel>
+       </DockPanel>
       </StackPanel>
      </DockPanel>
     </Border>

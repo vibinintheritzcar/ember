@@ -27,7 +27,7 @@ public sealed class Journal(string folder)
         File.Move(path + ".tmp", path, true);
     }
     public void Remove(Guid id) => File.Delete(FileFor(id));
-    public List<Conversation> Read(string character)
+    public List<Conversation> Read(string character, bool allCharacters = false)
     {
         if (!Directory.Exists(folder)) return [];
         var result = new List<Conversation>();
@@ -37,7 +37,7 @@ public sealed class Journal(string folder)
             {
                 var data = ProtectedData.Unprotect(File.ReadAllBytes(path), null, DataProtectionScope.CurrentUser);
                 var chat = JsonSerializer.Deserialize<Conversation>(data);
-                if (chat != null && chat.Character == character && chat.Turns.Count > 0) result.Add(chat);
+                if (chat != null && (allCharacters || chat.Character == character) && chat.Turns.Count > 0) result.Add(chat);
             }
             catch (Exception ex) when (ex is CryptographicException or JsonException or IOException) { continue; }
         }

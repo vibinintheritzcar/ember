@@ -24,7 +24,7 @@ public partial class MainWindow
         HelpButton.Click += ToggleHelp; CloseHelp.Click += ToggleHelp;
         MinimizeButton.Click += Minimize;
         HideButton.Click += Quit;
-        Plus.Click += NewChat;
+        Plus.Click += NewChat; ChatHistoryButton.Click += ShowHistory;
         foreach (var view in new FrameworkElement[] { Chat, Library, Toolkit, Inspector, Editor, Options, StashPage })
             DependencyPropertyDescriptor.FromProperty(VisibilityProperty, typeof(UIElement)).AddValueChanged(view, (_, _) => SyncRail());
         SyncRail();

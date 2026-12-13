@@ -2,7 +2,7 @@
  <DockPanel Margin="{DynamicResource PanelPad}">
   <StackPanel DockPanel.Dock="Top">
    <DockPanel Margin="0,0,0,8">
-    <Button x:Name="WorkbenchShot" DockPanel.Dock="Right" Style="{StaticResource Small}" ToolTip="Upload a screenshot so AI can read prices or stash stacks" AutomationProperties.Name="Scan image">
+    <Button x:Name="WorkbenchShot" DockPanel.Dock="Right" Style="{StaticResource Small}" ToolTip="Captures the PoE 2 game window automatically for AI price or stash reading (Shift+click to pick a saved image)" AutomationProperties.Name="Scan image">
      <StackPanel Orientation="Horizontal"><e:Icon Kind="image" Width="13" Height="13" Margin="0,0,6,0"/><TextBlock Text="Scan image" VerticalAlignment="Center"/></StackPanel>
     </Button>
     <TextBlock Style="{StaticResource Head}" Text="Item workbench"/>

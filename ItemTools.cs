@@ -352,9 +352,26 @@ public partial class MainWindow
     }
     void ChooseImage(object sender, RoutedEventArgs e)
     {
+        bool stay = sender == WorkbenchShot;
+        if (!System.Windows.Input.Keyboard.Modifiers.HasFlag(System.Windows.Input.ModifierKeys.Shift))
+        {
+            var target = Game.GameWindow();
+            if (target == 0) target = Game.RunningGame();
+            if (target != 0)
+            {
+                try
+                {
+                    using var captured = CaptureClient(target);
+                    AttachImage(captured, stayInWorkbench: stay);
+                    if (!stay && Input.Text == "") Input.Text = "What should I know about this screenshot?";
+                    return;
+                }
+                catch { /* fall back to file picker if PrintWindow fails */ }
+            }
+        }
         var dialog = new OpenFileDialog { Filter = "Game screenshots|*.png;*.jpg;*.jpeg;*.bmp" };
         if (dialog.ShowDialog(this) != true) return;
-        try { using var file = dialog.OpenFile(); if (file.Length > 30 * 1024 * 1024) { Warn("Choose an image under 30 MB."); return; } AttachImage(file, stayInWorkbench: sender == WorkbenchShot); }
+        try { using var file = dialog.OpenFile(); if (file.Length > 30 * 1024 * 1024) { Warn("Choose an image under 30 MB."); return; } AttachImage(file, stayInWorkbench: stay); }
         catch { Warn("Unable to read this screenshot."); }
     }
     void ClearShot() { shot = null; ReviewStatus(); Thumbnail.Source = null; AttachmentStrip.Visibility = Visibility.Collapsed; }

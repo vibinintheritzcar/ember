@@ -144,7 +144,7 @@
  </Style>
  <ControlTemplate x:Key="FieldBox" TargetType="Control">
   <Border x:Name="B" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="6" SnapsToDevicePixels="True">
-   <ScrollViewer x:Name="PART_ContentHost" Focusable="False" VerticalAlignment="Center"/>
+   <ScrollViewer x:Name="PART_ContentHost" Focusable="False" VerticalAlignment="Stretch" HorizontalAlignment="Stretch"/>
   </Border>
   <ControlTemplate.Triggers>
    <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="B" Property="BorderBrush" Value="{x:Static e:Palette.Amber}"/></Trigger>
@@ -152,10 +152,11 @@
   </ControlTemplate.Triggers>
  </ControlTemplate>
  <Style TargetType="TextBox" BasedOn="{StaticResource Input}">
-  <Setter Property="CaretBrush" Value="{x:Static e:Palette.Text}"/><Setter Property="SelectionBrush" Value="{x:Static e:Palette.Amber}"/><Setter Property="TextWrapping" Value="Wrap"/><Setter Property="Template" Value="{StaticResource FieldBox}"/>
+  <Setter Property="CaretBrush" Value="{x:Static e:Palette.Text}"/><Setter Property="SelectionBrush" Value="{x:Static e:Palette.Amber}"/><Setter Property="TextWrapping" Value="Wrap"/><Setter Property="VerticalContentAlignment" Value="Center"/><Setter Property="Template" Value="{StaticResource FieldBox}"/>
+  <Style.Triggers><Trigger Property="AcceptsReturn" Value="True"><Setter Property="VerticalContentAlignment" Value="Top"/></Trigger></Style.Triggers>
  </Style>
  <Style TargetType="PasswordBox" BasedOn="{StaticResource Input}">
-  <Setter Property="CaretBrush" Value="{x:Static e:Palette.Text}"/><Setter Property="SelectionBrush" Value="{x:Static e:Palette.Amber}"/><Setter Property="Template" Value="{StaticResource FieldBox}"/>
+  <Setter Property="CaretBrush" Value="{x:Static e:Palette.Text}"/><Setter Property="SelectionBrush" Value="{x:Static e:Palette.Amber}"/><Setter Property="VerticalContentAlignment" Value="Center"/><Setter Property="Template" Value="{StaticResource FieldBox}"/>
  </Style>
  <Style TargetType="CheckBox">
   <Setter Property="Foreground" Value="{x:Static e:Palette.Text}"/><Setter Property="Margin" Value="0,7,0,0"/><Setter Property="Cursor" Value="Hand"/><Setter Property="FocusVisualStyle" Value="{StaticResource Focus}"/>

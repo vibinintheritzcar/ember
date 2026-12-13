@@ -16,14 +16,17 @@ public partial class MainWindow
     void NewChat(object s, RoutedEventArgs e)
     {
         if (!Chat.IsVisible || pending != null) { Warn("Finish settings or stop the request first."); return; }
-        Warn(); ResetChat(); Input.Focus();
+        bool hadTurns = history.Count > 0;
+        ResetChat();
+        Warn(hadTurns ? "Started a new chat. Your previous conversation is saved in History." : "");
+        Input.Focus();
     }
     void SetItem(string raw)
     {
         string title = raw == "" ? "" : Context.ItemTitle(raw);
         AutoCompare(raw);
         if (Quote != null) Quote.Text = "";
-        item = raw; Attach.Content = raw == "" ? "Attach item" : (title.Length > 16 ? title[..15] + "…" : title) + "   ×";
+        item = raw; Attach.Content = raw == "" ? "Item" : (title.Length > 14 ? title[..13] + "…" : title) + " ×";
         Attach.ToolTip = raw == "" ? "Read copied PoE 2 item" : raw;
     }
     void AddItem(object s, RoutedEventArgs e)

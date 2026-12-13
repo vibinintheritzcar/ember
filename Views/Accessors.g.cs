@@ -12,6 +12,7 @@ public partial class MainWindow
     Image Thumbnail => Chat.Thumbnail;
     Button RemoveShotButton => Chat.RemoveShotButton;
     Button Plus => Chat.Plus;
+    Button ChatHistoryButton => Chat.ChatHistoryButton;
     Button Attach => Chat.Attach;
     Button ShotButton => Chat.ShotButton;
     TextBlock ModelBadge => Chat.ModelBadge;

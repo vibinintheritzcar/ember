@@ -33,7 +33,7 @@ public partial class MainWindow
         character = game.Characters.GetValueOrDefault(active)?.ToString() ?? "";
         area = game.Area;
         Player.Text = !profile.IncludeCharacter ? "Character hidden" : character == "" ? (active == "" ? "No character detected" : active) : character;
-        LeagueLine.Text = currentLeague == "" ? "" : "· " + currentLeague;
+        LeagueLine.Text = currentLeague;
         Player.ToolTip = active == "" ? "Choose a character in My build" : active + " · Active character";
         Zone.Text = !profile.IncludeArea ? "Area hidden" : area == "" ? "Waiting for game" : area;
         Zone.ToolTip = game.Act + "  " + Zone.Text;
@@ -42,7 +42,7 @@ public partial class MainWindow
             StatusOrb.Fill = Palette.Warn;
             StatusOrb.ToolTip = "Error reading Client.txt — check Settings";
         }
-        else if (Game.GameWindow() != 0 || area != "")
+        else if (Game.GameWindow() != 0 || Game.RunningGame() != 0)
         {
             StatusOrb.Fill = Palette.Gain;
             StatusOrb.ToolTip = "Connected to Path of Exile 2";
@@ -50,7 +50,7 @@ public partial class MainWindow
         else
         {
             StatusOrb.Fill = Palette.Amber;
-            StatusOrb.ToolTip = "Waiting for Path of Exile 2";
+            StatusOrb.ToolTip = "Path of Exile 2 is not running";
         }
         BuildBadge.ToolTip = active == "" ? "Character profiles" : active;
         if (Inspector.IsVisible) RenderInspector();

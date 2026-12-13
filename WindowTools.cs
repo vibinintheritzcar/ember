@@ -80,8 +80,9 @@ public partial class MainWindow
             if (action == 2)
             {
                 using var image = CaptureClient(target);
-                RestoreOverlay(); AttachImage(image);
-                if (Input.Text == "") Input.Text = "What should I know about this screenshot?";
+                bool stay = Toolkit.IsVisible;
+                RestoreOverlay(); AttachImage(image, stayInWorkbench: stay);
+                if (!stay && Input.Text == "") Input.Text = "What should I know about this screenshot?";
             }
             else
             {
@@ -212,6 +213,7 @@ public class GameInput
         }
         return 0;
     }
+    public virtual nint RunningGame() => FindRunningGame();
     public virtual nint GameWindow()
     {
         nint h = GetForegroundWindow();

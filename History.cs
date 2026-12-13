@@ -12,7 +12,12 @@ public partial class MainWindow
     void ShowHistory(object s, RoutedEventArgs e)
     {
         if (!Chat.IsVisible || pending != null) { Warn("Return to chat and finish the request first."); return; }
-        try { archive = journal.Read(active); } catch { Warn("Could not open saved conversations."); return; }
+        try
+        {
+            archive = journal.Read(active);
+            if (archive.Count == 0) archive = journal.Read(active, allCharacters: true);
+        }
+        catch { Warn("Could not open saved conversations."); return; }
         Warn(); Chat.Visibility = Visibility.Collapsed; Library.Visibility = Visibility.Visible;
         Search.Clear(); FilterHistory(); Search.Focus();
     }
@@ -50,7 +55,6 @@ public partial class MainWindow
     }
     void RestoreChat(Conversation entry)
     {
-        if (entry.Character != active) { Warn("Profile changed. Reopen history."); return; }
         ResetChat(); conversation = entry; Welcome.Visibility = Visibility.Collapsed;
         foreach (var turn in entry.Turns)
         {
