@@ -19,6 +19,28 @@ class TestGame : GameInput
     public override nint GameWindow() => Target;
     public override Task<string> CopyHovered(nint target) => Task.FromResult(HoveredText);
 }
+class FakeGuideHttp : HttpMessageHandler
+{
+    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage req, CancellationToken ct)
+    {
+        if (req.RequestUri!.ToString() == "https://mobalytics.gg/poe-2/builds/socket-error")
+            throw new System.Net.Sockets.SocketException(11001);
+        if (req.RequestUri!.ToString() == "https://mobalytics.gg/poe-2/builds/lightning-arrow-deadeye")
+        {
+            var html = """
+            <html><head>
+            <title>Lightning Arrow Deadeye · PoE 2</title>
+            <meta property="og:description" content="Fast mapping bow build"/>
+            </head><body>
+            <h2>Skills</h2><ul><li>Lightning Arrow + Volt</li></ul>
+            <h2>Goals</h2><ul><li>Cap elemental resistances</li><li>Reach 100 Spirit</li></ul>
+            </body></html>
+            """;
+            return Task.FromResult(new HttpResponseMessage(System.Net.HttpStatusCode.OK) { Content = new StringContent(html, System.Text.Encoding.UTF8, "text/html") });
+        }
+        return Task.FromResult(new HttpResponseMessage(System.Net.HttpStatusCode.NotFound));
+    }
+}
 class DesktopCheck : HttpMessageHandler
 {
     public bool Empty;
@@ -55,7 +77,7 @@ class DesktopCheck : HttpMessageHandler
         }
         var backend = new DesktopCheck();
         var trade = new TradeFixture(); var tradeFolder = TradeFixture.Seed();
-        var game = new TestGame(); var win = new MainWindow(profile, journal, live ? null : new Router(new HttpClient(backend))) { Game = game, RefreshModels = false, PersistBounds = false, Startup = new NoopStartupRegistration(), ShowActivated = false, ShowInTaskbar = false, Left = -4000, Prices = new Market(new HttpClient(trade), tradeFolder), Lookups = new Knowledge(new HttpClient(trade)) };
+        var game = new TestGame(); var win = new MainWindow(profile, journal, live ? null : new Router(new HttpClient(backend))) { Game = game, RefreshModels = false, PersistBounds = false, Startup = new NoopStartupRegistration(), GuideImporter = new BuildImporter(new HttpClient(new FakeGuideHttp()), checkDns: false), ShowActivated = false, ShowInTaskbar = false, Left = -4000, Prices = new Market(new HttpClient(trade), tradeFolder), Lookups = new Knowledge(new HttpClient(trade)) };
         win.Show();
         void Tick() => win.Dispatcher.Invoke(() => { }, DispatcherPriority.ApplicationIdle);
         T Find<T>(string name) => (T)win.FindName(name);
@@ -103,7 +125,93 @@ class DesktopCheck : HttpMessageHandler
             journal.Remove(otherChat.Id);
             journal.Remove(defaultChat.Id);
             Click("NavChat"); Tick();
-            Click("BuildBadge"); Tick(); Render("build"); Click("Discard");
+            // Track 3: Build snippet/URL importer, deduplication, Resistance & Spirit tracker, and per-character Checklist
+            Click("BuildBadge"); Tick();
+            Find<Expander>("ImportBuildExpander").IsExpanded = true;
+            Find<TextBox>("ImportSnippet").Text = "Skills:\n- Lightning Arrow + Martial Tempo\nPassives:\n- Deadeye · Tailwind\nGoals:\n- Cap elemental resistances";
+            Click("ApplyImportButton"); Tick();
+            if (!Find<TextBox>("Skills").Text.Contains("Lightning Arrow") || Find<StackPanel>("ChecklistRows").Children.Count != 1)
+                throw new Exception("Snippet import failed");
+            Find<TextBox>("NewGoalInput").Text = "Buy Ingenuity belt";
+            Click("AddGoalButton"); Tick();
+            if (Find<StackPanel>("ChecklistRows").Children.Count != 2)
+                throw new Exception("Manual AddGoal failed");
+            Click("ApplyImportButton"); Tick();
+            if (Find<StackPanel>("ChecklistRows").Children.Count != 2)
+                throw new Exception("Checklist deduplication failed on repeat import");
+
+            Find<TextBox>("GuideUrl").Text = "https://mobalytics.gg/poe-2/builds/socket-error";
+            Click("FetchGuideButton");
+            var errLimit = DateTime.UtcNow.AddSeconds(5);
+            while (!Find<Button>("FetchGuideButton").IsEnabled && DateTime.UtcNow < errLimit) { Tick(); Thread.Sleep(20); }
+            Tick();
+            if (!Find<FrameworkElement>("ImportStatus").IsVisible || Find<TextBlock>("ImportStatus").Text == "")
+                throw new Exception("SocketException during FetchGuideButton was not surfaced safely");
+
+            Find<TextBox>("GuideUrl").Text = "https://mobalytics.gg/poe-2/builds/lightning-arrow-deadeye";
+            Click("FetchGuideButton");
+            var fetchLimit = DateTime.UtcNow.AddSeconds(5);
+            while (!Find<Button>("FetchGuideButton").IsEnabled && DateTime.UtcNow < fetchLimit) { Tick(); Thread.Sleep(20); }
+            Tick();
+            if (!Find<TextBox>("Skills").Text.Contains("Volt")
+                || !Find<TextBox>("Build").Text.Contains("Lightning Arrow Deadeye")
+                || !Find<FrameworkElement>("ImportStatus").IsVisible
+                || Find<StackPanel>("ChecklistRows").Children.Count != 3)
+                throw new Exception($"Guide URL fetch/merge failed: {Find<TextBlock>("ImportStatus").Text} ({Find<StackPanel>("ChecklistRows").Children.Count})");
+
+            Find<Expander>("TrackerExpander").IsExpanded = true;
+            Find<TextBox>("FireResInput").Text = "62";
+            Find<TextBox>("ColdResInput").Text = "75";
+            Find<TextBox>("LightResInput").Text = "75";
+            Find<TextBox>("ChaosResInput").Text = "20";
+            Find<TextBox>("SpiritUsedInput").Text = "110";
+            Find<TextBox>("SpiritMaxInput").Text = "100";
+            Tick();
+            var alertBanner = Find<Border>("TrackerAlertBanner");
+            if (!alertBanner.IsVisible || alertBanner.BorderBrush != Palette.Warn
+                || !Find<TextBlock>("TrackerSummary").Text.Contains("Fire 62%")
+                || !Find<TextBlock>("TrackerSummary").Text.Contains("Spirit over by 10"))
+                throw new Exception("Tracker uncapped/over-budget warning failed: " + Find<TextBlock>("TrackerSummary").Text);
+
+            Find<TextBox>("FireResInput").Text = "75";
+            Find<TextBox>("ChaosResInput").Text = "75";
+            Find<TextBox>("SpiritUsedInput").Text = "90";
+            Tick();
+            if (alertBanner.BorderBrush != Palette.Gain
+                || !Find<TextBlock>("TrackerSummary").Text.Contains("All resistances capped")
+                || !Find<TextBlock>("TrackerSummary").Text.Contains("10 Spirit free"))
+                throw new Exception("Tracker capped/in-budget gain state failed: " + Find<TextBlock>("TrackerSummary").Text);
+
+            Find<TextBox>("FireResInput").Text = "62";
+            Find<TextBox>("ChaosResInput").Text = "30";
+            Tick();
+            Find<Expander>("ChecklistExpander").IsExpanded = true;
+            ((DockPanel)Find<StackPanel>("ChecklistRows").Children[0]).Children.OfType<CheckBox>().Single().IsChecked = true;
+            Tick();
+            Find<FrameworkElement>("ChecklistRows").BringIntoView(); Tick();
+            Render("build");
+
+            Find<TextBox>("NewGoalInput").Text = "Temp goal";
+            Click("AddGoalButton"); Tick();
+            if (Find<StackPanel>("ChecklistRows").Children.Count != 4) throw new Exception("Add temp goal failed");
+            ((DockPanel)Find<StackPanel>("ChecklistRows").Children[3]).Children.OfType<Button>().Single().RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Tick();
+            if (Find<StackPanel>("ChecklistRows").Children.Count != 3) throw new Exception("Delete checklist goal failed");
+
+            Find<TextBox>("NewName").Text = "SecondChar";
+            Click("AddProfileButton"); Tick();
+            if (Find<TextBox>("FireResInput").Text != "" || Find<StackPanel>("ChecklistRows").Children[0] is DockPanel)
+                throw new Exception("Switching to new character should show empty tracker/checklist");
+            Find<ComboBox>("Profiles").SelectedValue = "Fixture"; Tick();
+            if (Find<TextBox>("FireResInput").Text != "62"
+                || Find<StackPanel>("ChecklistRows").Children.Count != 3
+                || ((DockPanel)Find<StackPanel>("ChecklistRows").Children[0]).Children.OfType<CheckBox>().Single().IsChecked != true)
+                throw new Exception("StoreDraft/SwitchDraft dropped Checklist or Tracker");
+            Click("SaveProfile"); Tick();
+            Click("BuildBadge"); Tick();
+            if (Find<TextBox>("FireResInput").Text != "62" || Find<StackPanel>("ChecklistRows").Children.Count != 3)
+                throw new Exception("SaveBuild did not persist Checklist or Tracker");
+            Click("Discard");
         }
         Click("Setup"); Tick();
         if (Find<CheckBox>("WhisperToast").IsChecked != true) throw new Exception("WhisperToast setting default");
@@ -412,7 +520,11 @@ class DesktopCheck : HttpMessageHandler
             game.Target = 0; fake.Close();
             Click("Setup"); Tick(); Render("settings-compact");
             Find<FrameworkElement>("PriceKey").BringIntoView(); Tick(); Render("settings-keys-compact"); Click("CloseSettings");
-            Click("BuildBadge"); Tick(); Render("build-compact"); Click("Discard");
+            Click("BuildBadge"); Tick();
+            Find<Expander>("TrackerExpander").IsExpanded = true;
+            Find<Expander>("ChecklistExpander").IsExpanded = true;
+            Find<FrameworkElement>("TrackerExpander").BringIntoView(); Tick();
+            Render("build-compact"); Click("Discard");
             // Compact workbench views
             Click("ToolsButton"); Click("Tab0");
             Private("SetItem", "Item Class: Rings\nRarity: Rare\nTest Ring\nGold Ring\n--------\n+50 to maximum Life\n+10% to Fire Resistance");

@@ -80,7 +80,13 @@ public partial class MainWindow
         WhispersExpander.Expanded += (_, _) => DrawWhispers();
 
         // Build
-        Discard.Click += Cancel; SaveProfile.Click += SaveBuild; AddProfileButton.Click += AddProfile; Profiles.SelectionChanged += SwitchDraft; OpenGuideButton.Click += OpenBuildGuide;
+        Discard.Click += Cancel; SaveProfile.Click += SaveBuild; AddProfileButton.Click += AddProfile; Profiles.SelectionChanged += SwitchDraft;
+        OpenGuideButton.Click += OpenBuildGuide; FetchGuideButton.Click += FetchGuideInfo;
+        ApplyImportButton.Click += ApplySnippetImport;
+        AddGoalButton.Click += AddGoal;
+        NewGoalInput.PreviewKeyDown += (_, e) => { if (e.Key == Key.Enter) { AddGoal(NewGoalInput, new RoutedEventArgs()); e.Handled = true; } };
+        foreach (var box in new[] { FireResInput, ColdResInput, LightResInput, ChaosResInput, SpiritUsedInput, SpiritMaxInput })
+            box.TextChanged += (_, _) => TrackerInputChanged();
 
         // Settings
         CloseSettings.Click += Cancel; SaveSettings.Click += Save; KeyLink.Click += GetKey; BrowseButton.Click += Browse;

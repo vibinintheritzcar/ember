@@ -1,11 +1,15 @@
+using System.Net.Http;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Documents;
 namespace Ember;
 
 public partial class MainWindow
 {
+    public BuildImporter GuideImporter { get; init; } = new(new HttpClient(new HttpClientHandler { AllowAutoRedirect = false }) { Timeout = TimeSpan.FromSeconds(10) });
     GameLog game = new();
     string active = "", draftKey = "", autoKey = "";
+    bool syncingBuild;
     Dictionary<string, BuildData> drafts = [];
     record Option(string id, string Label);
     BuildData Current => profile.Builds?.GetValueOrDefault(active) ?? new BuildData(Goals: profile.Build);
@@ -77,7 +81,7 @@ public partial class MainWindow
         var fields = new List<string>();
         if (profile.IncludeCharacter && character != "") fields.Add("Class and level");
         if (profile.IncludeArea && (area != "" || game.Visits > 0)) fields.Add("Area and campaign context");
-        if (profile.ShareBuild && Current != new BuildData()) fields.Add("Build details");
+        if (profile.ShareBuild && !Current.IsEmpty) fields.Add("Build details");
         if (item != "") fields.Add(Context.ItemTitle(item));
         if (comparison != "") fields.Add("Comparison: " + Context.ItemTitle(comparison));
         if (shot != null) fields.Add("Screenshot (one message)");
@@ -257,7 +261,9 @@ public partial class MainWindow
         autoKey = game.Latest;
         drafts.TryAdd(active, Current);
         foreach (var name in game.Characters.Keys) drafts.TryAdd(name, new());
-        NewName.Clear(); SendBuild.IsChecked = profile.ShareBuild;
+        NewName.Clear(); NewGoalInput.Clear(); ImportSnippet.Clear();
+        ImportStatus.Text = ""; ImportStatus.Visibility = Visibility.Collapsed;
+        SendBuild.IsChecked = profile.ShareBuild;
         Profiles.SelectedIndex = -1; draftKey = active;
         FillProfiles(profile.Pinned);
     }
@@ -267,15 +273,253 @@ public partial class MainWindow
         choices.AddRange(drafts.Keys.Where(k => k != "").Order().Select(k => new Option(k, k + (game.Characters.TryGetValue(k, out var c) ? " · " + c : ""))));
         Profiles.ItemsSource = choices; Profiles.SelectedValue = selected;
     }
-    void StoreDraft() => drafts[draftKey] = new(Skills.Text.Trim(), Equipment.Text.Trim(), Passives.Text.Trim(), Build.Text.Trim(), GuideUrl.Text.Trim());
+    static int? ParseOptionalInt(string raw) => int.TryParse(raw.Trim(), out int v) ? v : null;
+    BuildStats ReadTrackerInput() => new(
+        ParseOptionalInt(FireResInput.Text),
+        ParseOptionalInt(ColdResInput.Text),
+        ParseOptionalInt(LightResInput.Text),
+        ParseOptionalInt(ChaosResInput.Text),
+        ParseOptionalInt(SpiritUsedInput.Text),
+        ParseOptionalInt(SpiritMaxInput.Text));
+    void StoreDraft()
+    {
+        var existing = drafts.GetValueOrDefault(draftKey) ?? new();
+        var tracker = ReadTrackerInput();
+        var checklist = existing.Checklist is { Count: > 0 } ? existing.Checklist : null;
+        drafts[draftKey] = existing with
+        {
+            Skills = Skills.Text.Trim(),
+            Equipment = Equipment.Text.Trim(),
+            Passives = Passives.Text.Trim(),
+            Goals = Build.Text.Trim(),
+            GuideUrl = GuideUrl.Text.Trim(),
+            Checklist = checklist,
+            Tracker = tracker.IsEmpty ? null : tracker
+        };
+    }
     void SwitchDraft(object sender, SelectionChangedEventArgs e)
     {
         if (Profiles.SelectedItem is not Option option) return;
         if (e.RemovedItems.Count > 0) StoreDraft();
         draftKey = option.id == "" ? autoKey : option.id;
         var d = drafts.GetValueOrDefault(draftKey) ?? new();
-        Skills.Text = d.Skills; Equipment.Text = d.Equipment; Passives.Text = d.Passives; Build.Text = d.Goals; GuideUrl.Text = d.GuideUrl;
+        syncingBuild = true;
+        try
+        {
+            Skills.Text = d.Skills; Equipment.Text = d.Equipment; Passives.Text = d.Passives; Build.Text = d.Goals; GuideUrl.Text = d.GuideUrl;
+            var t = d.Tracker ?? new();
+            FireResInput.Text = t.FireRes?.ToString() ?? "";
+            ColdResInput.Text = t.ColdRes?.ToString() ?? "";
+            LightResInput.Text = t.LightningRes?.ToString() ?? "";
+            ChaosResInput.Text = t.ChaosRes?.ToString() ?? "";
+            SpiritUsedInput.Text = t.SpiritUsed?.ToString() ?? "";
+            SpiritMaxInput.Text = t.SpiritMax?.ToString() ?? "";
+        }
+        finally { syncingBuild = false; }
         ProfileHint.Text = (option.id == "" ? "Auto follows the last level-up." : "Pinned until you select Auto.");
+        RenderTracker(d.Tracker);
+        RenderChecklist();
+    }
+    void TrackerInputChanged()
+    {
+        if (syncingBuild) return;
+        var stats = ReadTrackerInput();
+        var existing = drafts.GetValueOrDefault(draftKey) ?? new();
+        drafts[draftKey] = existing with { Tracker = stats.IsEmpty ? null : stats };
+        RenderTracker(stats);
+    }
+    void RenderTracker(BuildStats? stats)
+    {
+        if (stats == null || stats.IsEmpty)
+        {
+            TrackerAlertBanner.Visibility = Visibility.Collapsed;
+            TrackerSummary.Text = "";
+            return;
+        }
+        var issues = new List<string>();
+        if (stats.FireRes is int f && f < stats.TargetEleRes) issues.Add($"Fire {f}% (need {stats.TargetEleRes - f}%)");
+        if (stats.ColdRes is int c && c < stats.TargetEleRes) issues.Add($"Cold {c}% (need {stats.TargetEleRes - c}%)");
+        if (stats.LightningRes is int l && l < stats.TargetEleRes) issues.Add($"Light {l}% (need {stats.TargetEleRes - l}%)");
+        if (stats.ChaosRes is int ch && ch < stats.TargetChaosRes) issues.Add($"Chaos {ch}% (need {stats.TargetChaosRes - ch}%)");
+
+        string spiritNote = "";
+        if (stats.SpiritMax is int sm && stats.SpiritUsed is int su)
+        {
+            int free = sm - su;
+            if (free < 0) issues.Add($"Spirit over by {-free} ({su}/{sm})");
+            else spiritNote = $"{free} Spirit free ({su}/{sm})";
+        }
+        else if (stats.SpiritMax is int smOnly) spiritNote = $"{smOnly} Spirit max";
+        else if (stats.SpiritUsed is int suOnly) spiritNote = $"{suOnly} Spirit used";
+
+        TrackerAlertBanner.Visibility = Visibility.Visible;
+        if (issues.Count > 0)
+        {
+            TrackerAlertBanner.Background = Palette.WarnTint;
+            TrackerAlertBanner.BorderBrush = Palette.Warn;
+            Editor.TrackerAlertIcon.Visibility = Visibility.Visible;
+            TextElement.SetForeground(Editor.TrackerAlertIcon, Palette.Warn);
+            TrackerSummary.Foreground = Palette.Warn;
+            TrackerSummary.Text = string.Join(" · ", issues) + (spiritNote == "" ? "" : " · " + spiritNote);
+        }
+        else
+        {
+            TrackerAlertBanner.Background = Palette.Field;
+            TrackerAlertBanner.BorderBrush = Palette.Gain;
+            Editor.TrackerAlertIcon.Visibility = Visibility.Collapsed;
+            TrackerSummary.Foreground = Palette.Gain;
+            var ok = new List<string>();
+            if (stats.FireRes != null || stats.ColdRes != null || stats.LightningRes != null || stats.ChaosRes != null)
+            {
+                bool allFour = stats.FireRes != null && stats.ColdRes != null && stats.LightningRes != null && stats.ChaosRes != null;
+                ok.Add(allFour ? "All resistances capped" : "Entered resistances capped");
+            }
+            if (spiritNote != "") ok.Add(spiritNote);
+            TrackerSummary.Text = string.Join(" · ", ok);
+        }
+    }
+    void AddGoal(object s, RoutedEventArgs e)
+    {
+        var text = NewGoalInput.Text.Trim();
+        if (text == "") { Warn("Enter an upgrade goal first."); return; }
+        Warn();
+        var cur = drafts.GetValueOrDefault(draftKey) ?? new();
+        var list = cur.Checklist != null ? new List<BuildGoal>(cur.Checklist) : new List<BuildGoal>();
+        list.Add(new BuildGoal(Guid.NewGuid().ToString("N")[..8], text, false));
+        drafts[draftKey] = cur with { Checklist = list };
+        NewGoalInput.Clear();
+        ChecklistExpander.IsExpanded = true;
+        RenderChecklist();
+    }
+    void RenderChecklist()
+    {
+        ChecklistRows.Children.Clear();
+        var list = drafts.GetValueOrDefault(draftKey)?.Checklist;
+        if (list == null || list.Count == 0)
+        {
+            ChecklistRows.Children.Add(new TextBlock { Text = "No upgrade goals yet. Add one above or import from a build guide.", Style = (Style)FindResource("Hint"), Margin = new Thickness(0, 2, 0, 2) });
+            return;
+        }
+        foreach (var goal in list)
+        {
+            var id = goal.Id;
+            var row = new DockPanel { Margin = new Thickness(0, 3, 0, 3) };
+            var del = DangerButton("Remove upgrade goal", () =>
+            {
+                var cur = drafts.GetValueOrDefault(draftKey) ?? new();
+                var next = cur.Checklist?.Where(g => g.Id != id).ToList();
+                drafts[draftKey] = cur with { Checklist = next is { Count: > 0 } ? next : null };
+                RenderChecklist();
+            });
+            DockPanel.SetDock(del, Dock.Right);
+            row.Children.Add(del);
+
+            var label = Theme.Sized(new TextBlock
+            {
+                Text = goal.Text,
+                TextWrapping = TextWrapping.Wrap,
+                Foreground = goal.Done ? Palette.Muted : Palette.Text
+            }, "BodySize");
+            if (goal.Done) label.TextDecorations = TextDecorations.Strikethrough;
+
+            var check = new CheckBox
+            {
+                IsChecked = goal.Done,
+                Content = label,
+                Margin = new Thickness(0, 2, 6, 2),
+                VerticalAlignment = VerticalAlignment.Center
+            };
+            void Toggle(bool done)
+            {
+                var cur = drafts.GetValueOrDefault(draftKey) ?? new();
+                if (cur.Checklist == null) return;
+                var next = cur.Checklist.Select(g => g.Id == id ? g with { Done = done } : g).ToList();
+                drafts[draftKey] = cur with { Checklist = next };
+                RenderChecklist();
+            }
+            check.Checked += (_, _) => Toggle(true);
+            check.Unchecked += (_, _) => Toggle(false);
+            row.Children.Add(check);
+            ChecklistRows.Children.Add(row);
+        }
+    }
+    void ApplySnippetImport(object s, RoutedEventArgs e)
+    {
+        Warn();
+        var result = BuildImporter.ParseSnippet(ImportSnippet.Text);
+        ApplyImportResult(result);
+    }
+    async void FetchGuideInfo(object s, RoutedEventArgs e)
+    {
+        var url = GuideUrl.Text.Trim();
+        if (!Uri.TryCreate(url, UriKind.Absolute, out var u) || u.Scheme != "https") { Warn("Enter a valid https:// build guide link first."); return; }
+        Warn();
+        FetchGuideButton.IsEnabled = false;
+        ImportStatus.Text = "Fetching public guide metadata…";
+        ImportStatus.Visibility = Visibility.Visible;
+        ImportBuildExpander.IsExpanded = true;
+        try
+        {
+            var result = await GuideImporter.FetchUrlAsync(url);
+            ApplyImportResult(result);
+        }
+        catch (OperationCanceledException)
+        {
+            var msg = "Timed out fetching the build guide.";
+            ImportStatus.Text = msg;
+            ImportStatus.Visibility = Visibility.Visible;
+            Warn(msg);
+        }
+        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or HttpRequestException or System.Net.Sockets.SocketException)
+        {
+            ImportStatus.Text = ex.Message;
+            ImportStatus.Visibility = Visibility.Visible;
+            Warn(ex.Message);
+        }
+        catch (Exception)
+        {
+            var msg = "Could not fetch build guide metadata.";
+            ImportStatus.Text = msg;
+            ImportStatus.Visibility = Visibility.Visible;
+            Warn(msg);
+        }
+        finally
+        {
+            FetchGuideButton.IsEnabled = true;
+        }
+    }
+    void ApplyImportResult(BuildImportResult result)
+    {
+        if (result.Skills != "") Skills.Text = result.Skills;
+        if (result.Equipment != "") Equipment.Text = result.Equipment;
+        if (result.Passives != "") Passives.Text = result.Passives;
+        if (result.Goals != "") Build.Text = result.Goals;
+        if (result.GuideUrl != "") GuideUrl.Text = result.GuideUrl;
+
+        int addedGoals = 0;
+        if (result.SuggestedGoals.Count > 0)
+        {
+            var cur = drafts.GetValueOrDefault(draftKey) ?? new();
+            var list = cur.Checklist != null ? new List<BuildGoal>(cur.Checklist) : new List<BuildGoal>();
+            var seen = new HashSet<string>(list.Select(g => g.Text.Trim()), StringComparer.OrdinalIgnoreCase);
+            foreach (var goalText in result.SuggestedGoals)
+            {
+                var clean = goalText.Trim();
+                if (clean != "" && seen.Add(clean))
+                {
+                    list.Add(new BuildGoal(Guid.NewGuid().ToString("N")[..8], clean, false));
+                    addedGoals++;
+                }
+            }
+            drafts[draftKey] = cur with { Checklist = list.Count > 0 ? list : null };
+            RenderChecklist();
+        }
+
+        StoreDraft();
+        ImportStatus.Text = addedGoals > 0 && !result.Status.Contains("checklist", StringComparison.OrdinalIgnoreCase)
+            ? $"{result.Status} Added {addedGoals} checklist {(addedGoals == 1 ? "goal" : "goals")}."
+            : result.Status;
+        ImportStatus.Visibility = string.IsNullOrWhiteSpace(ImportStatus.Text) ? Visibility.Collapsed : Visibility.Visible;
     }
     void OpenBuildGuide(object s, RoutedEventArgs e)
     {

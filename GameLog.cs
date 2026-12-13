@@ -3,7 +3,17 @@ using System.Text.RegularExpressions;
 
 namespace Ember;
 
-public record BuildData(string Skills = "", string Equipment = "", string Passives = "", string Goals = "", string GuideUrl = "");
+public record BuildGoal(string Id, string Text, bool Done = false);
+public record BuildStats(int? FireRes = null, int? ColdRes = null, int? LightningRes = null, int? ChaosRes = null, int? SpiritUsed = null, int? SpiritMax = null, int TargetEleRes = 75, int TargetChaosRes = 75)
+{
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool IsEmpty => FireRes == null && ColdRes == null && LightningRes == null && ChaosRes == null && SpiritUsed == null && SpiritMax == null;
+}
+public record BuildData(string Skills = "", string Equipment = "", string Passives = "", string Goals = "", string GuideUrl = "", List<BuildGoal>? Checklist = null, BuildStats? Tracker = null)
+{
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool IsEmpty => Skills == "" && Equipment == "" && Passives == "" && Goals == "" && GuideUrl == "" && (Checklist == null || Checklist.Count == 0) && (Tracker == null || Tracker.IsEmpty);
+}
 public record TradeWhisper(DateTime At, bool Incoming, string Player, string Item, decimal Amount, string Currency, string Id);
 public record GameCharacter(string Class, int Level)
 {

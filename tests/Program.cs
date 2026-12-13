@@ -6,6 +6,39 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 
+class FakeBuildHttp : HttpMessageHandler
+{
+    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage req, CancellationToken ct)
+    {
+        var url = req.RequestUri!.ToString();
+        if (url == "https://mobalytics.gg/poe-2/builds/test")
+        {
+            var html = """
+            <html><head>
+            <title>LA Deadeye Guide</title>
+            <meta property="og:description" content="Fast mapper"/>
+            </head><body>
+            <h2>Skills</h2><ul><li>Lightning Arrow + Martial Tempo</li></ul>
+            <h2>Passives</h2><p>Tailwind</p>
+            <h2>Goals</h2><ul><li>Get 75% Chaos Res</li></ul>
+            </body></html>
+            """;
+            return Task.FromResult(new HttpResponseMessage(System.Net.HttpStatusCode.OK) { Content = new StringContent(html, System.Text.Encoding.UTF8, "text/html") });
+        }
+        if (url == "https://mobalytics.gg/redirect-local")
+        {
+            var r = new HttpResponseMessage(System.Net.HttpStatusCode.Redirect);
+            r.Headers.Location = new Uri("http://127.0.0.1/");
+            return Task.FromResult(r);
+        }
+        if (url == "https://mobalytics.gg/huge")
+        {
+            var big = new MemoryStream(new byte[513 * 1024]);
+            return Task.FromResult(new HttpResponseMessage(System.Net.HttpStatusCode.OK) { Content = new StreamContent(big) });
+        }
+        return Task.FromResult(new HttpResponseMessage(System.Net.HttpStatusCode.NotFound));
+    }
+}
 class Check : HttpMessageHandler
 {
     bool reject;
@@ -383,6 +416,137 @@ class Check : HttpMessageHandler
             var bundleRoundTrip = System.Text.Json.JsonSerializer.Deserialize<MainWindow.ProfileBundle>(System.Text.Json.JsonSerializer.Serialize(bundleWithPresets))!;
             if (bundleRoundTrip.RegexPresets?.Single().Id != "p1")
                 throw new Exception("ProfileBundle RegexPresets round-trip failed");
+        }
+        // Track 3: BuildImporter (snippet, PoB zlib XML, DTD rejection, HTTPS SSRF & 512KB cap) + BuildStats/BuildData compatibility.
+        {
+            var snippet = """
+            Skills:
+            - Lightning Arrow + Martial Tempo
+            Equipment:
+            - Death's Harp (Dualstring Bow)
+            Item Class: Rings
+            Rarity: Rare
+            Storm Band
+            Gold Ring
+            --------
+            +50 to maximum Life
+
+            Passives:
+            - Deadeye · Tailwind
+            Goals:
+            - [ ] Cap cold resistance
+            - Buy Ingenuity belt
+            Guide: https://mobalytics.gg/poe-2/builds/la-deadeye
+            """;
+            var parsed = BuildImporter.ParseSnippet(snippet);
+            if (!parsed.Skills.Contains("Lightning Arrow + Martial Tempo")
+                || !parsed.Equipment.Contains("Death's Harp (Dualstring Bow)")
+                || !parsed.Equipment.Contains("Storm Band (Gold Ring)")
+                || !parsed.Passives.Contains("Deadeye · Tailwind")
+                || parsed.GuideUrl != "https://mobalytics.gg/poe-2/builds/la-deadeye"
+                || parsed.SuggestedGoals.Count != 2
+                || !parsed.SuggestedGoals.Contains("Cap cold resistance")
+                || !parsed.SuggestedGoals.Contains("Buy Ingenuity belt"))
+                throw new Exception($"BuildImporter.ParseSnippet failed: {parsed.Status}");
+
+            string EncodePob(string xml)
+            {
+                using var ms = new MemoryStream();
+                using (var z = new System.IO.Compression.ZLibStream(ms, System.IO.Compression.CompressionLevel.Fastest, leaveOpen: true))
+                {
+                    var bytes = System.Text.Encoding.UTF8.GetBytes(xml);
+                    z.Write(bytes, 0, bytes.Length);
+                }
+                return Convert.ToBase64String(ms.ToArray()).Replace('+', '-').Replace('/', '_').TrimEnd('=');
+            }
+            var pobXml = "<PathOfBuilding><Build className=\"Ranger\" ascendClassName=\"Deadeye\" level=\"85\"/><Skills><Skill enabled=\"true\"><Gem nameSpec=\"Lightning Arrow\" enabled=\"true\"/><Gem nameSpec=\"Volt\" enabled=\"true\"/></Skill></Skills><Items><Item>Rarity: Unique\nHeadhunter\nHeavy Belt</Item></Items><Tree><Spec title=\"Crit Bow\"/></Tree><Notes>- Cap chaos resistance</Notes></PathOfBuilding>";
+            var pobRes = BuildImporter.ParseSnippet(EncodePob(pobXml));
+            if (pobRes.Skills != "Lightning Arrow + Volt"
+                || !pobRes.Equipment.Contains("Headhunter (Heavy Belt)")
+                || !pobRes.Passives.Contains("Ranger · Deadeye · Level 85")
+                || !pobRes.Passives.Contains("Crit Bow")
+                || !pobRes.SuggestedGoals.Contains("Cap chaos resistance"))
+                throw new Exception($"BuildImporter PoB XML failed: {pobRes.Status}");
+
+            var dtdRes = BuildImporter.ParseSnippet(EncodePob("<!DOCTYPE foo [<!ENTITY xxe SYSTEM \"file:///etc/passwd\">]><PathOfBuilding/>"));
+            if (!dtdRes.Status.Contains("malformed") && !dtdRes.Status.Contains("unsafe"))
+                throw new Exception($"DTD XML should be rejected safely: {dtdRes.Status}");
+            var badXmlRes = BuildImporter.ParseSnippet(EncodePob("<PathOfBuilding><Broken>"));
+            if (!badXmlRes.Status.Contains("malformed") && !badXmlRes.Status.Contains("unsafe"))
+                throw new Exception($"Malformed XML should fall back safely: {badXmlRes.Status}");
+
+            var importer = new BuildImporter(new HttpClient(new FakeBuildHttp()), checkDns: false);
+            var fetched = importer.FetchUrlAsync("https://mobalytics.gg/poe-2/builds/test").GetAwaiter().GetResult();
+            if (!fetched.Skills.Contains("Lightning Arrow + Martial Tempo")
+                || !fetched.Passives.Contains("Tailwind")
+                || !fetched.Goals.Contains("LA Deadeye Guide")
+                || !fetched.Goals.Contains("Fast mapper")
+                || !fetched.SuggestedGoals.Contains("Get 75% Chaos Res"))
+                throw new Exception($"BuildImporter.FetchUrlAsync HTML extraction failed: {fetched.Status}");
+
+            foreach (var badUrl in new[]
+            {
+                "http://mobalytics.gg/test",
+                "https://localhost./test",
+                "https://foo.local./test",
+                "https://bar.internal./test",
+                "https://127.0.0.1/test",
+                "https://169.254.169.254/latest/meta-data",
+                "https://10.0.0.1/admin",
+                "https://[::ffff:127.0.0.1]/test",
+                "https://[fc00::1]/test",
+                "https://mobalytics.gg:8443/test",
+                "https://user:pass@mobalytics.gg/test",
+                "https://mobalytics.gg/redirect-local"
+            })
+            {
+                bool blocked = false;
+                try { importer.FetchUrlAsync(badUrl).GetAwaiter().GetResult(); }
+                catch (Exception ex) when (ex is ArgumentException or InvalidOperationException) { blocked = true; }
+                if (!blocked) throw new Exception("SSRF URL was not blocked: " + badUrl);
+            }
+            var dnsImporter = new BuildImporter(new HttpClient(), checkDns: true);
+            bool dnsWrapped = false;
+            try { Task.Run(() => dnsImporter.FetchUrlAsync("https://nonexistent.invalid/guide")).GetAwaiter().GetResult(); }
+            catch (InvalidOperationException) { dnsWrapped = true; }
+            if (!dnsWrapped) throw new Exception("Unresolvable DNS SocketException was not wrapped as InvalidOperationException");
+
+            var backToBack = """
+            Item Class: Rings
+            Rarity: Rare
+            Ring One
+            Gold Ring
+            --------
+            +50 to maximum Life
+            Item Class: Rings
+            Rarity: Rare
+            Ring Two
+            Amethyst Ring
+            --------
+            +25% to Chaos Resistance
+            """;
+            var b2b = BuildImporter.ParseSnippet(backToBack);
+            if (!b2b.Equipment.Contains("Ring One (Gold Ring)") || !b2b.Equipment.Contains("Ring Two (Amethyst Ring)"))
+                throw new Exception($"Back-to-back item block split failed: {b2b.Equipment}");
+
+            bool capBlocked = false;
+            try { importer.FetchUrlAsync("https://mobalytics.gg/huge").GetAwaiter().GetResult(); }
+            catch (InvalidOperationException ex) when (ex.Message.Contains("512 KB")) { capBlocked = true; }
+            if (!capBlocked) throw new Exception("Streaming > 512 KB cap was not enforced");
+
+            if (!new BuildStats().IsEmpty || new BuildStats(FireRes: 75).IsEmpty)
+                throw new Exception("BuildStats.IsEmpty failed");
+            if (!new BuildData().IsEmpty || !new BuildData(Checklist: []).IsEmpty || new BuildData(Checklist: [new("g1", "Test")]).IsEmpty || new BuildData(Tracker: new BuildStats(SpiritMax: 100)).IsEmpty)
+                throw new Exception("BuildData.IsEmpty failed");
+
+            var legacyBuild = System.Text.Json.JsonSerializer.Deserialize<BuildData>("{\"Skills\":\"LA\",\"Goals\":\"Maps\"}")!;
+            if (legacyBuild.Skills != "LA" || legacyBuild.Checklist != null || legacyBuild.Tracker != null)
+                throw new Exception("BuildData backwards compatibility failed");
+
+            var fullBuild = new BuildData("LA", "Bow", "Deadeye", "Maps", "https://mobalytics.gg/poe-2/builds/test", [new("g1", "Cap fire", true)], new BuildStats(75, 70, 75, 20, 60, 100));
+            var buildRoundTrip = System.Text.Json.JsonSerializer.Deserialize<BuildData>(System.Text.Json.JsonSerializer.Serialize(fullBuild))!;
+            if (buildRoundTrip.Checklist?.Single().Done != true || buildRoundTrip.Tracker?.FireRes != 75 || buildRoundTrip.Tracker?.SpiritMax != 100)
+                throw new Exception("BuildData Checklist/Tracker JSON round-trip failed");
         }
         app.Shutdown();
         Console.WriteLine("PASS");

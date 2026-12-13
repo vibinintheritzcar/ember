@@ -16,9 +16,21 @@
     </DockPanel>
     <TextBlock Style="{StaticResource Field}" Text="Build guide link (Mobalytics, Maxroll, etc.)"/>
     <DockPanel>
-     <Button DockPanel.Dock="Right" x:Name="OpenGuideButton" Style="{StaticResource Small}" Content="Open" Margin="8,6,0,4" ToolTip="Open this build guide in your browser"/>
+     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="6,6,0,4">
+      <Button x:Name="FetchGuideButton" Style="{StaticResource Small}" Content="Fetch info" Margin="0,0,6,0" ToolTip="Fetch public page title and summary from this HTTPS link"/>
+      <Button x:Name="OpenGuideButton" Style="{StaticResource Small}" Content="Open" ToolTip="Open this build guide in your browser"/>
+     </StackPanel>
      <TextBox x:Name="GuideUrl" MaxLength="300" TextWrapping="NoWrap" ToolTip="Paste a Mobalytics, Maxroll, or PoE 2 build link to follow" AutomationProperties.Name="Build guide URL"/>
     </DockPanel>
+    <Expander x:Name="ImportBuildExpander" Header="Import build snippet or export" Margin="0,8,0,2">
+     <StackPanel>
+      <TextBox x:Name="ImportSnippet" AcceptsReturn="True" Height="68" MaxLength="20000" VerticalScrollBarVisibility="Auto" ToolTip="Paste Mobalytics/Maxroll guide text, copied PoE 2 items, or a PoB export code" AutomationProperties.Name="Import build snippet or export"/>
+      <DockPanel Margin="0,4,0,2">
+       <Button x:Name="ApplyImportButton" DockPanel.Dock="Left" Style="{StaticResource Small}" Content="Parse into build"/>
+      </DockPanel>
+      <TextBlock x:Name="ImportStatus" Style="{StaticResource Hint}" Visibility="Collapsed" Margin="0,4,0,2"/>
+     </StackPanel>
+    </Expander>
     <TextBlock Style="{StaticResource Field}" Text="Skills and supports"/>
     <TextBox x:Name="Skills" Height="52" AcceptsReturn="True" MaxLength="1500" VerticalScrollBarVisibility="Auto" AutomationProperties.Name="Skills and supports"/>
     <TextBlock Style="{StaticResource Field}" Text="Equipment and important modifiers"/>
@@ -28,7 +40,54 @@
     <TextBlock Style="{StaticResource Field}" Text="Goals and notes"/>
     <TextBlock Style="{StaticResource Roomy}" Text="For example, “I need more boss damage without losing life.”"/>
     <TextBox x:Name="Build" Height="52" AcceptsReturn="True" MaxLength="4000" VerticalScrollBarVisibility="Auto" AutomationProperties.Name="Goals and notes"/>
-    <CheckBox x:Name="SendBuild" Content="Share the active build with the AI" Margin="0,10,0,0"/>
+    <Expander x:Name="TrackerExpander" Header="Resistances &amp; Spirit tracker" Margin="0,10,0,0">
+     <StackPanel>
+      <UniformGrid Columns="4" Margin="0,2,0,0">
+       <StackPanel Margin="0,0,4,0">
+        <TextBlock Style="{StaticResource Field}" Text="Fire" Margin="0,4,0,2"/>
+        <TextBox x:Name="FireResInput" MaxLength="4" Padding="6,5" Margin="0,2,0,4" TextWrapping="NoWrap" TextAlignment="Right" Typography.NumeralAlignment="Tabular" ToolTip="Current Fire Resistance (%)" AutomationProperties.Name="Fire resistance"/>
+       </StackPanel>
+       <StackPanel Margin="0,0,4,0">
+        <TextBlock Style="{StaticResource Field}" Text="Cold" Margin="0,4,0,2"/>
+        <TextBox x:Name="ColdResInput" MaxLength="4" Padding="6,5" Margin="0,2,0,4" TextWrapping="NoWrap" TextAlignment="Right" Typography.NumeralAlignment="Tabular" ToolTip="Current Cold Resistance (%)" AutomationProperties.Name="Cold resistance"/>
+       </StackPanel>
+       <StackPanel Margin="0,0,4,0">
+        <TextBlock Style="{StaticResource Field}" Text="Light" Margin="0,4,0,2"/>
+        <TextBox x:Name="LightResInput" MaxLength="4" Padding="6,5" Margin="0,2,0,4" TextWrapping="NoWrap" TextAlignment="Right" Typography.NumeralAlignment="Tabular" ToolTip="Current Lightning Resistance (%)" AutomationProperties.Name="Lightning resistance"/>
+       </StackPanel>
+       <StackPanel>
+        <TextBlock Style="{StaticResource Field}" Text="Chaos" Margin="0,4,0,2"/>
+        <TextBox x:Name="ChaosResInput" MaxLength="4" Padding="6,5" Margin="0,2,0,4" TextWrapping="NoWrap" TextAlignment="Right" Typography.NumeralAlignment="Tabular" ToolTip="Current Chaos Resistance (%)" AutomationProperties.Name="Chaos resistance"/>
+       </StackPanel>
+      </UniformGrid>
+      <UniformGrid Columns="2" Margin="0,2,0,4">
+       <StackPanel Margin="0,0,4,0">
+        <TextBlock Style="{StaticResource Field}" Text="Spirit used" Margin="0,4,0,2"/>
+        <TextBox x:Name="SpiritUsedInput" MaxLength="4" Padding="6,5" Margin="0,2,0,4" TextWrapping="NoWrap" TextAlignment="Right" Typography.NumeralAlignment="Tabular" ToolTip="Total Spirit reserved by active buffs" AutomationProperties.Name="Spirit used"/>
+       </StackPanel>
+       <StackPanel Margin="4,0,0,0">
+        <TextBlock Style="{StaticResource Field}" Text="Spirit max" Margin="0,4,0,2"/>
+        <TextBox x:Name="SpiritMaxInput" MaxLength="4" Padding="6,5" Margin="0,2,0,4" TextWrapping="NoWrap" TextAlignment="Right" Typography.NumeralAlignment="Tabular" ToolTip="Maximum Spirit from campaign and gear" AutomationProperties.Name="Spirit max"/>
+       </StackPanel>
+      </UniformGrid>
+      <Border x:Name="TrackerAlertBanner" Visibility="Collapsed" CornerRadius="6" BorderThickness="1" Padding="10,7" Margin="0,4,0,2">
+       <DockPanel>
+        <e:Icon x:Name="TrackerAlertIcon" Kind="alert" Width="14" Height="14" DockPanel.Dock="Left" Margin="0,2,8,0" VerticalAlignment="Top"/>
+        <TextBlock x:Name="TrackerSummary" TextWrapping="Wrap" FontSize="{DynamicResource SmallSize}" LineHeight="18"/>
+       </DockPanel>
+      </Border>
+     </StackPanel>
+    </Expander>
+    <Expander x:Name="ChecklistExpander" Header="Upgrade checklist" Margin="0,10,0,0">
+     <StackPanel>
+      <DockPanel Margin="0,4,0,4">
+       <Button x:Name="AddGoalButton" DockPanel.Dock="Right" Style="{StaticResource Small}" Content="Add goal" Margin="8,6,0,4"/>
+       <TextBox x:Name="NewGoalInput" MaxLength="200" TextWrapping="NoWrap" ToolTip="Add a gear, gem, or passive upgrade goal" AutomationProperties.Name="New upgrade goal"/>
+      </DockPanel>
+      <StackPanel x:Name="ChecklistRows" Margin="0,2,0,4"/>
+     </StackPanel>
+    </Expander>
+    <CheckBox x:Name="SendBuild" Content="Share the active build with the AI" Margin="0,12,0,0"/>
    </StackPanel>
   </ScrollViewer>
  </DockPanel>
