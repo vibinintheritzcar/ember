@@ -42,6 +42,7 @@ public partial class MainWindow
 
         // History
         Search.TextChanged += FilterHistory;
+        AllCharacters.Checked += ReloadHistory; AllCharacters.Unchecked += ReloadHistory;
 
         // Workbench
         WorkbenchShot.Click += ChooseImage;
@@ -82,6 +83,7 @@ public partial class MainWindow
         CloseSettings.Click += Cancel; SaveSettings.Click += Save; KeyLink.Click += GetKey; BrowseButton.Click += Browse;
         ExportProfile.Click += ExportBundle; ImportProfile.Click += ImportBundle;
         VisionOnly.Checked += FilterVision; VisionOnly.Unchecked += FilterVision;
+        foreach (var k in new[] { ToggleKey, CaptureKey, ItemKey, PassKey, PriceKey }) k.TextChanged += (_, _) => UpdateHotkeyStatus();
         ModelSearch.TextChanged += SearchModels; ModelSearch.PreviewKeyDown += ModelKeys; Model.SelectionChanged += ModelPicked; Model.AddHandler(System.Windows.Controls.Primitives.ButtonBase.ClickEvent, new RoutedEventHandler(StarModel));
     }
     /// A label card only shows when it has something to say.

@@ -22,7 +22,9 @@ public partial class MainWindow
     Window? orb;
     bool passing;
     int previousStyle;
+    readonly HashSet<string> failedHotkeys = [];
     public GameInput Game { get; init; } = new();
+    public IStartupRegistration Startup { get; init; } = new WindowsStartupRegistration();
     public static MemoryStream CaptureClient(nint h)
     {
         if (!GetClientRect(h, out var r) || r.Right < 2 || r.Bottom < 2 || r.Right > 10000 || r.Bottom > 10000) throw new IOException();
@@ -130,13 +132,67 @@ public partial class MainWindow
         KeyCopy(p);
         if (handle == 0) return;
         for (int i = 1; i <= 5; i++) UnregisterHotKey(handle, i);
+        failedHotkeys.Clear();
         var keys = new[] { p.Toggle, p.Capture, p.Analyze, p.Pass, p.Price };
         var failed = new List<string>();
         for (int i = 0; i < 5; i++) if ((i == 0 || i == 3 || inGame) && !RegisterHotKey(handle, i + 1, 0x4001, keys[i][0]))
         {
+            failedHotkeys.Add(keys[i]);
             failed.Add("Alt+" + keys[i]); if (i == 0) Shortcut.Text = "Show/hide shortcut unavailable. Change it in Settings.";
         }
         if (failed.Count > 0) Warn("Unavailable shortcuts: " + string.Join(", ", failed) + ". Change them in Settings.");
+        if (Options.IsVisible) UpdateHotkeyStatus();
+    }
+    public static (bool Ok, string[] Keys, string Error) ValidateHotkeys(string toggle, string capture, string analyze, string pass, string price)
+    {
+        var actions = new[] { "Show", "Capture", "Analyze", "Pass", "Price" };
+        var keys = new[] { toggle, capture, analyze, pass, price }.Select(k => (k ?? "").Trim().ToUpperInvariant()).ToArray();
+        if (keys.Any(k => k.Length != 1 || k[0] < 'A' || k[0] > 'Z'))
+            return (false, keys, "Choose single shortcut letters from A to Z.");
+
+        var dupes = keys.Select((k, i) => (key: k, action: actions[i]))
+            .GroupBy(x => x.key)
+            .Where(g => g.Count() > 1)
+            .Select(g => $"Alt+{g.Key} ({string.Join(", ", g.Select(x => x.action))})")
+            .ToList();
+        if (dupes.Count > 0)
+            return (false, keys, $"Duplicate shortcut {string.Join("; ", dupes)}. Choose five different letters A–Z.");
+
+        return (true, keys, "");
+    }
+    void UpdateHotkeyStatus()
+    {
+        var boxes = new[] { ToggleKey, CaptureKey, ItemKey, PassKey, PriceKey };
+        var (ok, keys, error) = ValidateHotkeys(ToggleKey.Text, CaptureKey.Text, ItemKey.Text, PassKey.Text, PriceKey.Text);
+        var counts = keys.Where(k => k.Length == 1 && k[0] >= 'A' && k[0] <= 'Z')
+            .GroupBy(k => k)
+            .ToDictionary(g => g.Key, g => g.Count());
+        var failedMatches = new List<string>();
+        for (int i = 0; i < boxes.Length; i++)
+        {
+            var k = keys[i];
+            bool invalid = k.Length != 1 || k[0] < 'A' || k[0] > 'Z';
+            bool dupe = !invalid && counts.GetValueOrDefault(k) > 1;
+            bool failed = !invalid && failedHotkeys.Contains(k);
+            if (failed) failedMatches.Add("Alt+" + k);
+            if (invalid || dupe || failed) boxes[i].BorderBrush = Palette.Warn;
+            else boxes[i].ClearValue(Control.BorderBrushProperty);
+        }
+        if (!ok)
+        {
+            HotkeyWarningText.Text = error;
+            HotkeyWarning.Visibility = Visibility.Visible;
+        }
+        else if (failedMatches.Count > 0)
+        {
+            HotkeyWarningText.Text = $"Windows could not register: {string.Join(", ", failedMatches.Distinct())}. Another app may use it—pick a different letter.";
+            HotkeyWarning.Visibility = Visibility.Visible;
+        }
+        else
+        {
+            HotkeyWarningText.Text = "";
+            HotkeyWarning.Visibility = Visibility.Collapsed;
+        }
     }
     void PassThrough(bool enable)
     {
@@ -147,38 +203,210 @@ public partial class MainWindow
         if (enable) Warn("Click-through enabled. Alt+" + profile.Prefs.Pass + " to interact.");
         else Warn();
     }
+    public static Rect ClampWindowBounds(double left, double top, double width, double height, double minWidth, double minHeight, Rect[] workAreas, Rect primaryWorkArea)
+    {
+        double rawW = double.IsFinite(width) && width > 0 ? width : minWidth;
+        double rawH = double.IsFinite(height) && height > 0 ? height : minHeight;
+        double rawL = double.IsFinite(left) ? left : primaryWorkArea.Left;
+        double rawT = double.IsFinite(top) ? top : primaryWorkArea.Top;
+        var candidate = new Rect(rawL, rawT, rawW, rawH);
+
+        Rect target = primaryWorkArea;
+        if (workAreas is { Length: > 0 })
+        {
+            double bestArea = 0;
+            foreach (var area in workAreas)
+            {
+                var hit = Rect.Intersect(area, candidate);
+                double hitArea = hit.IsEmpty ? 0 : hit.Width * hit.Height;
+                if (hitArea > bestArea)
+                {
+                    bestArea = hitArea;
+                    target = area;
+                }
+            }
+        }
+
+        double w = Math.Clamp(rawW, minWidth, Math.Max(minWidth, target.Width));
+        double h = Math.Clamp(rawH, minHeight, Math.Max(minHeight, target.Height));
+        double x = Math.Clamp(rawL, target.Left, Math.Max(target.Left, target.Right - w));
+        double y = Math.Clamp(rawT, target.Top, Math.Max(target.Top, target.Bottom - h));
+        return new Rect(x, y, w, h);
+    }
+    Rect[] AllWorkAreas()
+    {
+        var dpi = VisualTreeHelper.GetDpi(this);
+        double sx = dpi.DpiScaleX > 0 ? dpi.DpiScaleX : 1;
+        double sy = dpi.DpiScaleY > 0 ? dpi.DpiScaleY : 1;
+        return System.Windows.Forms.Screen.AllScreens
+            .Select(s => new Rect(s.WorkingArea.Left / sx, s.WorkingArea.Top / sy, s.WorkingArea.Width / sx, s.WorkingArea.Height / sy))
+            .ToArray();
+    }
+    bool ShouldPersistBounds() =>
+        PersistBounds && IsVisible && ShowInTaskbar && WindowState == WindowState.Normal && Left > -3000 && ActualWidth >= MinWidth && ActualHeight >= MinHeight;
+    void SchedulePersistBounds()
+    {
+        if (!IsLoaded || !ShouldPersistBounds()) return;
+        boundsTimer.Stop();
+        boundsTimer.Start();
+    }
+    void PersistWindowBounds()
+    {
+        boundsTimer.Stop();
+        if (!ShouldPersistBounds()) return;
+        try
+        {
+            var next = profile with
+            {
+                Options = profile.Prefs with
+                {
+                    WindowLeft = Left,
+                    WindowTop = Top,
+                    WindowWidth = ActualWidth,
+                    WindowHeight = ActualHeight,
+                    WindowCompact = profile.Prefs.Compact
+                }
+            };
+            next.Save();
+            profile = next;
+        }
+        catch { }
+    }
     void ShowOrb()
     {
         if (!profile.Prefs.Floating || exiting) return;
+        var primary = SystemParameters.WorkArea;
+        var areas = AllWorkAreas();
         if (orb == null)
         {
-            var btn = new Button { Content = "E", FontFamily = Palette.Label, FontWeight = FontWeights.Bold, FontSize = 24, Padding = new Thickness(0), Foreground = Palette.Paper, Background = Palette.Rail, BorderBrush = Palette.Paper, BorderThickness = new Thickness(1.5), ToolTip = "Open Ember · drag to move", HorizontalContentAlignment = HorizontalAlignment.Center };
+            var img = new FrameworkElementFactory(typeof(Image));
+            img.SetValue(Image.SourceProperty, new System.Windows.Media.Imaging.BitmapImage(new Uri("pack://application:,,,/Ember;component/Assets/ember-emblem.jpg")));
+            img.SetValue(Image.StretchProperty, Stretch.UniformToFill);
+            img.SetValue(RenderOptions.BitmapScalingModeProperty, BitmapScalingMode.HighQuality);
+            var clip = new RectangleGeometry(new Rect(0, 0, 41, 41), 10.5, 10.5);
+            clip.Freeze();
+            img.SetValue(UIElement.ClipProperty, clip);
+
+            var border = new FrameworkElementFactory(typeof(Border), "OrbBorder");
+            border.SetValue(Border.WidthProperty, 44.0);
+            border.SetValue(Border.HeightProperty, 44.0);
+            border.SetValue(Border.CornerRadiusProperty, new CornerRadius(12));
+            border.SetValue(Border.BackgroundProperty, Palette.Rail);
+            border.SetValue(Border.BorderBrushProperty, Palette.Edge);
+            border.SetValue(Border.BorderThicknessProperty, new Thickness(1.5));
+            border.SetValue(HorizontalAlignmentProperty, HorizontalAlignment.Center);
+            border.SetValue(VerticalAlignmentProperty, VerticalAlignment.Center);
+            border.SetValue(SnapsToDevicePixelsProperty, true);
+            border.AppendChild(img);
+
+            var hoverTrigger = new Trigger { Property = IsMouseOverProperty, Value = true };
+            hoverTrigger.Setters.Add(new Setter(Border.BorderBrushProperty, Palette.Amber, "OrbBorder"));
+            var pressTrigger = new Trigger { Property = System.Windows.Controls.Primitives.ButtonBase.IsPressedProperty, Value = true };
+            pressTrigger.Setters.Add(new Setter(OpacityProperty, 0.85, "OrbBorder"));
+
+            var template = new ControlTemplate(typeof(Button)) { VisualTree = border };
+            template.Triggers.Add(hoverTrigger);
+            template.Triggers.Add(pressTrigger);
+
+            var btn = new Button
+            {
+                Template = template,
+                Cursor = Cursors.Hand,
+                Background = Brushes.Transparent,
+                BorderThickness = new Thickness(0),
+                Padding = new Thickness(0),
+                ToolTip = "Open Ember · drag to move"
+            };
             System.Windows.Automation.AutomationProperties.SetName(btn, "Open Ember");
-            orb = new Window { Width = 48, Height = 48, Background = Palette.Rail, AllowsTransparency = false, Left = Math.Min(Left + ActualWidth - 48, SystemParameters.WorkArea.Right - 50), Top = Top, WindowStyle = WindowStyle.None, ResizeMode = ResizeMode.NoResize, ShowInTaskbar = false, ShowActivated = false, Topmost = true, Content = btn };
+
+            double panelW = ActualWidth > 0 ? ActualWidth : Width;
+            double panelH = ActualHeight > 0 ? ActualHeight : Height;
+            var currentRect = new Rect(Left, Top, panelW, panelH);
+            var work = primary;
+            if (Left > -3000 && areas.Length > 0)
+            {
+                var best = areas.OrderByDescending(a => { var hit = Rect.Intersect(a, currentRect); return hit.IsEmpty ? 0 : hit.Width * hit.Height; }).FirstOrDefault();
+                if (!best.IsEmpty && best.IntersectsWith(currentRect)) work = best;
+            }
+            double orbLeft = Math.Clamp(Left + panelW - 48, work.Left, Math.Max(work.Left, work.Right - 48));
+            double orbTop = Math.Clamp(Top, work.Top, Math.Max(work.Top, work.Bottom - 48));
+
+            orb = new Window
+            {
+                Width = 48,
+                Height = 48,
+                Background = Brushes.Transparent,
+                AllowsTransparency = true,
+                Left = orbLeft,
+                Top = orbTop,
+                WindowStyle = WindowStyle.None,
+                ResizeMode = ResizeMode.NoResize,
+                ShowInTaskbar = false,
+                ShowActivated = false,
+                Topmost = true,
+                Content = btn
+            };
             Point start = default;
             btn.PreviewMouseLeftButtonDown += (_, e) => start = e.GetPosition(orb);
             btn.PreviewMouseMove += (_, e) => { if (e.LeftButton == MouseButtonState.Pressed && (start - e.GetPosition(orb)).Length > 6) { btn.ReleaseMouseCapture(); orb.DragMove(); } };
             btn.Click += (_, _) => RestoreOverlay();
             orb.Closing += (_, e) => { if (!exiting) { e.Cancel = true; orb.Hide(); } };
         }
+        else
+        {
+            var clamped = ClampWindowBounds(orb.Left, orb.Top, 48, 48, 48, 48, areas, primary);
+            orb.Left = clamped.Left;
+            orb.Top = clamped.Top;
+        }
         orb.Show();
     }
-    void HideOverlay() { PassThrough(false); Hide(); ShowOrb(); }
+    void HideOverlay() { PersistWindowBounds(); PassThrough(false); Hide(); ShowOrb(); }
     void ApplyDisplay()
     {
-        Opacity = Math.Clamp(profile.Prefs.Opacity, .45, 1);
-        Theme.Density(profile.Prefs.Compact);
-        if (profile.Prefs.Compact)
+        var p = profile.Prefs;
+        Opacity = Math.Clamp(p.Opacity, .45, 1);
+        Theme.Density(p.Compact);
+        MinHeight = p.Compact ? 400 : 460;
+        MinWidth = p.Compact ? 320 : 380;
+
+        var primary = SystemParameters.WorkArea;
+        var areas = AllWorkAreas();
+        bool hasSavedSize = p.WindowCompact == p.Compact
+            && p.WindowWidth is double sw && double.IsFinite(sw) && sw > 0
+            && p.WindowHeight is double sh && double.IsFinite(sh) && sh > 0;
+        double targetW = hasSavedSize ? p.WindowWidth!.Value : (p.Compact ? 360 : 440);
+        double targetH = hasSavedSize ? p.WindowHeight!.Value : (p.Compact ? 520 : 720);
+
+        if (Left <= -3000)
         {
-            MinHeight = 400; MinWidth = 320; Height = Math.Min(520, SystemParameters.WorkArea.Height - 24); Width = 360;
+            Width = Math.Clamp(targetW, MinWidth, Math.Max(MinWidth, primary.Width));
+            Height = hasSavedSize
+                ? Math.Clamp(targetH, MinHeight, Math.Max(MinHeight, primary.Height))
+                : Math.Min(targetH, primary.Height - 24);
+            Top = Math.Clamp(Top, primary.Top, Math.Max(primary.Top, primary.Bottom - Height));
         }
         else
         {
-            MinHeight = 460; MinWidth = 380; Height = Math.Min(720, SystemParameters.WorkArea.Height - 24); Width = 440;
+            if (!hasSavedSize)
+            {
+                var probe = new Rect(Left, Top, targetW, targetH);
+                var work = primary;
+                if (areas.Length > 0)
+                {
+                    var best = areas.OrderByDescending(a => { var hit = Rect.Intersect(a, probe); return hit.IsEmpty ? 0 : hit.Width * hit.Height; }).FirstOrDefault();
+                    if (!best.IsEmpty && best.IntersectsWith(probe)) work = best;
+                }
+                targetH = Math.Min(targetH, work.Height - 24);
+            }
+            var clamped = ClampWindowBounds(Left, Top, targetW, targetH, MinWidth, MinHeight, areas, primary);
+            Left = clamped.Left;
+            Top = clamped.Top;
+            Width = clamped.Width;
+            Height = clamped.Height;
         }
-        Top = Math.Clamp(Top, SystemParameters.WorkArea.Top, Math.Max(SystemParameters.WorkArea.Top, SystemParameters.WorkArea.Bottom - Height));
         ConfigureKeys();
     }
+    bool SafeStartupIsEnabled() { try { return Startup.IsEnabled(); } catch { return false; } }
     void LoadPreferences()
     {
         var p = profile.Prefs;
@@ -186,17 +414,79 @@ public partial class MainWindow
         DetailChoice.ItemsSource = new[] { "Brief", "Balanced", "Detailed" }.Select(x => new Option(x, x));
         StyleChoice.SelectedValue = p.Style; DetailChoice.SelectedValue = p.Length;
         SaveHistory.IsChecked = p.SaveChats; Live.IsChecked = p.Research; League.Text = p.League; ShareTools.IsChecked = p.ShareTools;
-        Alpha.Value = p.Opacity; Small.IsChecked = p.Compact; Float.IsChecked = p.Floating;
+        Alpha.Value = p.Opacity; Small.IsChecked = p.Compact; Float.IsChecked = p.Floating; StartWithWindows.IsChecked = SafeStartupIsEnabled();
         ToggleKey.Text = p.Toggle; CaptureKey.Text = p.Capture; ItemKey.Text = p.Analyze; PassKey.Text = p.Pass; PriceKey.Text = p.Price;
+        UpdateHotkeyStatus();
     }
     Preferences? ReadPreferences()
     {
-        var keys = new[] { ToggleKey.Text, CaptureKey.Text, ItemKey.Text, PassKey.Text, PriceKey.Text }.Select(k => k.Trim().ToUpperInvariant()).ToArray();
-        if (keys.Distinct().Count() != 5 || keys.Any(k => k.Length != 1 || k[0] < 'A' || k[0] > 'Z'))
+        var (ok, keys, error) = ValidateHotkeys(ToggleKey.Text, CaptureKey.Text, ItemKey.Text, PassKey.Text, PriceKey.Text);
+        if (!ok)
         {
-            Warn("Choose five different shortcut letters from A to Z."); return null;
+            UpdateHotkeyStatus();
+            Warn(error);
+            return null;
         }
-        return new(Live.IsChecked == true, SaveHistory.IsChecked == true, StyleChoice.SelectedValue as string ?? "Friendly coach", DetailChoice.SelectedValue as string ?? "Balanced", League.Text.Trim(), Alpha.Value, Small.IsChecked == true, Float.IsChecked == true, keys[0], keys[1], keys[2], keys[3], keys[4], [.. starred], ShareTools.IsChecked == true, profile.Prefs.Onboarded);
+        return profile.Prefs with
+        {
+            Research = Live.IsChecked == true,
+            SaveChats = SaveHistory.IsChecked == true,
+            Style = StyleChoice.SelectedValue as string ?? "Friendly coach",
+            Length = DetailChoice.SelectedValue as string ?? "Balanced",
+            League = League.Text.Trim(),
+            Opacity = Alpha.Value,
+            Compact = Small.IsChecked == true,
+            Floating = Float.IsChecked == true,
+            Toggle = keys[0],
+            Capture = keys[1],
+            Analyze = keys[2],
+            Pass = keys[3],
+            Price = keys[4],
+            Favorites = [.. starred],
+            ShareTools = ShareTools.IsChecked == true
+        };
+    }
+}
+public interface IStartupRegistration
+{
+    bool IsEnabled();
+    void SetEnabled(bool enabled);
+}
+public sealed class NoopStartupRegistration : IStartupRegistration
+{
+    public bool IsEnabled() => false;
+    public void SetEnabled(bool enabled) { }
+}
+public sealed class WindowsStartupRegistration : IStartupRegistration
+{
+    const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
+    const string ValueName = "EmberPoE2";
+
+    static bool IsCheckProcess() =>
+        string.Equals(System.Reflection.Assembly.GetEntryAssembly()?.GetName().Name, "Check", StringComparison.OrdinalIgnoreCase);
+
+    public bool IsEnabled()
+    {
+        if (IsCheckProcess()) return false;
+        using var key = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(RunKey, writable: false);
+        return key?.GetValue(ValueName) is string s && !string.IsNullOrWhiteSpace(s);
+    }
+
+    public void SetEnabled(bool enabled)
+    {
+        if (IsCheckProcess()) return;
+        using var key = Microsoft.Win32.Registry.CurrentUser.CreateSubKey(RunKey, writable: true);
+        if (key == null) return;
+        if (enabled)
+        {
+            var exe = Environment.ProcessPath;
+            if (!string.IsNullOrWhiteSpace(exe))
+                key.SetValue(ValueName, $"\"{exe}\"");
+        }
+        else
+        {
+            key.DeleteValue(ValueName, throwOnMissingValue: false);
+        }
     }
 }
 public class GameInput

@@ -1,6 +1,9 @@
 <UserControl x:Class="Ember.Views.HistoryView" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:e="clr-namespace:Ember">
  <DockPanel Margin="{DynamicResource PanelPad}">
-  <TextBlock DockPanel.Dock="Top" Style="{StaticResource Head}" Text="Chat history"/>
+  <DockPanel DockPanel.Dock="Top">
+   <CheckBox x:Name="AllCharacters" DockPanel.Dock="Right" Content="All characters" VerticalAlignment="Center" Margin="8,0,0,0" FontSize="{DynamicResource SmallSize}" AutomationProperties.Name="Show chats for all characters"/>
+   <TextBlock Style="{StaticResource Head}" Text="Chat history" VerticalAlignment="Center"/>
+  </DockPanel>
   <TextBlock DockPanel.Dock="Top" Style="{StaticResource Roomy}" Margin="0,4,0,0" Text="Questions and answers saved for this character."/>
   <Grid DockPanel.Dock="Top" Margin="0,10,0,0">
    <TextBox x:Name="Search" Padding="32,7,9,7" TextWrapping="NoWrap" AutomationProperties.Name="Search history"/>

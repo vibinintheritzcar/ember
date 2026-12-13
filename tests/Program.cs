@@ -121,7 +121,7 @@ class Check : HttpMessageHandler
             Directory.Delete(folderSeed, true);
         }
         var app = new Application();
-        var win = new MainWindow { RefreshModels = false };
+        var win = new MainWindow { RefreshModels = false, PersistBounds = false, Startup = new NoopStartupRegistration() };
         win.ShowActivated = false;
         win.ShowInTaskbar = false;
         win.Left = -5000; win.Show();
@@ -254,6 +254,78 @@ class Check : HttpMessageHandler
         var (aCost, aBreak) = Anoints.Price(anointHits.First(a => a.name == "Wild Storm"), delMap, 0.01m);
         if (aCost != 0.14m || !aBreak.Contains("Despair: 8 ex"))
             throw new Exception($"Anoint pricing failed: {aCost} | {aBreak}");
+        // Track 1: Window bounds clamping, hotkey validation, startup registration isolation, Preferences backwards compatibility.
+        {
+            var primary = new Rect(0, 0, 1920, 1040);
+            var secondary = new Rect(1920, 0, 1920, 1040);
+            var monitors = new[] { primary, secondary };
+            if (MainWindow.ClampWindowBounds(100, 100, 440, 720, 380, 460, monitors, primary) != new Rect(100, 100, 440, 720))
+                throw new Exception("ClampWindowBounds in-bounds");
+            if (MainWindow.ClampWindowBounds(-50, -20, 440, 720, 380, 460, monitors, primary) != new Rect(0, 0, 440, 720))
+                throw new Exception("ClampWindowBounds top-left clamp");
+            if (MainWindow.ClampWindowBounds(1800, 900, 440, 720, 380, 460, [primary], primary) != new Rect(1480, 320, 440, 720))
+                throw new Exception("ClampWindowBounds bottom-right single clamp");
+            if (MainWindow.ClampWindowBounds(2000, 100, 440, 720, 380, 460, monitors, primary) != new Rect(2000, 100, 440, 720))
+                throw new Exception("ClampWindowBounds secondary monitor");
+            if (MainWindow.ClampWindowBounds(1800, 100, 440, 720, 380, 460, monitors, primary) != new Rect(1920, 100, 440, 720))
+                throw new Exception("ClampWindowBounds largest intersection monitor");
+            if (MainWindow.ClampWindowBounds(4200, 100, 440, 720, 380, 460, [primary], primary) != new Rect(1480, 100, 440, 720))
+                throw new Exception("ClampWindowBounds disconnected monitor fallback");
+            var minClamped = MainWindow.ClampWindowBounds(10, 10, 200, 200, 380, 460, [primary], primary);
+            if (minClamped.Width != 380 || minClamped.Height != 460)
+                throw new Exception($"ClampWindowBounds min clamp: {minClamped}");
+            var maxClamped = MainWindow.ClampWindowBounds(10, 10, 3000, 2000, 380, 460, [primary], primary);
+            if (maxClamped.Width != 1920 || maxClamped.Height != 1040)
+                throw new Exception($"ClampWindowBounds max clamp: {maxClamped}");
+            var leftMonitor = new Rect(-1920, 0, 1920, 1040);
+            if (MainWindow.ClampWindowBounds(-1800, 100, 440, 720, 380, 460, [leftMonitor, primary], primary) != new Rect(-1800, 100, 440, 720))
+                throw new Exception("ClampWindowBounds negative left monitor");
+            if (MainWindow.ClampWindowBounds(-2100, 100, 440, 720, 380, 460, [leftMonitor, primary], primary) != new Rect(-1920, 100, 440, 720))
+                throw new Exception("ClampWindowBounds negative left monitor clamp");
+            var zeroSize = MainWindow.ClampWindowBounds(100, 100, 0, -50, 380, 460, [primary], primary);
+            if (zeroSize.Width != 380 || zeroSize.Height != 460)
+                throw new Exception($"ClampWindowBounds zero/negative size: {zeroSize}");
+            var tinyScreen = new Rect(0, 0, 300, 400);
+            var tinyClamped = MainWindow.ClampWindowBounds(50, 50, 440, 720, 380, 460, [tinyScreen], tinyScreen);
+            if (tinyClamped != new Rect(0, 0, 380, 460))
+                throw new Exception($"ClampWindowBounds tiny screen: {tinyClamped}");
+            if (MainWindow.ClampWindowBounds(100, 100, 440, 720, 380, 460, [], primary) != new Rect(100, 100, 440, 720))
+                throw new Exception("ClampWindowBounds empty workAreas");
+
+            var (hkOk, hkKeys, hkErr) = MainWindow.ValidateHotkeys(" q ", "s", "D", "p", "w");
+            if (!hkOk || hkErr != "" || string.Join("", hkKeys) != "QSDPW")
+                throw new Exception($"ValidateHotkeys valid failed: {hkOk} {hkErr}");
+            var (dupOk, _, dupErr) = MainWindow.ValidateHotkeys("Q", "S", "D", "P", "Q");
+            if (dupOk || !dupErr.Contains("Alt+Q") || !dupErr.Contains("Show") || !dupErr.Contains("Price"))
+                throw new Exception($"ValidateHotkeys duplicate failed: {dupErr}");
+            var (triOk, _, triErr) = MainWindow.ValidateHotkeys("q", "Q", " q ", "P", "W");
+            if (triOk || !triErr.Contains("Alt+Q (Show, Capture, Analyze)"))
+                throw new Exception($"ValidateHotkeys 3-way duplicate failed: {triErr}");
+            var (badOk, _, badErr) = MainWindow.ValidateHotkeys("1", "S", "D", "P", "W");
+            if (badOk || badErr == "" || MainWindow.ValidateHotkeys("", "S", "D", "P", "W").Ok || MainWindow.ValidateHotkeys("   ", "S", "D", "P", "W").Ok)
+                throw new Exception("ValidateHotkeys non-alpha/empty failed");
+            if (MainWindow.ValidateHotkeys("é", "S", "D", "P", "W").Ok || MainWindow.ValidateHotkeys("Ω", "S", "D", "P", "W").Ok || MainWindow.ValidateHotkeys("!", "S", "D", "P", "W").Ok)
+                throw new Exception("ValidateHotkeys unicode/symbol failed");
+
+            var noop = new NoopStartupRegistration();
+            noop.SetEnabled(true);
+            if (noop.IsEnabled()) throw new Exception("NoopStartupRegistration mutated state");
+            noop.SetEnabled(false);
+            if (noop.IsEnabled()) throw new Exception("NoopStartupRegistration disable");
+
+            var winReg = new WindowsStartupRegistration();
+            if (winReg.IsEnabled()) throw new Exception("WindowsStartupRegistration should return false under Check.exe");
+            winReg.SetEnabled(true);
+            winReg.SetEnabled(false);
+            if (winReg.IsEnabled()) throw new Exception("WindowsStartupRegistration should no-op under Check.exe");
+
+            var oldPrefs = System.Text.Json.JsonSerializer.Deserialize<Preferences>("{\"Research\":false,\"Compact\":true}")!;
+            if (oldPrefs.Research || !oldPrefs.Compact || oldPrefs.WindowLeft != null || oldPrefs.WindowTop != null || oldPrefs.WindowWidth != null || oldPrefs.WindowHeight != null || oldPrefs.WindowCompact != null)
+                throw new Exception("Preferences backwards compat failed");
+            var oldProfile = System.Text.Json.JsonSerializer.Deserialize<Profile>("{\"Model\":\"openrouter/free\",\"Options\":{\"Compact\":true}}")!;
+            if (!oldProfile.Prefs.Compact || oldProfile.Prefs.WindowLeft != null || oldProfile.Prefs.WindowCompact != null)
+                throw new Exception("Profile Preferences backwards compat failed");
+        }
         app.Shutdown();
         Console.WriteLine("PASS");
     }

@@ -1,6 +1,6 @@
 # Ember · Path of Exile 2 desktop companion
 
-Open [Ember.exe](dist/Ember.exe) on Windows with the .NET 10 Desktop Runtime. Keep the files in dist together. Use windowed or borderless mode. Drag the header or the **E** mark to move the panel and resize from its edges.
+Open [Ember.exe](dist/Ember.exe) on Windows with the .NET 10 Desktop Runtime. Keep the files in dist together. Use windowed or borderless mode. Drag the header or the Ember emblem at the top of the rail to move the panel and resize from its edges; Ember remembers your window position and size across restarts (clamped safely to connected displays).
 
 The icon rail on the left switches panels: Chat, Item workbench, Stash value, Chat history, Game context, My build and Settings. **Ctrl+1** to **Ctrl+7** select them from the keyboard, and **Tab** moves between controls. Click the **?** icon at the foot of the rail anytime to view your active keyboard shortcuts. The minimize icon at the foot hides Ember to the taskbar or Windows tray. Left-click the tray icon to restore, or right-click and select **Exit Ember** to quit.
 
@@ -15,20 +15,20 @@ The icon rail on the left switches panels: Chat, Item workbench, Stash value, Ch
 2. On first launch, Ember opens a 4-step **Guided tour** to help you verify `Client.txt`, link your character, paste a Mobalytics/Maxroll build guide link, and review shortcuts (replay anytime from the **?** icon at the bottom of the rail). Open **My build** (person icon, `Ctrl+6`) anytime to edit skills, equipment, passives, goals, or your **Build guide link** (with a one-click **Open** button). Auto follows the latest English level-up entry. Pin a detected character or enter a name and select **Add character**. Save applies all edited profiles. Selecting a different character clears current chat and attachments. Saved chats remain accessible under **History**.
 3. Use **Game context** (pin icon) to review the live connection indicator (green connected, orange waiting, red log error), logged class, level, location, inferred campaign act, offline **Campaign guide** (Acts 1–6 permanent rewards checklist), offline **Endgame & Atlas reference**, read-only **Trade whispers** log (with one-click **1m** / **TY** clipboard reply buttons and **Mark sold** session earnings tracking from `Client.txt`), and session/map pace history (maps completed and average clear time). Preview shows base messages, including the system prompt, recent exchanges and draft. Live references are added on send. The screenshot thumbnail identifies an image that will be sent once.
 4. **Enter** sends and **Shift+Enter** adds a line break. Stop cancels and restores your question. Open **Settings** to adjust tone and reply length. Answers stream, then render as Markdown. Right-click an answer to copy it. Select numbered references to open the retrieved pages.
-5. **+** in the header starts a new conversation. Use **Chat history** (clock icon) to search previous questions and answers for the active character, resume a conversation or delete it. History totals reflect the matching saved conversations. Per-answer tokens and cost in USD come from OpenRouter when available. Approximate values use the model catalog and text length. Missing image costs are marked unavailable. Failed, cancelled and unsaved requests can still count toward provider billing.
+5. **+** in the header starts a new conversation. Use **Chat history** (clock icon) to search previous questions and answers for the active character, or check **All characters** to browse conversations across every character (each row displays a character badge). Resume a conversation or delete it. History totals reflect the matching saved conversations. Per-answer tokens and cost in USD come from OpenRouter when available. Approximate values use the model catalog and text length. Missing image costs are marked unavailable. Failed, cancelled and unsaved requests can still count toward provider billing.
 
 ## Overlay controls
 
 | Default | Action |
 | --- | --- |
-| Alt+Q | Show or hide the overlay. Drag the floating button to move it. Click it to restore the panel. |
+| Alt+Q | Show or hide the overlay. Drag the floating Ember orb to move it. Click it to restore the panel. |
 | Alt+P | Toggle click-through. Opening the panel from the tray also restores mouse input. |
 | Alt+S | With the game focused, attach a screenshot of the game client. |
 | Alt+W | With an item under the cursor in the focused game, copy it and show live trade prices in a card beside the cursor. The game keeps focus. |
 | Alt+D | With an item under the cursor in the focused game, copy it with Ctrl+Alt+C and open local analysis. |
 | Escape | Return from the current panel or minimize chat. |
 
-Change shortcut letters, compact layout (a narrower panel with secondary hints hidden), opacity and the floating button in **Settings**. Each shortcut requires a different letter. Capture, price and item shortcuts are registered only when a matching game window is in the foreground. Item copying replaces clipboard contents. No request to the model is sent by any shortcut.
+Change shortcut letters, compact layout (a narrower panel with secondary hints hidden), opacity, the floating Ember orb, and **Start Ember with Windows** (adds an optional `EmberPoE2` entry under `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`) in **Settings**. Each shortcut requires a different letter from A to Z; duplicate letters and shortcuts that Windows could not register are highlighted directly in Settings. Capture, price and item shortcuts are registered only when a matching game window is in the foreground. Item copying replaces clipboard contents. No request to the model is sent by any shortcut.
 
 ## Price check
 

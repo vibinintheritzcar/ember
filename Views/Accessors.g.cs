@@ -11,11 +11,11 @@ public partial class MainWindow
     DockPanel AttachmentStrip => Chat.AttachmentStrip;
     Image Thumbnail => Chat.Thumbnail;
     Button RemoveShotButton => Chat.RemoveShotButton;
+    TextBlock ModelBadge => Chat.ModelBadge;
     Button Plus => Chat.Plus;
     Button ChatHistoryButton => Chat.ChatHistoryButton;
     Button Attach => Chat.Attach;
     Button ShotButton => Chat.ShotButton;
-    TextBlock ModelBadge => Chat.ModelBadge;
     Border Composer => Chat.Composer;
     Button Send => Chat.Send;
     TextBlock Placeholder => Chat.Placeholder;
@@ -29,6 +29,7 @@ public partial class MainWindow
     Button PromptBuild => Chat.PromptBuild;
     Button PromptArea => Chat.PromptArea;
     StackPanel Transcript => Chat.Transcript;
+    CheckBox AllCharacters => Library.AllCharacters;
     TextBox Search => Library.Search;
     TextBlock SearchHint => Library.SearchHint;
     TextBlock Totals => Library.Totals;
@@ -237,11 +238,14 @@ public partial class MainWindow
     Slider Alpha => Options.Alpha;
     CheckBox Small => Options.Small;
     CheckBox Float => Options.Float;
+    CheckBox StartWithWindows => Options.StartWithWindows;
     TextBox ToggleKey => Options.ToggleKey;
     TextBox CaptureKey => Options.CaptureKey;
     TextBox ItemKey => Options.ItemKey;
     TextBox PriceKey => Options.PriceKey;
     TextBox PassKey => Options.PassKey;
+    Border HotkeyWarning => Options.HotkeyWarning;
+    TextBlock HotkeyWarningText => Options.HotkeyWarningText;
     TextBlock KeyHint => Options.KeyHint;
     CheckBox ShareCharacter => Options.ShareCharacter;
     CheckBox Include => Options.Include;

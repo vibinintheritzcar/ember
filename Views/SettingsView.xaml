@@ -37,6 +37,7 @@
     <Slider x:Name="Alpha" Minimum="0.45" Maximum="1" TickFrequency="0.05" IsSnapToTickEnabled="True" Margin="0,8" AutomationProperties.Name="Opacity"/>
     <CheckBox x:Name="Small" Content="Compact layout"/>
     <CheckBox x:Name="Float" Content="Show a floating button when hidden by shortcut"/>
+    <CheckBox x:Name="StartWithWindows" Content="Start Ember with Windows"/>
     <TextBlock Style="{StaticResource Field}" Text="Shortcuts · Alt + letter"/>
     <UniformGrid Columns="5">
      <StackPanel Margin="0,0,6,0"><TextBlock Text="Show" Style="{StaticResource Hint}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" Margin="0,6,0,0"/><TextBox x:Name="ToggleKey" MaxLength="1" CharacterCasing="Upper" TextAlignment="Center" AutomationProperties.Name="Show shortcut"/></StackPanel>
@@ -45,6 +46,12 @@
      <StackPanel Margin="0,0,6,0"><TextBlock Text="Price" Style="{StaticResource Hint}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" Margin="0,6,0,0"/><TextBox x:Name="PriceKey" MaxLength="1" CharacterCasing="Upper" TextAlignment="Center" AutomationProperties.Name="Price check shortcut"/></StackPanel>
      <StackPanel><TextBlock Text="Pass" Style="{StaticResource Hint}" ToolTip="Pass clicks through the overlay" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" Margin="0,6,0,0"/><TextBox x:Name="PassKey" MaxLength="1" CharacterCasing="Upper" TextAlignment="Center" AutomationProperties.Name="Click-through shortcut"/></StackPanel>
     </UniformGrid>
+    <Border x:Name="HotkeyWarning" Visibility="Collapsed" Background="{x:Static e:Palette.WarnTint}" BorderBrush="{x:Static e:Palette.Warn}" BorderThickness="1" CornerRadius="6" Padding="10,7" Margin="0,6,0,2">
+     <DockPanel>
+      <e:Icon Kind="alert" Width="14" Height="14" DockPanel.Dock="Left" VerticalAlignment="Top" Margin="0,2,8,0" TextElement.Foreground="{x:Static e:Palette.Warn}"/>
+      <TextBlock x:Name="HotkeyWarningText" Foreground="{x:Static e:Palette.Text}" FontSize="{DynamicResource SmallSize}" TextWrapping="Wrap"/>
+     </DockPanel>
+    </Border>
     <TextBlock x:Name="KeyHint" Style="{StaticResource Hint}"/>
 
     <TextBlock Style="{StaticResource Section}" Text="Game context"/>

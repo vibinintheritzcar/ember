@@ -3,7 +3,7 @@
   <!-- No key yet: say so once, plainly; the tools still work. -->
   <Border DockPanel.Dock="Top" x:Name="KeyBanner" BorderBrush="{x:Static e:Palette.Seam}" BorderThickness="0,0,0,1" Padding="18,9,12,9">
    <DockPanel>
-    <Button x:Name="Setup" DockPanel.Dock="Right" Style="{StaticResource Small}" Content="Add key"/>
+    <Button x:Name="Setup" DockPanel.Dock="Right" Style="{StaticResource Small}" Content="Add key" Margin="10,0,0,0"/>
     <TextBlock Style="{StaticResource Hint}" VerticalAlignment="Center" Text="AI answers need an OpenRouter key. Every tool works without one."/>
    </DockPanel>
   </Border>
@@ -15,12 +15,14 @@
     </Border>
     <Button x:Name="RemoveShotButton" Style="{StaticResource Small}" Content="Remove screenshot" Margin="10,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
    </DockPanel>
-   <DockPanel Margin="0,0,0,8">
-    <Button x:Name="Plus" Style="{StaticResource Small}" Padding="8,5" ToolTip="Start a new chat (previous chat stays in History)" Margin="0,0,5,0" AutomationProperties.Name="New chat"><StackPanel Orientation="Horizontal"><e:Icon Kind="plus" Width="13" Height="13" Margin="0,0,4,0"/><TextBlock Text="New"/></StackPanel></Button>
-    <Button x:Name="ChatHistoryButton" Style="{StaticResource Small}" Padding="8,5" ToolTip="View previous saved chats (Ctrl+4)" Margin="0,0,5,0" AutomationProperties.Name="Chat history"><StackPanel Orientation="Horizontal"><e:Icon Kind="history" Width="13" Height="13" Margin="0,0,4,0"/><TextBlock Text="History"/></StackPanel></Button>
-    <Button x:Name="Attach" Style="{StaticResource Small}" Padding="8,5" Content="Item" ToolTip="Attach the item you copied in game with Ctrl+Alt+C"/>
-    <Button x:Name="ShotButton" Style="{StaticResource Small}" Padding="8,5" Content="Capture" Margin="5,0,0,0" ToolTip="Captures the PoE 2 window automatically (Shift+click to pick a saved image)"/>
-    <TextBlock x:Name="ModelBadge" Style="{StaticResource Hint}" Visibility="{DynamicResource RoomyVis}" TextAlignment="Right" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="8,0,2,0"/>
+   <DockPanel Margin="0,0,0,4">
+    <TextBlock x:Name="ModelBadge" DockPanel.Dock="Right" Style="{StaticResource Hint}" Visibility="{DynamicResource RoomyVis}" TextAlignment="Right" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="8,0,2,4"/>
+    <WrapPanel Orientation="Horizontal">
+     <Button x:Name="Plus" Style="{StaticResource Small}" Padding="8,5" ToolTip="Start a new chat (previous chat stays in History)" Margin="0,0,5,4" AutomationProperties.Name="New chat"><StackPanel Orientation="Horizontal"><e:Icon Kind="plus" Width="13" Height="13" Margin="0,0,4,0"/><TextBlock Text="New"/></StackPanel></Button>
+     <Button x:Name="ChatHistoryButton" Style="{StaticResource Small}" Padding="8,5" ToolTip="View previous saved chats (Ctrl+4)" Margin="0,0,5,4" AutomationProperties.Name="Chat history"><StackPanel Orientation="Horizontal"><e:Icon Kind="history" Width="13" Height="13" Margin="0,0,4,0"/><TextBlock Text="History"/></StackPanel></Button>
+     <Button x:Name="Attach" Style="{StaticResource Small}" Padding="8,5" Content="Item" Margin="0,0,5,4" ToolTip="Attach the item you copied in game with Ctrl+Alt+C"/>
+     <Button x:Name="ShotButton" Style="{StaticResource Small}" Padding="8,5" Content="Capture" Margin="0,0,0,4" ToolTip="Captures the PoE 2 window automatically (Shift+click to pick a saved image)"/>
+    </WrapPanel>
    </DockPanel>
    <Border x:Name="Composer" BorderBrush="{x:Static e:Palette.Edge}" BorderThickness="1" CornerRadius="8" Background="{x:Static e:Palette.Field}">
     <DockPanel Margin="4">

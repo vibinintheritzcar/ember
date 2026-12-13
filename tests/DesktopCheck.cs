@@ -34,6 +34,8 @@ class DesktopCheck : HttpMessageHandler
     [DllImport("user32.dll")] static extern int GetWindowLongW(nint h, int i);
     public static void Run(bool live)
     {
+        var realProfilePath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "EmberPoE2", "profile.json");
+        byte[] realProfileBefore = File.Exists(realProfilePath) ? File.ReadAllBytes(realProfilePath) : null;
         var folder = Directory.CreateTempSubdirectory("EmberCheck");
         var journal = new Journal(folder.FullName);
         var p = live ? Profile.Load() : new Profile(Secret: Profile.Protect("dummy"));
@@ -51,7 +53,7 @@ class DesktopCheck : HttpMessageHandler
         }
         var backend = new DesktopCheck();
         var trade = new TradeFixture(); var tradeFolder = TradeFixture.Seed();
-        var game = new TestGame(); var win = new MainWindow(profile, journal, live ? null : new Router(new HttpClient(backend))) { Game = game, RefreshModels = false, ShowActivated = false, ShowInTaskbar = false, Left = -4000, Prices = new Market(new HttpClient(trade), tradeFolder), Lookups = new Knowledge(new HttpClient(trade)) };
+        var game = new TestGame(); var win = new MainWindow(profile, journal, live ? null : new Router(new HttpClient(backend))) { Game = game, RefreshModels = false, PersistBounds = false, Startup = new NoopStartupRegistration(), ShowActivated = false, ShowInTaskbar = false, Left = -4000, Prices = new Market(new HttpClient(trade), tradeFolder), Lookups = new Knowledge(new HttpClient(trade)) };
         win.Show();
         void Tick() => win.Dispatcher.Invoke(() => { }, DispatcherPriority.ApplicationIdle);
         T Find<T>(string name) => (T)win.FindName(name);
@@ -66,14 +68,68 @@ class DesktopCheck : HttpMessageHandler
             using var stream = File.Create("obj/" + name + ".png"); enc.Save(stream);
         }
         Tick();
+        if (!live) Render("preview");
         var hwnd = new WindowInteropHelper(win).Handle;
         SendMessage(hwnd, 0x312, 4, 0);
         if ((GetWindowLongW(hwnd, -20) & 32) == 0) throw new Exception("Click through");
         SendMessage(hwnd, 0x312, 4, 0);
         if ((GetWindowLongW(hwnd, -20) & 32) != 0) throw new Exception("Restore");
-        Click("Setup"); var combo = Find<ListBox>("Model"); var count = combo.Items.Count;
+        if (!live)
+        {
+            Click("ToolsButton"); Render("empty-compare");
+            Click("Tab1"); Render("empty-craft");
+            Click("Tab2"); Render("empty-trade");
+            Click("Tab3"); Render("empty-stash");
+            Click("ChatLog"); Render("empty-history");
+            // Chat History: auto-check AllCharacters when active character has 0 chats and another character has chats, including empty/null Character entries.
+            var otherChat = new Conversation(Guid.NewGuid(), "OtherChar", DateTime.Now.AddMinutes(-5), [new("How much Spirit?", "Check your amulet.", [], new(42, 0.0001m), "openrouter/free")]);
+            var defaultChat = new Conversation(Guid.NewGuid(), null!, DateTime.Now.AddMinutes(-10), [new("Default question?", "Default answer.", [], new(10, 0m), "openrouter/free")]);
+            journal.Save(otherChat);
+            journal.Save(defaultChat);
+            Click("NavChat"); Click("ChatLog"); Tick();
+            var allChars = Find<CheckBox>("AllCharacters");
+            if (allChars.IsChecked != true || Find<StackPanel>("Results").Children.Count != 2)
+                throw new Exception("AllCharacters auto-check failed");
+            if (!Visuals<TextBlock>(Find<StackPanel>("Results")).Any(tb => tb.Text == "OtherChar") || !Visuals<TextBlock>(Find<StackPanel>("Results")).Any(tb => tb.Text == "Default"))
+                throw new Exception("Character badge missing for OtherChar or Default");
+            allChars.IsChecked = false; Tick();
+            if (Find<StackPanel>("Results").Children[0] is DockPanel || !allChars.IsVisible)
+                throw new Exception("AllCharacters uncheck filter failed");
+            allChars.IsChecked = true; Tick();
+            if (Find<StackPanel>("Results").Children.Count != 2)
+                throw new Exception("AllCharacters re-check filter failed");
+            journal.Remove(otherChat.Id);
+            journal.Remove(defaultChat.Id);
+            Click("NavChat"); Tick();
+            Click("BuildBadge"); Tick(); Render("build"); Click("Discard");
+        }
+        Click("Setup"); Tick();
+        if (!live) Render("settings");
+        var combo = Find<ListBox>("Model"); var count = combo.Items.Count;
         Find<CheckBox>("VisionOnly").IsChecked = true;
         if (combo.Items.Count == 0 || combo.Items.Count >= count || combo.Items.Cast<MainWindow.Choice>().Any(c => !c.vision)) throw new Exception("Vision filter");
+        if (!live)
+        {
+            Find<CheckBox>("VisionOnly").IsChecked = false; Tick();
+            Render("model-picker");
+            // Duplicate hotkey warning & StartWithWindows (NoopStartupRegistration) check
+            var priceKey = Find<TextBox>("PriceKey");
+            var toggleKey = Find<TextBox>("ToggleKey");
+            priceKey.Text = toggleKey.Text; Tick();
+            if (!Find<FrameworkElement>("HotkeyWarning").IsVisible || !Find<TextBlock>("HotkeyWarningText").Text.Contains("Duplicate"))
+                throw new Exception("Duplicate hotkey warning did not show");
+            Find<FrameworkElement>("HotkeyWarning").BringIntoView(); Tick(); Render("settings-hotkey-warn");
+            priceKey.Text = "O"; Tick();
+            if (Find<FrameworkElement>("HotkeyWarning").IsVisible || Find<TextBlock>("HotkeyWarningText").Text != "")
+                throw new Exception("Duplicate hotkey warning did not clear");
+            var startWin = Find<CheckBox>("StartWithWindows");
+            if (startWin.IsChecked == true) throw new Exception("StartWithWindows should start unchecked under NoopStartupRegistration");
+            startWin.IsChecked = true; Tick();
+            Click("SaveSettings"); Tick();
+            if (Find<FrameworkElement>("Notice").IsVisible) throw new Exception("SaveSettings failed: " + Find<TextBlock>("Notice").Text);
+            Click("Setup"); Tick();
+            if (Find<CheckBox>("StartWithWindows").IsChecked == true) throw new Exception("StartWithWindows touched registry instead of NoopStartupRegistration");
+        }
         Click("CloseSettings");
         var input = Find<TextBox>("Input");
         if (!live)
@@ -172,6 +228,7 @@ class DesktopCheck : HttpMessageHandler
             Render("tour-step1");
             Click("TourNext"); Tick();
             if (Find<TextBlock>("TourStepLabel").Text != "Step 2 of 4") throw new Exception("Tour step 2");
+            Render("tour-step2");
             Click("TourNext"); Tick();
             Find<TextBox>("TourGuideUrl").Text = "https://mobalytics.gg/poe-2/builds/lightning-arrow-deadeye";
             Find<TextBox>("TourGoals").Text = "Push T15 waystones safely";
@@ -183,6 +240,7 @@ class DesktopCheck : HttpMessageHandler
             if (Find<FrameworkElement>("TourSheet").IsVisible) throw new Exception("Tour close");
             // M5 & M6: Campaign guide & Atlas reference in Game context
             Click("Inspect"); Tick();
+            Render("context");
             if (Find<ComboBox>("CampaignActBox").Items.Count != 6 || Find<StackPanel>("CampaignSteps").Children.Count < 5) throw new Exception("Campaign guide steps");
             var firstCheck = ((DockPanel)Find<StackPanel>("CampaignSteps").Children[0]).Children.OfType<CheckBox>().Single();
             firstCheck.IsChecked = true; Tick();
@@ -218,12 +276,26 @@ class DesktopCheck : HttpMessageHandler
         if (live) { Console.WriteLine(turn.Answer[..Math.Min(480, turn.Answer.Length)]); if (turn.Sources.Count == 0 || turn.Usage.Tokens == 0) throw new Exception(); }
         else if (!backend.ReceivedItems || !backend.ReceivedWorkbench || turn.Usage.Cost != 0.0012m || !RichAnswer.Render(turn).Children.OfType<ScrollViewer>().Any()) throw new Exception("Request/Markdown");
         if (File.ReadAllText(folder.GetFiles("*.chat").Single().FullName).Contains(turn.Question)) throw new Exception("Not encrypted");
+        Conversation multiCharChat = null;
+        if (!live)
+        {
+            multiCharChat = new Conversation(Guid.NewGuid(), "OtherChar", DateTime.Now.AddMinutes(-5), [new("How much Spirit?", "Check your amulet.", [], new(42, 0.0001m), "openrouter/free")]);
+            journal.Save(multiCharChat);
+        }
         Click("Plus"); Click("ChatLog");
+        if (!live)
+        {
+            Find<CheckBox>("AllCharacters").IsChecked = true; Tick();
+            if (!Visuals<TextBlock>(Find<StackPanel>("Results")).Any(tb => tb.Text == "Fixture") || !Visuals<TextBlock>(Find<StackPanel>("Results")).Any(tb => tb.Text == "OtherChar"))
+                throw new Exception("Multi-character badges missing");
+            Render("history");
+            Find<CheckBox>("AllCharacters").IsChecked = false; Tick();
+        }
         var filter = Find<TextBox>("Search"); filter.Text = "NoMatchXXX";
         var results = Find<StackPanel>("Results");
         if (results.Children[0] is DockPanel) throw new Exception("No match");
         filter.Text = live ? "Mercenary" : "resistances";
-        Render("history");
+        if (live) Render("history");
         ((Button)((DockPanel)results.Children[0]).Children[1]).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         Render(live ? "liveanswer" : "answer");
         if (Find<StackPanel>("Transcript").Children.Count != 2) throw new Exception("Reopen");
@@ -235,10 +307,20 @@ class DesktopCheck : HttpMessageHandler
         if (!live)
         {
             var settings = typeof(MainWindow).GetField("profile", BindingFlags.Instance | BindingFlags.NonPublic);
-            settings.SetValue(win, profile with { Options = profile.Prefs with { Opacity = 0.75, Compact = true } });
+            var cur = (Profile)settings.GetValue(win)!;
+            settings.SetValue(win, cur with { Options = cur.Prefs with { Opacity = 0.75, Compact = true } });
             Private("ApplyDisplay"); Tick();
             if (win.Height != Math.Min(520, SystemParameters.WorkArea.Height - 24) || win.Width != 360 || win.Opacity != 0.75 || Find<FrameworkElement>("Shortcut").IsVisible) throw new Exception("Compact");
+            Click("Plus"); Tick();
             Render("compact");
+            Render("preview-compact");
+            Click("ChatLog");
+            Find<CheckBox>("AllCharacters").IsChecked = true; Tick();
+            Render("history-compact");
+            Find<CheckBox>("AllCharacters").IsChecked = false; Tick();
+            ((Button)((DockPanel)Find<StackPanel>("Results").Children[0]).Children[1]).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Tick(); Render("answer-compact");
+            if (multiCharChat != null) journal.Remove(multiCharChat.Id);
             // Compact price card and the five-letter shortcut row at the narrow width.
             using var fake = new System.Windows.Forms.Form { Width = 300, Height = 120, ShowInTaskbar = false, StartPosition = System.Windows.Forms.FormStartPosition.Manual, Left = -2500, Top = 60 };
             fake.Show(); game.Target = fake.Handle;
@@ -248,24 +330,63 @@ class DesktopCheck : HttpMessageHandler
             while (DateTime.UtcNow < wait) { Tick(); Thread.Sleep(20); small = (Window)cardSlot.GetValue(win); if (small != null && ((TextBlock)((FrameworkElement)small.Content).FindName("CardFigure")).Text != "") break; }
             if (small != null) { small.Left = -3000; Tick(); small.UpdateLayout(); var b = new RenderTargetBitmap((int)small.ActualWidth, (int)small.ActualHeight, 96, 96, PixelFormats.Pbgra32); b.Render(small); var en = new PngBitmapEncoder(); en.Frames.Add(BitmapFrame.Create(b)); using (var f = File.Create("obj/price-card-compact.png")) en.Save(f); small.Close(); }
             game.Target = 0; fake.Close();
-            Click("Setup"); Tick(); Find<FrameworkElement>("PriceKey").BringIntoView(); Tick(); Render("settings-keys-compact"); Click("CloseSettings");
-            // Compact currency rates check
-            Click("ToolsButton"); Click("Tab2"); Find<Expander>("RatesExpander").IsExpanded = true; Tick(); Find<FrameworkElement>("RatesExpander").BringIntoView(); Tick(); Render("currency-rates-compact");
-            // Compact waystone warnings check
-            Click("Tab0");
+            Click("Setup"); Tick(); Render("settings-compact");
+            Find<FrameworkElement>("PriceKey").BringIntoView(); Tick(); Render("settings-keys-compact"); Click("CloseSettings");
+            Click("BuildBadge"); Tick(); Render("build-compact"); Click("Discard");
+            // Compact workbench views
+            Click("ToolsButton"); Click("Tab0");
+            Private("SetItem", "Item Class: Rings\nRarity: Rare\nTest Ring\nGold Ring\n--------\n+50 to maximum Life\n+10% to Fire Resistance");
+            Private("DrawItems"); Tick(); Render("workbench-compact");
             Private("SetItem", "Item Class: Waystones\nRarity: Rare\nDoom Passage\nWaystone (Tier 15)\n--------\nItem Level: 80\n--------\nPlayers have -12% to all maximum Resistances\nPlayers cannot Regenerate Life, Mana or Energy Shield");
             Private("DrawItems"); Tick(); Render("waystone-warnings-compact");
-            // Compact campaign guide check
-            Click("Inspect"); Tick(); Render("campaign-guide-compact");
+            Click("Tab1"); Find<Expander>("AnointExpander").IsExpanded = true; Tick(); Render("craft-compact");
+            Click("Tab2"); Find<Expander>("RatesExpander").IsExpanded = false; Tick(); Render("trade-compact");
+            Find<Expander>("RatesExpander").IsExpanded = true; Tick(); Find<FrameworkElement>("RatesExpander").BringIntoView(); Tick(); Render("currency-rates-compact");
+            Click("Tab3"); Tick(); Render("stash-compact");
+            // Compact context & campaign guide check
+            Click("Inspect"); Tick(); Render("context-compact");
+            Find<FrameworkElement>("CampaignSteps").BringIntoView(); Tick(); Render("campaign-guide-compact");
+            // Compact popups & tour steps
+            Click("HelpButton"); Tick(); Render("hotkey-sheet-compact");
+            Click("StartTourButton"); Tick(); Render("tour-step1-compact");
+            Click("TourNext"); Tick(); Click("TourNext"); Tick(); Render("tour-step3-compact");
+            var tourNext = Find<Button>("TourNext");
+            var tourSv = Visuals<ScrollViewer>(Find<FrameworkElement>("TourSheet")).FirstOrDefault();
+            if (tourSv != null && tourNext.IsDescendantOf(tourSv))
+            {
+                var nextRect = tourNext.TransformToAncestor(tourSv).TransformBounds(new Rect(0, 0, tourNext.ActualWidth, tourNext.ActualHeight));
+                if (nextRect.Bottom > tourSv.ViewportHeight + 0.5)
+                    throw new Exception($"TourStep3 action buttons clipped at compact height: {nextRect.Bottom:0.#} > {tourSv.ViewportHeight:0.#}");
+            }
+            Click("TourNext"); Tick(); Render("tour-step4-compact");
+            Click("TourSkip"); Tick();
+            // Floating orb check and render
             SendMessage(hwnd, 0x312, 1, 0); Tick();
             var orb = (Window)typeof(MainWindow).GetField("orb", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(win);
             if (win.IsVisible || orb == null || !orb.IsVisible) throw new Exception("Floating button");
+            orb.Left = -3000; Tick(); orb.UpdateLayout();
+            var orbBmp = new RenderTargetBitmap((int)orb.ActualWidth, (int)orb.ActualHeight, 96, 96, PixelFormats.Pbgra32); orbBmp.Render(orb);
+            var orbPng = new PngBitmapEncoder(); orbPng.Frames.Add(BitmapFrame.Create(orbBmp)); using (var of = File.Create("obj/orb.png")) orbPng.Save(of);
             ((Button)orb.Content).RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); Tick();
             if (!win.IsVisible || orb.IsVisible) throw new Exception("Floating restore");
         }
         journal.Remove(chat.Id); folder.Delete(); Directory.Delete(tradeFolder, true);
         app.Shutdown();
+        byte[] realProfileAfter = File.Exists(realProfilePath) ? File.ReadAllBytes(realProfilePath) : null;
+        bool profileMutated = (realProfileBefore == null) != (realProfileAfter == null)
+            || (realProfileBefore != null && !realProfileBefore.AsSpan().SequenceEqual(realProfileAfter));
+        if (profileMutated)
+            throw new Exception("DesktopCheck mutated %LOCALAPPDATA%\\EmberPoE2\\profile.json");
         Console.WriteLine("Desktop PASS");
+    }
+    static IEnumerable<T> Visuals<T>(DependencyObject root) where T : DependencyObject
+    {
+        for (int i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
+        {
+            var child = VisualTreeHelper.GetChild(root, i);
+            if (child is T match) yield return match;
+            foreach (var deep in Visuals<T>(child)) yield return deep;
+        }
     }
 }
 

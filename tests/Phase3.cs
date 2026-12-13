@@ -70,7 +70,7 @@ class Phase3
         var path = Path.Combine(tmp.FullName, "vault.json"); inv.Equipped.Add("Ring", Rare); inv.History.Add(snap); inv.Save(path);
         var copy = Inventory.Read(path);
         Check(copy.Equipped["Ring"] == Rare && copy.History.Single().Total == snap.Total, "local persistence");
-        var app = new Application(); var win = new MainWindow(new Profile(Log: path, Pinned: "Demo", Options: new(League: league, Toggle: "U", Pass: "K")), null, null) { RefreshModels = false, ShowActivated = false, ShowInTaskbar = false, Left = -4000 };
+        var app = new Application(); var win = new MainWindow(new Profile(Log: path, Pinned: "Demo", Options: new(League: league, Toggle: "U", Pass: "K")), null, null) { RefreshModels = false, PersistBounds = false, Startup = new NoopStartupRegistration(), ShowActivated = false, ShowInTaskbar = false, Left = -4000 };
         win.Show();
         var flags = BindingFlags.Instance | BindingFlags.NonPublic;
         void Invoke(string method, params object[] args) => typeof(MainWindow).GetMethod(method, flags).Invoke(win, args);

@@ -11,12 +11,16 @@ namespace Ember;
 public record Profile(string Model = "openrouter/free", string Secret = "", string Build = "", string Log = "", bool IncludeArea = true, bool IncludeCharacter = true, string Pinned = "", Dictionary<string, BuildData>? Builds = null, bool ShareBuild = true, Preferences? Options = null)
 {
     [System.Text.Json.Serialization.JsonIgnore] public Preferences Prefs => Options ?? new();
-    static readonly string Folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "EmberPoE2");
-    static readonly string FileName = Path.Combine(Folder, "profile.json");
+    static string DefaultFolder() =>
+        string.Equals(System.Reflection.Assembly.GetEntryAssembly()?.GetName().Name, "Check", StringComparison.OrdinalIgnoreCase)
+            ? Path.Combine(Path.GetTempPath(), "EmberPoE2_Check_" + Environment.ProcessId)
+            : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "EmberPoE2");
+    public static string StorageFolder { get; set; } = DefaultFolder();
+    static string FileName => Path.Combine(StorageFolder, "profile.json");
     public static Profile Load() => File.Exists(FileName) ? JsonSerializer.Deserialize<Profile>(File.ReadAllText(FileName)) ?? new() : new();
     public void Save()
     {
-        Directory.CreateDirectory(Folder);
+        Directory.CreateDirectory(StorageFolder);
         File.WriteAllText(FileName + ".tmp", JsonSerializer.Serialize(this));
         File.Move(FileName + ".tmp", FileName, true);
     }
@@ -47,7 +51,7 @@ public static class Context
     }
 }
 
-public record Preferences(bool Research = true, bool SaveChats = true, string Style = "Friendly coach", string Length = "Balanced", string League = "", double Opacity = 1, bool Compact = false, bool Floating = true, string Toggle = "Q", string Capture = "S", string Analyze = "D", string Pass = "P", string Price = "W", string[]? Favorites = null, bool ShareTools = true, bool Onboarded = false);
+public record Preferences(bool Research = true, bool SaveChats = true, string Style = "Friendly coach", string Length = "Balanced", string League = "", double Opacity = 1, bool Compact = false, bool Floating = true, string Toggle = "Q", string Capture = "S", string Analyze = "D", string Pass = "P", string Price = "W", string[]? Favorites = null, bool ShareTools = true, bool Onboarded = false, double? WindowLeft = null, double? WindowTop = null, double? WindowWidth = null, double? WindowHeight = null, bool? WindowCompact = null);
 public record Message(string role, string content);
 public class Router(HttpClient http)
 {

@@ -13,23 +13,44 @@ public partial class MainWindow
     [DllImport("user32.dll")] static extern bool RegisterHotKey(IntPtr window, int id, uint mods, uint key);
     [DllImport("user32.dll")] static extern bool UnregisterHotKey(IntPtr window, int id);
     readonly DispatcherTimer timer = new() { Interval = TimeSpan.FromSeconds(4) };
+    readonly DispatcherTimer boundsTimer = new() { Interval = TimeSpan.FromMilliseconds(500) };
     Profile profile = new();
     string character = "", area = "", item = "";
     IntPtr handle;
     DateTime stamp;
+    public bool PersistBounds { get; init; } = true;
 
     void StartOverlay(Profile? configuration)
     {
-        var screen = SystemParameters.WorkArea;
-        Height = Math.Min(Height, screen.Height - 24);
-        Top = screen.Top + (screen.Height - Height) / 2;
-        Left = screen.Left+Math.Max(24,Math.Round(screen.Width*.045));
         try { profile = configuration ?? Profile.Load(); if (profile.Log == "") profile = profile with { Log = Context.Locate() }; }
         catch { Warn("Could not load settings. Open Settings to reconfigure."); }
+
+        var p = profile.Prefs;
+        MinHeight = p.Compact ? 400 : 460;
+        MinWidth = p.Compact ? 320 : 380;
+        var primary = SystemParameters.WorkArea;
+        var areas = AllWorkAreas();
+        bool hasSavedSize = p.WindowCompact == p.Compact
+            && p.WindowWidth is double sw && double.IsFinite(sw) && sw > 0
+            && p.WindowHeight is double sh && double.IsFinite(sh) && sh > 0;
+        double w = hasSavedSize ? p.WindowWidth!.Value : (p.Compact ? 360 : 440);
+        double h = hasSavedSize ? p.WindowHeight!.Value : Math.Min(p.Compact ? 520 : 720, primary.Height - 24);
+        double l = p.WindowLeft is double sl && double.IsFinite(sl) ? sl : primary.Left + Math.Max(24, Math.Round(primary.Width * .045));
+        double t = p.WindowTop is double st && double.IsFinite(st) ? st : primary.Top + Math.Max(0, (primary.Height - h) / 2);
+        var clamped = ClampWindowBounds(l, t, w, h, MinWidth, MinHeight, areas, primary);
+        Left = clamped.Left;
+        Top = clamped.Top;
+        Width = clamped.Width;
+        Height = clamped.Height;
+
+        Closing += (_, _) => PersistWindowBounds();
         InitTray();
         Refresh();
         timer.Tick += (_, _) => ReadArea();
         timer.Start();
+        boundsTimer.Tick += (_, _) => { boundsTimer.Stop(); PersistWindowBounds(); };
+        LocationChanged += (_, _) => SchedulePersistBounds();
+        SizeChanged += (_, _) => SchedulePersistBounds();
         Loaded += (_, _) => { Input.Focus(); if (!profile.Prefs.Onboarded && ShowActivated) StartTour(); };
     }
     protected override void OnSourceInitialized(EventArgs e)
@@ -42,7 +63,7 @@ public partial class MainWindow
     }
     protected override void OnClosed(EventArgs e)
     {
-        focusTimer.Stop(); timer.Stop(); reading?.Cancel(); pending?.Cancel(); for (int i = 1; i <= 5; i++) UnregisterHotKey(handle, i); exiting = true; orb?.Close(); base.OnClosed(e);
+        focusTimer.Stop(); timer.Stop(); boundsTimer.Stop(); reading?.Cancel(); pending?.Cancel(); for (int i = 1; i <= 5; i++) UnregisterHotKey(handle, i); exiting = true; orb?.Close(); base.OnClosed(e);
     }
     IntPtr Hook(IntPtr hwnd, int msg, IntPtr w, IntPtr l, ref bool handled)
     {
@@ -117,7 +138,7 @@ public partial class MainWindow
             var badge = new Border { Background = Palette.Field, BorderBrush = Palette.Edge, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(4), Padding = new Thickness(7, 2, 7, 2), Margin = new Thickness(10, 0, 0, 0) };
             badge.Child = Theme.Sized(new TextBlock { Text = k, FontWeight = FontWeights.SemiBold, Foreground = Palette.Amber }, "SmallSize");
             DockPanel.SetDock(badge, Dock.Right); row.Children.Add(badge);
-            row.Children.Add(Theme.Sized(new TextBlock { Text = d, Foreground = Palette.Text, VerticalAlignment = VerticalAlignment.Center }, "SmallSize"));
+            row.Children.Add(Theme.Sized(new TextBlock { Text = d, Foreground = Palette.Text, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center }, "SmallSize"));
             HotkeyRows.Children.Add(row);
         }
         HotkeySheet.Visibility = Visibility.Visible;
@@ -160,10 +181,18 @@ public partial class MainWindow
         var modelId = chosen;
         if (modelId == "") { Warn("Choose a model from the list."); return; }
         var prefs = ReadPreferences(); if (prefs == null) return;
+        bool compactToggled = prefs.Compact != profile.Prefs.Compact;
+        if (compactToggled)
+            prefs = prefs with { WindowWidth = null, WindowHeight = null, WindowCompact = prefs.Compact };
+        string startupWarning = "";
+        try { Startup.SetEnabled(StartWithWindows.IsChecked == true); }
+        catch { startupWarning = "Settings saved, but Windows startup could not be updated."; }
         try
         {
             var next = profile with { Options = prefs, Model = modelId, Secret = Profile.Protect(ApiKey.Password.Trim()), Log = Log.Text.Trim(), IncludeArea = Include.IsChecked == true, IncludeCharacter = ShareCharacter.IsChecked == true };
             next.Save(); profile = next; Refresh(); Cancel(s, e); ApplyDisplay();
+            if (compactToggled && ShouldPersistBounds()) PersistWindowBounds();
+            if (startupWarning != "") Warn(startupWarning);
         }
         catch { Warn("Could not save the profile in Local AppData."); }
     }
