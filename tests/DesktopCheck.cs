@@ -437,6 +437,63 @@ class DesktopCheck : HttpMessageHandler
             Find<Expander>("AtlasExpander").IsExpanded = true; Tick();
             if (Find<StackPanel>("AtlasEntries").Children.Count < 5) throw new Exception("Atlas entries");
             Find<FrameworkElement>("AtlasExpander").BringIntoView(); Tick(); Render("atlas-reference");
+            // Track 4: Session tracker deepening (maps/hr, ex/hr, divine->exalted conversion, Invite quick-copy)
+            {
+                var logPath = Path.Combine(folder.FullName, "Client.txt");
+                File.WriteAllText(logPath, string.Join("\n",
+                [
+                    "2026/12/13 05:00:00 1 1 [INFO Client 77] : Fixture (Deadeye) is now level 85",
+                    "2026/12/13 05:00:00 2 1 [INFO Client 77] : You have entered Mire.",
+                    "2026/12/13 05:04:00 3 1 [INFO Client 77] : You have entered Hideout.",
+                    "2026/12/13 05:05:00 4 1 [INFO Client 77] : You have entered Steppe.",
+                    "2026/12/13 05:11:00 5 1 [INFO Client 77] : You have entered Hideout.",
+                    "2026/12/13 05:12:00 6 1 [INFO Client 77] @From BuyerAlpha: Hi, I would like to buy your Storm Band listed for 15 exalted in Standard",
+                    "2026/12/13 05:15:00 7 1 [INFO Client 77] @From BuyerBeta: Hi, I would like to buy your Ingenuity listed for 1 divine in Standard"
+                ]));
+                var profField = typeof(MainWindow).GetField("profile", BindingFlags.Instance | BindingFlags.NonPublic)!;
+                var curProf = (Profile)profField.GetValue(win)!;
+                profField.SetValue(win, curProf with { Log = logPath });
+                Private("ReadArea"); Tick();
+
+                Find<Expander>("WhispersExpander").IsExpanded = true;
+                var sessionExpander = Visuals<Expander>(Find<FrameworkElement>("Inspector")).First(ex => Equals(ex.Header, "Session & recent areas"));
+                sessionExpander.IsExpanded = true;
+                Tick();
+                if (!Find<TextBlock>("Stats").Text.Contains("maps/hr"))
+                    throw new Exception("Stats.Text missing maps/hr: " + Find<TextBlock>("Stats").Text);
+
+                for (int s = 0; s < 2; s++)
+                {
+                    Visuals<Button>(Find<StackPanel>("WhisperRows")).First(b => Equals(b.Content, "Mark sold")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    Tick();
+                }
+                var rateLimit = DateTime.UtcNow.AddSeconds(5);
+                while (!Find<TextBlock>("WhisperSummary").Text.Contains("115 ex") && DateTime.UtcNow < rateLimit) { Tick(); Thread.Sleep(20); }
+                Tick();
+
+                var wSummary = Find<TextBlock>("WhisperSummary").Text;
+                var sRates = Find<TextBlock>("SessionRates").Text;
+                if (!wSummary.Contains("2 sold") || !wSummary.Contains("115 ex") || !wSummary.Contains("ex/hr") || !wSummary.Contains("maps/hr"))
+                    throw new Exception("WhisperSummary missing ex/hr or maps/hr: " + wSummary);
+                if (!sRates.Contains("2 sold") || !sRates.Contains("115 ex") || !sRates.Contains("ex/hr") || !sRates.Contains("maps/hr"))
+                    throw new Exception("SessionRates missing ex/hr or maps/hr: " + sRates);
+
+                var inviteBtn = Visuals<Button>(Find<StackPanel>("WhisperRows")).First(b => Equals(b.Content, "Invite"));
+                if (!Visuals<Button>(Find<StackPanel>("WhisperRows")).Any(b => Equals(b.Content, "1m"))
+                    || !Visuals<Button>(Find<StackPanel>("WhisperRows")).Any(b => Equals(b.Content, "TY")))
+                    throw new Exception("WhisperRows missing 1m/TY buttons alongside Invite");
+                inviteBtn.RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); Tick();
+                if (Equals(inviteBtn.Content, "✓"))
+                {
+                    try { if (!Clipboard.GetText().StartsWith("/invite Buyer")) throw new Exception("Whisper Invite clipboard mismatch"); }
+                    catch (COMException) { }
+                }
+
+                Find<FrameworkElement>("SessionRates").BringIntoView(); Tick();
+                Render("whispers-session");
+                Visuals<ScrollViewer>(Find<FrameworkElement>("Inspector")).First().ScrollToHome(); Tick();
+                Render("context");
+            }
             Click("ToolsButton"); Click("Tab0");
             // Restore original rare ring for remaining checks
             Private("SetItem", "Item Class: Rings\nRarity: Rare\nTest Ring\nGold Ring\n--------\n+50 to maximum Life\n+10% to Fire Resistance");
@@ -565,7 +622,7 @@ class DesktopCheck : HttpMessageHandler
             ((Button)orb.Content).RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); Tick();
             if (!win.IsVisible || orb.IsVisible) throw new Exception("Floating restore");
         }
-        journal.Remove(chat.Id); folder.Delete(); Directory.Delete(tradeFolder, true);
+        journal.Remove(chat.Id); folder.Delete(true); Directory.Delete(tradeFolder, true);
         app.Shutdown();
         byte[] realProfileAfter = File.Exists(realProfilePath) ? File.ReadAllBytes(realProfilePath) : null;
         bool profileMutated = (realProfileBefore == null) != (realProfileAfter == null)

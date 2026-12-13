@@ -548,6 +548,97 @@ class Check : HttpMessageHandler
             if (buildRoundTrip.Checklist?.Single().Done != true || buildRoundTrip.Tracker?.FireRes != 75 || buildRoundTrip.Tracker?.SpiritMax != 100)
                 throw new Exception("BuildData Checklist/Tracker JSON round-trip failed");
         }
+        // Track 4: PoE 2 1.0 Campaign/Atlas/Anoints data + GameLog.SummarizeSession (maps/hr, ex/hr, PID reset, conversion).
+        {
+            if (Campaign.Acts.Count != 6 || Campaign.Acts.Sum(a => a.steps.Count(s => s.permanent)) < 24)
+                throw new Exception($"Track 4 Campaign permanent count failed: {Campaign.Acts.Sum(a => a.steps.Count(s => s.permanent))}");
+            var act4 = Campaign.Acts.First(a => a.act == 4);
+            var act5 = Campaign.Acts.First(a => a.act == 5);
+            var act6 = Campaign.Acts.First(a => a.act == 6);
+            if (!act4.steps.Any(s => s.zone == "Eye of Hinekora" && s.reward == "+5% Max Mana")
+                || !act5.steps.Any(s => s.zone == "The Blighted Crypt" && s.reward == "+40 Spirit")
+                || !act5.steps.Any(s => s.zone == "The Cisterns" && s.reward == "+5% Max Life")
+                || !act6.steps.Any(s => s.zone == "Oriana's Dream" && s.permanent)
+                || !act6.steps.Any(s => s.title == "The Beast" && s.permanent))
+                throw new Exception("Track 4 Campaign PoE 2 1.0 Act 4-6 steps missing");
+
+            var pinnacle = Atlas.Groups.FirstOrDefault(g => g.group == "Pinnacle bosses");
+            var conquerors = Atlas.Groups.FirstOrDefault(g => g.group == "Conquerors of Wraeclast");
+            var mechanics = Atlas.Groups.FirstOrDefault(g => g.group == "Atlas mechanics");
+            if (pinnacle == null || !pinnacle.entries.Any(e => e.name == "Vessel of Kulemak")
+                || conquerors == null || !new[] { "Sevira", "Rithva", "Eldra", "Laukoto" }.All(n => conquerors.entries.Any(e => e.name.StartsWith(n)))
+                || mechanics == null || mechanics.entries.Count < 4)
+                throw new Exception("Track 4 Atlas groups/entries failed");
+
+            if (Anoints.Recipes.Count < 35
+                || !Anoints.Recipes.Any(r => r.emotions.Any(e => e.StartsWith("Diluted Liquid ")))
+                || !Anoints.Recipes.Any(r => r.emotions.Any(e => e.StartsWith("Potent Liquid ")))
+                || !Anoints.Recipes.Any(r => r.emotions.Any(e => e.StartsWith("Concentrated Liquid "))))
+                throw new Exception($"Track 4 Anoints recipes incomplete: {Anoints.Recipes.Count}");
+            if (!Anoints.Search("lightning").Any(a => a.name == "Wild Storm"))
+                throw new Exception("Wild Storm missing from Anoints.Search");
+
+            var multiRates = new Dictionary<string, QuoteValue>
+            {
+                ["Diluted Liquid Guilt"] = new(0.01m, "divine"),
+                ["Potent Liquid Contempt"] = new(0.05m, "divine"),
+                ["Concentrated Liquid Suffering"] = new(0.10m, "divine")
+            };
+            var augFlesh = Anoints.Recipes.First(r => r.name == "Augmented Flesh");
+            var (mCost, mBreak) = Anoints.Price(augFlesh, multiRates, 0.01m);
+            if (mCost != 0.25m || !mBreak.Contains("Contempt: 5 ex") || !mBreak.Contains("Suffering: 10 ex"))
+                throw new Exception($"Multi-tier Liquid Emotion pricing failed: {mCost} | {mBreak}");
+
+            var sessFile = Path.Combine(Path.GetTempPath(), "ember-session-test.txt");
+            File.WriteAllText(sessFile, string.Join("\n",
+            [
+                "2026/12/13 04:00:00 1 1 [INFO Client 10] : You have entered Mire.",
+                "2026/12/13 04:05:00 2 1 [INFO Client 10] : You have entered Hideout.",
+                "2026/12/13 05:00:00 3 1 [INFO Client 20] : You have entered Mire.",
+                "2026/12/13 05:05:00 4 1 [INFO Client 20] : You have entered Hideout.",
+                "2026/12/13 05:10:00 5 1 [INFO Client 20] : You have entered Steppe.",
+                "2026/12/13 05:15:00 6 1 [INFO Client 20] : You have entered Hideout.",
+                "2026/12/13 05:20:00 7 1 [INFO Client 20] @From Buyer1: Hi, I would like to buy your ItemA listed for 10 exalted in Standard",
+                "2026/12/13 05:22:00 8 1 [INFO Client 20] @From Buyer2: Hi, I would like to buy your ItemB listed for 1 divine in Standard",
+                "2026/12/13 05:24:00 9 1 [INFO Client 20] @From Buyer3: Hi, I would like to buy your ItemC listed for 20 chaos in Standard",
+                "2026/12/13 05:25:00 10 1 [INFO Client 20] @From Buyer4: Hi, I would like to buy your ItemD listed for 10 alchemy in Standard",
+                "2026/12/13 05:26:00 11 1 [INFO Client 20] @From Buyer5: Hi, I would like to buy your ItemE listed for 2 annul in Standard",
+                "2026/12/13 05:28:00 12 1 [INFO Client 20] @From Buyer6: Hi, I would like to buy your ItemF listed for 5 chance in Standard",
+                "2026/12/13 05:30:00 13 1 [INFO Client 20] @From Buyer7: Hi, I would like to buy your ItemG listed for 3 mirror in Standard"
+            ]));
+            var sessLog = GameLog.Read(sessFile);
+            File.Delete(sessFile);
+            if (sessLog.SessionStart != new DateTime(2026, 12, 13, 5, 0, 0)
+                || sessLog.SessionEnd != new DateTime(2026, 12, 13, 5, 30, 0)
+                || sessLog.MapsRun != 2)
+                throw new Exception($"SessionStart/End or PID reset failed: {sessLog.SessionStart}..{sessLog.SessionEnd}, maps={sessLog.MapsRun}");
+
+            var sessRates = new Dictionary<string, QuoteValue>
+            {
+                ["Exalted Orb"] = new(0.01m, "divine"),
+                ["Divine Orb"] = new(1m, "divine"),
+                ["Chaos Orb"] = new(0.005m, "divine"),
+                ["Orb of Alchemy"] = new(0.002m, "divine"),
+                ["Orb of Annulment"] = new(0.05m, "divine"),
+                ["Orb of Chance"] = new(0.004m, "divine")
+            };
+            var soldIds = sessLog.Whispers.Select(w => w.Id).ToHashSet();
+            var pace = GameLog.SummarizeSession(sessLog, soldIds, sessRates);
+            if (pace.MapsPerHour != 4.0
+                || pace.SoldCount != 7
+                || pace.SoldExalted != 134m
+                || pace.ExaltedPerHour != 268m
+                || pace.UnconvertedSummary != "3 mirror")
+                throw new Exception($"SummarizeSession failed: {pace}");
+
+            var whisperOnlyFile = Path.Combine(Path.GetTempPath(), "ember-whisperonly-test.txt");
+            File.WriteAllText(whisperOnlyFile, "[INFO Client 30] @From NoDate: Hi, I would like to buy your Ring listed for 10 exalted in Standard\n2026/12/13 07:00:00 1 1 [INFO Client 30] @From Dated: Hi, I would like to buy your Bow listed for 1 divine in Standard\n");
+            var whisperOnlyLog = GameLog.Read(whisperOnlyFile);
+            File.Delete(whisperOnlyFile);
+            var wPace = GameLog.SummarizeSession(whisperOnlyLog, whisperOnlyLog.Whispers.Select(w => w.Id).ToHashSet(), sessRates, new DateTime(2026, 12, 13, 7, 30, 0));
+            if (wPace.SoldCount != 2 || wPace.SoldExalted != 110m || wPace.MapsPerHour != 0 || wPace.ExaltedPerHour != 220m)
+                throw new Exception($"Whisper-only SummarizeSession failed: {wPace}");
+        }
         app.Shutdown();
         Console.WriteLine("PASS");
     }

@@ -38,31 +38,33 @@
     "act": 4,
     "town": "Kingsmarch",
     "steps": [
-      { "id": "a4-mana", "zone": "Karui Archipelago", "title": "Tidal Shrine", "reward": "+5% Max Mana", "note": "Complete the maritime shrine encounter on the Karui islands for permanent Mana.", "permanent": true },
-      { "id": "a4-tattoos", "zone": "Karui Islands", "title": "Karui Lessons & Tattoos", "reward": "Stat / Flask choice", "note": "Choose your permanent attribute, resistance, or flask recovery bonus on the islands.", "permanent": true },
-      { "id": "a4-passives-1", "zone": "Karui Islands", "title": "Island Side Boss I", "reward": "+2 Passive Points", "note": "Check world-map skull markers across the archipelago for the first Act 4 Book of Specialisation.", "permanent": true },
-      { "id": "a4-passives-2", "zone": "Karui Islands", "title": "Island Side Boss II", "reward": "+2 Passive Points", "note": "Complete the second Act 4 permanent-reward side encounter for +2 Weapon Set Passive Points.", "permanent": true },
-      { "id": "a4-boss", "zone": "Kingsmarch Finale", "title": "Act 4 Finale", "reward": "Act 4 Boss", "note": "Finish the Kingsmarch archipelago storyline to travel to Oriath in Act 5.", "permanent": false }
+      { "id": "a4-mana", "zone": "Eye of Hinekora", "title": "Eye of Hinekora", "reward": "+5% Max Mana", "note": "Complete the Eye of Hinekora shrine encounter on the Karui archipelago for +5% Increased Maximum Mana.", "permanent": true },
+      { "id": "a4-tattoos", "zone": "Abandoned Prison", "title": "Goddess of Justice", "reward": "+30% Flask Recovery", "note": "Recover the Chapel Key in Abandoned Prison and choose +30% Life or Mana Recovery from Flasks.", "permanent": true },
+      { "id": "a4-passives-1", "zone": "Halls of the Dead", "title": "Yama the White", "reward": "+2 Passive Points", "note": "Complete the Tests of Mettle in Halls of the Dead and defeat Yama the White for Ancestral Tattoos and +2 Passive Points.", "permanent": true },
+      { "id": "a4-passives-2", "zone": "Journey's End", "title": "Omniphobia (Dark Mists)", "reward": "+2 Passive Points", "note": "Defeat Omniphobia at Journey's End to claim the Mist-shrouded Tome (+2 Weapon Set Passive Points).", "permanent": true },
+      { "id": "a4-kin", "zone": "Isle of Kin", "title": "The Blind Beast", "reward": "Blank Greater Rune", "note": "Defeat The Blind Beast on Isle of Kin and exchange the Blank Greater Rune with Dannig in Kingsmarch.", "permanent": false },
+      { "id": "a4-whakapanu", "zone": "Whakapanu Island", "title": "Great White One", "reward": "Tribal Medicine", "note": "Defeat the Great White One on Whakapanu Island and return the Shark Fin to Kaimana.", "permanent": false },
+      { "id": "a4-boss", "zone": "Heart of the Tribe", "title": "Tavakai, The Chieftain", "reward": "Act 4 Boss", "note": "Defeat Tavakai in Heart of the Tribe on Ngakanu to sail for Oriath in Act 5.", "permanent": false }
     ]
   },
   {
     "act": 5,
     "town": "The Hideaway (Oriath)",
     "steps": [
-      { "id": "a5-spirit", "zone": "Twilight Order", "title": "Twilight Order Encounter", "reward": "+40 Spirit", "note": "Clear the Twilight Order side area in Oriath for the final +40 Maximum Spirit.", "permanent": true },
-      { "id": "a5-life", "zone": "Oriath", "title": "Oriath Side Area", "reward": "+5% Max Life", "note": "Complete the Oriath permanent-bonus side encounter for +5% Increased Maximum Life.", "permanent": true },
-      { "id": "a5-passives-1", "zone": "Oriath", "title": "Oriath Side Quest I", "reward": "+2 Passive Points", "note": "Follow map reward markers in Oriath for +2 Weapon Set Passive Points.", "permanent": true },
-      { "id": "a5-passives-2", "zone": "Oriath", "title": "Oriath Side Quest II", "reward": "+2 Passive Points", "note": "Complete the second Oriath permanent-reward side quest for +2 Weapon Set Passive Points.", "permanent": true },
-      { "id": "a5-boss", "zone": "Oriath Finale", "title": "Act 5 Finale", "reward": "Act 5 Boss", "note": "Complete Oriath's climax to enter Act 6.", "permanent": false }
+      { "id": "a5-spirit", "zone": "The Blighted Crypt", "title": "Heart of the Blight", "reward": "+40 Spirit", "note": "Clear The Blighted Crypt and use the Gemcrust Skull for the final +40 Maximum Spirit (100 total).", "permanent": true },
+      { "id": "a5-life", "zone": "The Cisterns", "title": "The Vermin Lord", "reward": "+5% Max Life", "note": "Defeat The Vermin Lord, restart the Waterwheel, and return the Mysterious Vial to Elwynian for +5% Maximum Life.", "permanent": true },
+      { "id": "a5-passives-1", "zone": "The Grand Arena", "title": "Thrax, Cyclops of Trarthus", "reward": "+2 Passive Points", "note": "Defeat Thrax, Cyclops of Trarthus in The Grand Arena for +2 Weapon Set Passive Points.", "permanent": true },
+      { "id": "a5-passives-2", "zone": "Den of Pleasure", "title": "Armando, the Showman", "reward": "+2 Passive Points", "note": "Defeat Armando, the Showman in Den of Pleasure for +2 Weapon Set Passive Points.", "permanent": true },
+      { "id": "a5-boss", "zone": "Square of the Saviour", "title": "Lumerius, the Saviour", "reward": "Act 5 Boss", "note": "Defeat Lumerius, the Saviour at the Square of the Saviour to enter Act 6.", "permanent": false }
     ]
   },
   {
     "act": 6,
     "town": "All That Remains",
     "steps": [
-      { "id": "a6-dreams-1", "zone": "Dream Sequence I", "title": "First & Second Dreams", "reward": "+2 Passive Points", "note": "Complete the early dream sequences in Act 6 for +2 Weapon Set Passive Points.", "permanent": true },
-      { "id": "a6-dreams-2", "zone": "Dream Sequence III", "title": "Final Dream Sequence", "reward": "+2 Passive Points", "note": "Complete the third dream sequence for the final +2 Weapon Set Passive Points (24 total).", "permanent": true },
-      { "id": "a6-boss", "zone": "The Beast", "title": "Confront the Beast", "reward": "Endgame Atlas", "note": "Defeat the Beast to finish the PoE 2 1.0 campaign and unlock the Atlas of Worlds.", "permanent": false }
+      { "id": "a6-allies", "zone": "Asala's, Doryani's & Tavakai's Dreams", "title": "Freeing Old Allies", "reward": "Story Progression", "note": "Free Asala, Doryani, and Tavakai across their dream sequences to reach Oriana's Dream.", "permanent": false },
+      { "id": "a6-dreams-1", "zone": "Oriana's Dream", "title": "Oriana, the Fractured", "reward": "+2 Passive Points", "note": "Defeat Oriana, the Fractured in Oriana's Dream for +2 Weapon Set Passive Points.", "permanent": true },
+      { "id": "a6-boss", "zone": "Nexus of Nightmare", "title": "The Beast", "reward": "+2 Passive Points · Endgame Atlas", "note": "Defeat The Beast in Nexus of Nightmare for the final +2 Weapon Set Passive Points (24 total) and unlock the Atlas of Worlds.", "permanent": true }
     ]
   }
 ]

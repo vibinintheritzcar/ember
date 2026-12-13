@@ -881,6 +881,15 @@ public partial class MainWindow
         catch { }
         finally { loadingDelirium = false; }
     }
+    static string StripEmotionPrefix(string emotion)
+    {
+        foreach (var prefix in new[] { "Distilled ", "Diluted Liquid ", "Concentrated Liquid ", "Potent Liquid ", "Liquid " })
+        {
+            if (emotion.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+                return emotion[prefix.Length..];
+        }
+        return emotion;
+    }
     void DrawAnoints()
     {
         AnointRows.Children.Clear();
@@ -894,7 +903,9 @@ public partial class MainWindow
         foreach (var r in matches)
         {
             var (costDiv, breakdown) = Anoints.Price(r, deliriumRates, ex);
-            var card = new Border { Background = Palette.Field, BorderBrush = Palette.Seam, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(6), Padding = new Thickness(9, 6, 9, 6), Margin = new Thickness(0, 2, 0, 2), ToolTip = breakdown == "" ? null : breakdown };
+            var fullEmotions = string.Join(" + ", r.emotions);
+            var tip = breakdown == "" ? fullEmotions : $"{fullEmotions}\n{breakdown}";
+            var card = new Border { Background = Palette.Field, BorderBrush = Palette.Seam, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(6), Padding = new Thickness(9, 6, 9, 6), Margin = new Thickness(0, 2, 0, 2), ToolTip = tip };
             var stack = new StackPanel();
             var top = new DockPanel();
             if (costDiv is decimal cd)
@@ -905,7 +916,7 @@ public partial class MainWindow
             }
             top.Children.Add(Theme.Sized(new TextBlock { Text = r.name, FontWeight = FontWeights.SemiBold, Foreground = Palette.Text, TextTrimming = TextTrimming.CharacterEllipsis }, "SmallSize"));
             stack.Children.Add(top);
-            stack.Children.Add(Theme.Sized(new TextBlock { Text = string.Join(" + ", r.emotions.Select(e => e.Replace("Distilled ", ""))), Foreground = Palette.Gain, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 1, 0, 1) }, "SmallSize"));
+            stack.Children.Add(Theme.Sized(new TextBlock { Text = string.Join(" + ", r.emotions.Select(StripEmotionPrefix)), Foreground = Palette.Gain, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 1, 0, 1) }, "SmallSize"));
             stack.Children.Add(Theme.Sized(new TextBlock { Text = r.effect, Foreground = Palette.Muted, TextWrapping = TextWrapping.Wrap }, "SmallSize"));
             card.Child = stack;
             AnointRows.Children.Add(card);

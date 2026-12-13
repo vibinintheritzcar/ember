@@ -73,8 +73,12 @@ public partial class MainWindow
         LevelFigure.Text = known?.Level.ToString() ?? ""; LevelUnit.Text = "LVL";
         LocationLine.Text = (game.Act == "" ? "" : game.Act + " · ") + (area == "" ? "Not in game yet" : area.Replace("Area level ", "Area\u00A0level\u00A0"));
         EventTime.Text = (profile.Pinned == "" ? "Auto-detected from game" : "Selected character") + (game.LastEvent == "" ? "" : " · " + (DateTime.TryParse(game.LastEvent, System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var when) ? Theme.Ago(when) : game.LastEvent));
-        var pace = game.MapsRun > 0 ? $"{game.MapsRun} {(game.MapsRun == 1 ? "map" : "maps")} · avg {FormatPace(game.AvgMapTime)} · " : "";
+        var sessionPace = GameLog.SummarizeSession(game, soldWhispers, whisperCurrencyRates);
+        var pace = game.MapsRun > 0 ? $"{game.MapsRun} {(game.MapsRun == 1 ? "map" : "maps")} · avg {FormatPace(game.AvgMapTime)} · {sessionPace.MapsPerHour:0.0} maps/hr · " : "";
         Stats.Text = $"{pace}{game.Visits} area {(game.Visits == 1 ? "load" : "loads")} · {game.Levels} {(game.Levels == 1 ? "level-up" : "level-ups")}";
+        UpdateSessionRatesText(sessionPace);
+        if (soldWhispers.Count > 0 && game.Whispers.Any(w => w.Incoming && soldWhispers.Contains(w.Id) && !IsExaltedCurrency(w.Currency)))
+            MaybeEnsureWhisperRates();
         Route.Text = game.Trail.Count == 0 ? "No visits recorded" : string.Join("\n", game.Trail.TakeLast(6).Reverse());
         DrawCampaign();
         if (WhispersExpander.IsExpanded) DrawWhispers();
@@ -192,30 +196,101 @@ public partial class MainWindow
     }
     static string FormatPace(TimeSpan span) => span.TotalMinutes >= 1 ? $"{(int)span.TotalMinutes}m {span.Seconds:00}s" : $"{(int)span.TotalSeconds}s";
     readonly HashSet<string> soldWhispers = [];
+    Dictionary<string, QuoteValue>? whisperCurrencyRates;
+    string whisperRatesLeague = "";
+    DateTime whisperRatesAt, whisperRatesRetryAfter;
+    bool loadingWhisperRates;
+    static bool IsExaltedCurrency(string? cur) => cur != null && cur.Trim().ToLowerInvariant() is "exalted" or "exalted orb" or "ex";
+    void UpdateSessionRatesText(SessionPace pace)
+    {
+        if (pace.SoldCount == 0)
+        {
+            SessionRates.Text = "";
+            SessionRates.Visibility = Visibility.Collapsed;
+            return;
+        }
+        string line = $"{pace.SoldCount} sold · {pace.SoldExalted:0.#} ex ({pace.ExaltedPerHour:0.#} ex/hr) · {pace.MapsPerHour:0.0} maps/hr";
+        if (pace.UnconvertedSummary != "") line += $" + {pace.UnconvertedSummary}";
+        SessionRates.Text = line;
+        SessionRates.Visibility = Visibility.Visible;
+    }
+    async void MaybeEnsureWhisperRates()
+    {
+        if (loadingWhisperRates || DateTime.UtcNow < whisperRatesRetryAfter) return;
+        string targetLeague = currentLeague != "" ? currentLeague : profile.Prefs.League;
+        if (whisperCurrencyRates != null && (targetLeague == "" || whisperRatesLeague == targetLeague) && DateTime.UtcNow - whisperRatesAt < TimeSpan.FromMinutes(5))
+            return;
+        loadingWhisperRates = true;
+        try
+        {
+            var league = await PriceLeague(CancellationToken.None);
+            if (league == "") return;
+            if (whisperCurrencyRates != null && whisperRatesLeague == league && DateTime.UtcNow - whisperRatesAt < TimeSpan.FromMinutes(5))
+                return;
+            var table = await knowledge.Table(league, "Currency");
+            whisperCurrencyRates = table;
+            whisperRatesLeague = league;
+            whisperRatesAt = DateTime.UtcNow;
+            if (Inspector.IsVisible)
+            {
+                var pace = GameLog.SummarizeSession(game, soldWhispers, whisperCurrencyRates);
+                UpdateSessionRatesText(pace);
+                if (WhispersExpander.IsExpanded) DrawWhispers();
+            }
+        }
+        catch
+        {
+            whisperRatesRetryAfter = DateTime.UtcNow.AddMinutes(2);
+        }
+        finally
+        {
+            loadingWhisperRates = false;
+        }
+    }
     void DrawWhispers()
     {
         WhisperRows.Children.Clear();
         var list = game.Whispers;
         var sold = list.Where(w => w.Incoming && soldWhispers.Contains(w.Id)).ToList();
+        var sessionPace = GameLog.SummarizeSession(game, soldWhispers, whisperCurrencyRates);
+        UpdateSessionRatesText(sessionPace);
         if (list.Count == 0)
         {
             WhisperSummary.Text = "No trade whispers logged in Client.txt yet. Incoming and outgoing trade messages appear here automatically.";
             return;
         }
-        var totals = sold.GroupBy(w => w.Currency).Select(g => $"{g.Sum(x => x.Amount):0.##} {g.Key}");
-        WhisperSummary.Text = sold.Count == 0
-            ? $"{list.Count} recent {(list.Count == 1 ? "whisper" : "whispers")} · click Mark sold to track session earnings"
-            : $"{list.Count} recent whispers · {sold.Count} sold ({string.Join(", ", totals)})";
+        if (sold.Any(w => !IsExaltedCurrency(w.Currency)))
+            MaybeEnsureWhisperRates();
+        if (sold.Count == 0)
+        {
+            string mapRate = sessionPace.MapsRun > 0 ? $" · {sessionPace.MapsPerHour:0.0} maps/hr" : "";
+            WhisperSummary.Text = $"{list.Count} recent {(list.Count == 1 ? "whisper" : "whispers")}{mapRate} · click Mark sold to track session earnings";
+        }
+        else
+        {
+            string rateSummary = $"{sold.Count} sold · {sessionPace.SoldExalted:0.#} ex ({sessionPace.ExaltedPerHour:0.#} ex/hr) · {sessionPace.MapsPerHour:0.0} maps/hr";
+            if (sessionPace.UnconvertedSummary != "") rateSummary += $" + {sessionPace.UnconvertedSummary}";
+            WhisperSummary.Text = $"{list.Count} recent {(list.Count == 1 ? "whisper" : "whispers")} · {rateSummary}";
+        }
         foreach (var w in list.AsEnumerable().Reverse().Take(10))
         {
             bool isSold = soldWhispers.Contains(w.Id);
-            var row = new DockPanel { Margin = new Thickness(0, 4, 0, 4) };
+            var row = new StackPanel { Margin = new Thickness(0, 4, 0, 5) };
+            var top = new DockPanel();
+            var price = Theme.Sized(new TextBlock { Text = $"{w.Amount:0.##} {w.Currency}", FontWeight = FontWeights.SemiBold, Foreground = w.Incoming ? Palette.Gain : Palette.Muted, TextAlignment = TextAlignment.Right, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 0, 0) }, "SmallSize");
+            System.Windows.Documents.Typography.SetNumeralAlignment(price, FontNumeralAlignment.Tabular);
+            DockPanel.SetDock(price, Dock.Right); top.Children.Add(price);
+            var info = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+            info.Children.Add(Theme.Sized(new TextBlock { Text = w.Item, FontWeight = FontWeights.Medium, TextTrimming = TextTrimming.CharacterEllipsis }, "BodySize"));
+            info.Children.Add(Theme.Sized(new TextBlock { Text = $"{(w.Incoming ? "From" : "To")} {w.Player} · {Theme.Ago(w.At)}", Foreground = Palette.Muted, TextTrimming = TextTrimming.CharacterEllipsis }, "SmallSize"));
+            top.Children.Add(info);
+            row.Children.Add(top);
             if (w.Incoming)
             {
-                var actions = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(6, 0, 0, 0) };
+                var actions = new WrapPanel { Margin = new Thickness(0, 4, 0, 0) };
                 Button QuickCopy(string label, string reply, string tip)
                 {
-                    var b = new Button { Style = (Style)FindResource("Small"), Content = label, Padding = new Thickness(7, 3, 7, 3), Margin = new Thickness(0, 0, 4, 0), ToolTip = tip };
+                    var b = new Button { Style = (Style)FindResource("Small"), Content = label, Padding = new Thickness(7, 2, 7, 2), Margin = new Thickness(0, 0, 4, 2), ToolTip = tip };
                     b.Click += (_, _) =>
                     {
                         try { Clipboard.SetText(reply); b.Content = "✓"; Dispatcher.BeginInvoke(async () => { await Task.Delay(1000); b.Content = label; }); }
@@ -223,6 +298,7 @@ public partial class MainWindow
                     };
                     return b;
                 }
+                actions.Children.Add(QuickCopy("Invite", $"/invite {w.Player}", $"Copy '/invite {w.Player}' to clipboard"));
                 actions.Children.Add(QuickCopy("1m", $"@{w.Player} One moment, finishing a map!", "Copy 'one moment' whisper reply to clipboard"));
                 actions.Children.Add(QuickCopy("TY", $"@{w.Player} Thanks for the trade, gl!", "Copy 'thanks for the trade' reply to clipboard"));
                 var btn = new Button
@@ -230,21 +306,15 @@ public partial class MainWindow
                     Style = (Style)FindResource("Small"),
                     Content = isSold ? "Sold" : "Mark sold",
                     Foreground = isSold ? Palette.Gain : Palette.Text,
-                    Padding = new Thickness(8, 3, 8, 3),
+                    Padding = new Thickness(8, 2, 8, 2),
+                    Margin = new Thickness(0, 0, 0, 2),
                     VerticalAlignment = VerticalAlignment.Center
                 };
                 var wid = w.Id;
                 btn.Click += (_, _) => { if (!soldWhispers.Add(wid)) soldWhispers.Remove(wid); DrawWhispers(); };
                 actions.Children.Add(btn);
-                DockPanel.SetDock(actions, Dock.Right); row.Children.Add(actions);
+                row.Children.Add(actions);
             }
-            var price = Theme.Sized(new TextBlock { Text = $"{w.Amount:0.##} {w.Currency}", FontWeight = FontWeights.SemiBold, Foreground = w.Incoming ? Palette.Gain : Palette.Muted, TextAlignment = TextAlignment.Right, VerticalAlignment = VerticalAlignment.Center }, "SmallSize");
-            System.Windows.Documents.Typography.SetNumeralAlignment(price, FontNumeralAlignment.Tabular);
-            DockPanel.SetDock(price, Dock.Right); row.Children.Add(price);
-            var info = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0) };
-            info.Children.Add(Theme.Sized(new TextBlock { Text = w.Item, FontWeight = FontWeights.Medium, TextTrimming = TextTrimming.CharacterEllipsis }, "BodySize"));
-            info.Children.Add(Theme.Sized(new TextBlock { Text = $"{(w.Incoming ? "From" : "To")} {w.Player} · {Theme.Ago(w.At)}", Foreground = Palette.Muted, TextTrimming = TextTrimming.CharacterEllipsis }, "SmallSize"));
-            row.Children.Add(info);
             WhisperRows.Children.Add(row);
         }
     }

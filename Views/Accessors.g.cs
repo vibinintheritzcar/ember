@@ -209,6 +209,7 @@ public partial class MainWindow
     TextBlock WhisperSummary => Inspector.WhisperSummary;
     StackPanel WhisperRows => Inspector.WhisperRows;
     TextBlock Stats => Inspector.Stats;
+    TextBlock SessionRates => Inspector.SessionRates;
     TextBlock Route => Inspector.Route;
     TextBlock Shared => Inspector.Shared;
     Button TogglePayload => Inspector.TogglePayload;

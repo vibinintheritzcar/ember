@@ -5,7 +5,7 @@ namespace Ember;
 
 public record AnointRecipe(string name, string[] emotions, string effect);
 
-/// Curated offline PoE 2 1.0 Distilled Emotion amulet anoint recipes bundled as an embedded resource.
+/// Curated offline PoE 2 1.0 Liquid Emotion amulet anoint recipes bundled as an embedded resource.
 public static class Anoints
 {
     static readonly Lazy<List<AnointRecipe>> Data = new(Load);
@@ -40,9 +40,9 @@ public static class Anoints
         foreach (var emotion in recipe.emotions)
         {
             var word = emotion.Split(' ', StringSplitOptions.RemoveEmptyEntries).LastOrDefault() ?? emotion;
-            var match = deliriumRates.FirstOrDefault(p =>
-                p.Key.Equals(emotion, StringComparison.OrdinalIgnoreCase)
-                || (!p.Key.StartsWith("Ancient ", StringComparison.OrdinalIgnoreCase) && p.Key.EndsWith(" " + word, StringComparison.OrdinalIgnoreCase)));
+            var match = deliriumRates.FirstOrDefault(p => p.Key.Equals(emotion, StringComparison.OrdinalIgnoreCase));
+            if (match.Value == null)
+                match = deliriumRates.FirstOrDefault(p => !p.Key.StartsWith("Ancient ", StringComparison.OrdinalIgnoreCase) && p.Key.EndsWith(" " + word, StringComparison.OrdinalIgnoreCase));
             if (match.Value == null) return (null, "");
             total += match.Value.Value;
             string each = match.Value.Value >= 1 || exaltedInDivine <= 0
