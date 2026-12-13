@@ -29,6 +29,7 @@ public partial class MainWindow
     Button PromptArea => Chat.PromptArea;
     StackPanel Transcript => Chat.Transcript;
     TextBox Search => Library.Search;
+    TextBlock SearchHint => Library.SearchHint;
     TextBlock Totals => Library.Totals;
     StackPanel Results => Library.Results;
     Button WorkbenchShot => Toolkit.WorkbenchShot;
@@ -148,8 +149,8 @@ public partial class MainWindow
     StackPanel PriceHistorySection => Toolkit.PriceHistorySection;
     TextBlock PriceHistoryMeta => Toolkit.PriceHistoryMeta;
     StackPanel PriceHistoryRows => Toolkit.PriceHistoryRows;
-    Expander ManualEstimateExpander => Toolkit.ManualEstimateExpander;
     Button ReviewPrice => Toolkit.ReviewPrice;
+    Expander ManualEstimateExpander => Toolkit.ManualEstimateExpander;
     TextBox Asks => Toolkit.Asks;
     Button EstimateButton => Toolkit.EstimateButton;
     Button MarketAction => Toolkit.MarketAction;

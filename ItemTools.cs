@@ -280,8 +280,13 @@ public partial class MainWindow
         var lines = delta.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         if (lines.Length == 0) return;
         var head = System.Text.RegularExpressions.Regex.Match(lines[0], @"^([+\-−]?[\d.,]+%?)\s+(?:to\s+)?(.*)$");
-        if (head.Success) { DeltaFigure.Text = head.Groups[1].Value; DeltaUnit.Text = head.Groups[2].Value.Replace("maximum ", ""); }
-        foreach (var line in lines) DeltaRows.Children.Add(Marked(line, Palette.Ink, Palette.Oxblood));
+        if (head.Success)
+        {
+            DeltaFigure.Text = head.Groups[1].Value;
+            DeltaFigure.Foreground = head.Groups[1].Value.StartsWith('-') || head.Groups[1].Value.StartsWith('−') ? Palette.Warn : Palette.Gain;
+            DeltaUnit.Text = head.Groups[2].Value.Replace("maximum ", "");
+        }
+        foreach (var line in lines) DeltaRows.Children.Add(Marked(line, Palette.Gain, Palette.Warn));
     }
     /// A line with a drawn trend marker: up for gains, down (in the warning tone) for losses.
     public static FrameworkElement Marked(string text, Brush up, Brush down)
@@ -335,18 +340,19 @@ public partial class MainWindow
         using var output = new MemoryStream(); encoder.Save(output);
         return ("data:image/jpeg;base64," + Convert.ToBase64String(output.ToArray()), image);
     }
-    void AttachImage(Stream file)
+    void AttachImage(Stream file, bool stayInWorkbench = false)
     {
         (shot, Thumbnail.Source) = EncodeImage(file);
         AttachmentStrip.Visibility = Visibility.Visible;
-        Cancel(this, new());
+        ReviewStatus();
+        if (!stayInWorkbench) Cancel(this, new());
         if (ModelInfo()?.vision != true) Warn("A Vision model is required. Open Settings to choose one.");
     }
     void ChooseImage(object sender, RoutedEventArgs e)
     {
         var dialog = new OpenFileDialog { Filter = "Game screenshots|*.png;*.jpg;*.jpeg;*.bmp" };
         if (dialog.ShowDialog(this) != true) return;
-        try { using var file = dialog.OpenFile(); if (file.Length > 30 * 1024 * 1024) { Warn("Choose an image under 30 MB."); return; } AttachImage(file); }
+        try { using var file = dialog.OpenFile(); if (file.Length > 30 * 1024 * 1024) { Warn("Choose an image under 30 MB."); return; } AttachImage(file, stayInWorkbench: sender == WorkbenchShot); }
         catch { Warn("Unable to read this screenshot."); }
     }
     void ClearShot() { shot = null; ReviewStatus(); Thumbnail.Source = null; AttachmentStrip.Visibility = Visibility.Collapsed; }

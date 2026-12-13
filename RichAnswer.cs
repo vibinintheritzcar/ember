@@ -94,7 +94,7 @@ public static class RichAnswer
                     {
                         var marked = new DockPanel();
                         var mark = new Icon(plain.StartsWith('+') ? "up" : "down", 12) { Margin = new Thickness(0, 7, 9, 0), VerticalAlignment = VerticalAlignment.Top };
-                        TextElement.SetForeground(mark, plain.StartsWith('+') ? Palette.Muted : Palette.Warn);
+                        TextElement.SetForeground(mark, plain.StartsWith('+') ? Palette.Gain : Palette.Warn);
                         DockPanel.SetDock(mark, Dock.Left); marked.Children.Add(mark); marked.Children.Add(line); root.Children.Add(marked);
                         continue;
                     }
@@ -105,7 +105,7 @@ public static class RichAnswer
             else
             {
                 var block = Text(node);
-                if (node.Name.StartsWith("h")) { block.FontWeight = FontWeights.SemiBold; block.FontFamily = Palette.Label; block.SetResourceReference(TextBlock.FontSizeProperty, "SectionSize"); block.Margin = new Thickness(0, 9, 0, 5); }
+                if (node.Name.StartsWith("h")) { block.FontWeight = FontWeights.SemiBold; block.FontFamily = Palette.Body; block.SetResourceReference(TextBlock.FontSizeProperty, "SectionSize"); block.Margin = new Thickness(0, 9, 0, 5); }
                 root.Children.Add(block);
             }
         }

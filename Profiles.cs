@@ -25,6 +25,7 @@ public partial class MainWindow
                 Warn("Profile changed. Started a fresh chat and detached the previous item.");
             }
             active = key;
+            chosenAct = null;
             conversation = null;
             if (Library.IsVisible) { Library.Visibility = Visibility.Collapsed; Chat.Visibility = Visibility.Visible; }
             if (Toolkit.IsVisible) DrawItems();
@@ -34,8 +35,23 @@ public partial class MainWindow
         Player.Text = !profile.IncludeCharacter ? "Character hidden" : character == "" ? (active == "" ? "No character detected" : active) : character;
         LeagueLine.Text = currentLeague == "" ? "" : "· " + currentLeague;
         Player.ToolTip = active == "" ? "Choose a character in My build" : active + " · Active character";
-        Zone.Text = !profile.IncludeArea ? "Area hidden" : area == "" ? "Not in game yet" : area;
+        Zone.Text = !profile.IncludeArea ? "Area hidden" : area == "" ? "Waiting for game" : area;
         Zone.ToolTip = game.Act + "  " + Zone.Text;
+        if (logError)
+        {
+            StatusOrb.Fill = Palette.Warn;
+            StatusOrb.ToolTip = "Error reading Client.txt — check Settings";
+        }
+        else if (Game.GameWindow() != 0 || area != "")
+        {
+            StatusOrb.Fill = Palette.Gain;
+            StatusOrb.ToolTip = "Connected to Path of Exile 2";
+        }
+        else
+        {
+            StatusOrb.Fill = Palette.Amber;
+            StatusOrb.ToolTip = "Waiting for Path of Exile 2";
+        }
         BuildBadge.ToolTip = active == "" ? "Character profiles" : active;
         if (Inspector.IsVisible) RenderInspector();
     }

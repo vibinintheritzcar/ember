@@ -57,18 +57,28 @@ public partial class MainWindow
         }
         return 0;
     }
+    bool logError;
     void ReadArea()
     {
+        logError = false;
         try
         {
-            if ((profile.IncludeArea || profile.IncludeCharacter) && File.Exists(profile.Log))
+            if (profile.IncludeArea || profile.IncludeCharacter)
             {
-                var time = File.GetLastWriteTimeUtc(profile.Log);
-                if (time != stamp) { game = GameLog.Read(profile.Log); stamp = time; }
+                if (File.Exists(profile.Log))
+                {
+                    var time = File.GetLastWriteTimeUtc(profile.Log);
+                    if (time != stamp) { game = GameLog.Read(profile.Log); stamp = time; }
+                }
+                else
+                {
+                    game = new(); stamp = default;
+                    if (!string.IsNullOrWhiteSpace(profile.Log)) logError = true;
+                }
             }
             else { game = new(); stamp = default; }
         }
-        catch { game = new(); stamp = default; }
+        catch { game = new(); stamp = default; logError = true; }
         UpdateGame();
     }
     /// "meta/muse-ember-1.1:free" reads as "muse-ember-1.1"; the router id reads as "auto (free)".

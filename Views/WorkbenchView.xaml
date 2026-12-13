@@ -193,10 +193,10 @@
       <TextBlock x:Name="PriceHistoryMeta" Style="{StaticResource Hint}" Margin="0,0,0,6"/>
       <StackPanel x:Name="PriceHistoryRows"/>
      </StackPanel>
-     <Expander x:Name="ManualEstimateExpander" Header="Estimate from pasted prices" Margin="0,14,0,4">
+     <Button x:Name="ReviewPrice" Content="Send screenshot to AI for price review" Visibility="Collapsed" Margin="0,10,0,0"/>
+     <Expander x:Name="ManualEstimateExpander" Header="Estimate from pasted prices" Margin="0,12,0,4">
       <StackPanel>
        <TextBlock Style="{StaticResource Roomy}" Margin="0,2,0,4" Text="Paste at least three similar prices (8 ex, 10 ex, 12 ex) or complete English items with ~price notes."/>
-       <Button x:Name="ReviewPrice" Content="Send screenshot to AI for price review" Visibility="Collapsed" Margin="0,6,0,0"/>
        <TextBox x:Name="Asks" Height="64" MaxLength="18000" AcceptsReturn="True" VerticalScrollBarVisibility="Auto" AutomationProperties.Name="Comparable prices"/>
        <DockPanel Margin="0,4,0,0">
         <Button x:Name="EstimateButton" DockPanel.Dock="Left" Style="{StaticResource Small}" Content="Calculate range" Margin="0,0,8,0"/>

@@ -37,8 +37,11 @@
      <DockPanel Margin="18,10,8,10">
       <Button x:Name="HideButton" DockPanel.Dock="Right" Style="{StaticResource Ghost}" VerticalAlignment="Center" ToolTip="Hide in system tray" AutomationProperties.Name="Hide in system tray"><e:Icon Kind="close"/></Button>
       <StackPanel VerticalAlignment="Center">
-       <TextBlock x:Name="Player" FontWeight="SemiBold" FontSize="14.5" TextTrimming="CharacterEllipsis" ToolTip="Last level-up in Client.txt. May belong to a previous character."/>
-       <StackPanel Orientation="Horizontal" Margin="0,2,0,0" Visibility="{DynamicResource RoomyVis}">
+       <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+        <Ellipse x:Name="StatusOrb" Width="8" Height="8" VerticalAlignment="Center" Margin="0,1,7,0" Fill="{x:Static e:Palette.Amber}" ToolTip="Waiting for Path of Exile 2"/>
+        <TextBlock x:Name="Player" FontWeight="SemiBold" FontSize="14.5" TextTrimming="CharacterEllipsis" ToolTip="Active character"/>
+       </StackPanel>
+       <StackPanel Orientation="Horizontal" Margin="15,2,0,0" Visibility="{DynamicResource RoomyVis}">
         <TextBlock x:Name="Zone" Foreground="{x:Static e:Palette.Muted}" FontSize="{DynamicResource SmallSize}" TextTrimming="CharacterEllipsis"/>
         <TextBlock x:Name="LeagueLine" Foreground="{x:Static e:Palette.Faint}" FontSize="{DynamicResource SmallSize}" TextTrimming="CharacterEllipsis" Margin="6,0,0,0"/>
        </StackPanel>

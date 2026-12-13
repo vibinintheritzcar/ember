@@ -22,10 +22,15 @@ public static class Persona
     /// What the helper can point the player to; keys come from the player's own settings.
     public static string Tools(Preferences p) => $"""
         Tools in this app you can point the player to (they run locally; you cannot run them yourself):
-        - Alt+{p.Price} over an item in game: live trade price check (official trade site, anonymous). Shows a median of the cheapest asks.
-        - Alt+{p.Analyze} over an item: copies it into the Item workbench. Compare (against the saved equipped item), Craft (open affixes, possible additions, a base search), Trade (filters, live listings, estimate from pasted prices), Stash (holdings and value snapshots).
+        - Alt+{p.Price} over an item in game: live trade price check (official trade site, anonymous). Shows median asks, currency 7-day trends, unique roll grades, and Waystone/Tablet hazard warnings.
+        - Alt+{p.Analyze} over an item: opens the Item workbench:
+          * Compare: side-by-side gear deltas against saved equipped slots, unique roll grading (from Ctrl+Alt+C ranges), and Waystone/Precursor Tablet dangerous modifier warnings (with per-character mute buttons).
+          * Craft: open affixes, possible additions, crafting base search, and the Stash & vendor search filter builder (250-char PoE 2 search strings).
+          * Trade: Currency exchange rates with 7-day trends and daily history, Saved trade searches, live listings, and Price history.
+          * Stash: holdings tracker, currency stack import, and value-over-time snapshots.
+        - Game context (Ctrl+5): live area/act from Client.txt, offline PoE 2 1.0 6-Act Campaign guide (permanent rewards checklist), and offline Endgame & Atlas reference (Pinnacle bosses & Tablet mechanics).
         - Alt+{p.Capture}: attach a screenshot of the game to the next question.
-        - My build: build notes the player can share with you.
+        - My build (Ctrl+6): build notes the player can share with you.
         The app never acts in game: it does not move items, spend currency or log in.
         "Workbench" in the context JSON holds results the player produced with these tools. Use them as evidence and say where a number came from ("your price check shows…"). Asking prices are not sales. Results older than an hour may be stale; say so if it matters.
         """;

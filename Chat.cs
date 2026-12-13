@@ -60,7 +60,9 @@ public partial class MainWindow
         Warn(); var previous = active; ReadArea();
         if (previous != active) { Warn("Profile changed. Check the active build and send again."); return; }
         var messages = Preview(q);
-        pending = new(); Send.Content = new Icon("stop"); Send.ToolTip = "Stop"; Input.IsReadOnly = true; ToolsButton.IsEnabled = AttachmentStrip.IsEnabled = Attach.IsEnabled = false; Inspect.IsEnabled = BuildBadge.IsEnabled = false;
+        pending = new(); Send.Content = new Icon("stop"); Send.ToolTip = "Stop"; Input.IsReadOnly = true;
+        ToolsButton.IsEnabled = NavStash.IsEnabled = ChatLog.IsEnabled = NavSettings.IsEnabled = Inspect.IsEnabled = BuildBadge.IsEnabled = false;
+        AttachmentStrip.IsEnabled = Attach.IsEnabled = ShotButton.IsEnabled = Plus.IsEnabled = false;
         Welcome.Visibility = Visibility.Collapsed;
         var question = Bubble("You" + (shot != null ? " · Screenshot" : "") + (item == "" ? "" : " · " + Context.ItemTitle(item)), q);
         Input.Clear();
@@ -116,7 +118,9 @@ public partial class MainWindow
         }
         finally
         {
-            pending.Dispose(); pending = null; UpdateGame(); Send.Content = new Icon("send"); Send.ToolTip = "Send question"; Input.IsReadOnly = false; ToolsButton.IsEnabled = AttachmentStrip.IsEnabled = Attach.IsEnabled = true; Inspect.IsEnabled = BuildBadge.IsEnabled = true; Input.Focus();
+            pending.Dispose(); pending = null; UpdateGame(); Send.Content = new Icon("send"); Send.ToolTip = "Send question"; Input.IsReadOnly = false;
+            ToolsButton.IsEnabled = NavStash.IsEnabled = ChatLog.IsEnabled = NavSettings.IsEnabled = Inspect.IsEnabled = BuildBadge.IsEnabled = true;
+            AttachmentStrip.IsEnabled = Attach.IsEnabled = ShotButton.IsEnabled = Plus.IsEnabled = true; Input.Focus();
         }
     }
 }

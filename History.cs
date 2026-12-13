@@ -19,6 +19,7 @@ public partial class MainWindow
     void FilterHistory(object? sender = null, TextChangedEventArgs? e = null)
     {
         if (Results == null) return;
+        SearchHint.Visibility = Search.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
         Results.Children.Clear();
         var matches = archive.Where(c => c.Matches(Search.Text.Trim())).ToList();
         var usage = matches.SelectMany(c => c.Turns).Select(t => t.Usage).ToArray();

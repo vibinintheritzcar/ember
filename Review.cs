@@ -57,6 +57,7 @@ public partial class MainWindow
             if (shot != image || league != currentLeague || target.Text != "" || source.IsCancellationRequested) return;
             target.Text = Review.Parse(answer, stash, known);
             if (stash) StackExpander.IsExpanded = true;
+            else ManualEstimateExpander.IsExpanded = true;
             target.BringIntoView(); target.Focus();
             Warn((target.Text == "" ? "No legible supported rows. Enter them manually." : "Check each row against the screenshot before using it.") + " " + usage?.Label);
             ClearShot();

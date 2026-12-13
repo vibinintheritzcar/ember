@@ -5,6 +5,7 @@
   <Grid DockPanel.Dock="Top" Margin="0,10,0,0">
    <TextBox x:Name="Search" Padding="32,7,9,7" TextWrapping="NoWrap" AutomationProperties.Name="Search history"/>
    <e:Icon Kind="search" Width="16" Height="16" HorizontalAlignment="Left" Margin="11,0,0,0" IsHitTestVisible="False" TextElement.Foreground="{x:Static e:Palette.Faint}"/>
+   <TextBlock x:Name="SearchHint" Text="Search chat history" Margin="33,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False" Foreground="{x:Static e:Palette.Faint}"/>
   </Grid>
   <TextBlock DockPanel.Dock="Top" x:Name="Totals" Style="{StaticResource Hint}" Margin="0,6,0,12"/>
   <ScrollViewer Style="{StaticResource Overlay}"><StackPanel x:Name="Results"/></ScrollViewer>
