@@ -122,6 +122,23 @@
        <TextBlock x:Name="RegexCount" Style="{StaticResource Hint}" Margin="0,2,0,0"/>
       </StackPanel>
      </Expander>
+     <Expander x:Name="AnointExpander" Header="Amulet anoints &amp; Spirit" Margin="0,10,0,0">
+      <StackPanel>
+       <Grid Margin="0,6,0,4">
+        <TextBox x:Name="AnointSearch" Padding="32,7,9,7" TextWrapping="NoWrap" MaxLength="60" AutomationProperties.Name="Search amulet anoints"/>
+        <e:Icon Kind="search" Width="16" Height="16" HorizontalAlignment="Left" Margin="11,0,0,0" IsHitTestVisible="False" TextElement.Foreground="{x:Static e:Palette.Faint}"/>
+        <TextBlock x:Name="AnointSearchHint" Text="Search notable or effect" Margin="33,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False" Foreground="{x:Static e:Palette.Faint}"/>
+       </Grid>
+       <StackPanel x:Name="AnointRows" Margin="0,2,0,8"/>
+       <TextBlock Style="{StaticResource Field}" Text="Spirit budget" Margin="0,4,0,4"/>
+       <Grid>
+        <Grid.ColumnDefinitions><ColumnDefinition Width="92"/><ColumnDefinition Width="8"/><ColumnDefinition/></Grid.ColumnDefinitions>
+        <TextBox x:Name="SpiritMax" Text="100" MaxLength="4" TextWrapping="NoWrap" ToolTip="Total Spirit from gear and campaign" AutomationProperties.Name="Total Spirit"/>
+        <TextBox x:Name="SpiritCosts" Grid.Column="2" Text="30, 30" MaxLength="60" TextWrapping="NoWrap" ToolTip="Comma-separated Spirit costs of active buffs (e.g. 30, 30, 60)" AutomationProperties.Name="Active Spirit costs"/>
+       </Grid>
+       <TextBlock x:Name="SpiritResult" Style="{StaticResource Hint}" Margin="0,4,0,0"/>
+      </StackPanel>
+     </Expander>
     </StackPanel>
 
     <StackPanel x:Name="TradePage" Visibility="Collapsed">

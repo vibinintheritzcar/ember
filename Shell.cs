@@ -21,6 +21,7 @@ public partial class MainWindow
         Inspect.Click += (s, e) => Go(InspectContext);
         BuildBadge.Click += EditBuild;
         NavSettings.Click += Settings;
+        HelpButton.Click += ToggleHelp; CloseHelp.Click += ToggleHelp;
         MinimizeButton.Click += Minimize;
         HideButton.Click += Quit;
         Plus.Click += NewChat;
@@ -56,6 +57,9 @@ public partial class MainWindow
         RegexMode.SelectionChanged += (_, _) => DrawRegexOptions();
         RegexExpander.Expanded += (_, _) => { if (RegexOptions.Children.Count == 0) DrawRegexOptions(); };
         CopyRegex.Click += CopyGeneratedRegex;
+        AnointSearch.TextChanged += (_, _) => { AnointSearchHint.Visibility = Shown(AnointSearch.Text == ""); DrawAnoints(); };
+        AnointExpander.Expanded += (_, _) => { DrawAnoints(); UpdateSpirit(); };
+        SpiritMax.TextChanged += (_, _) => UpdateSpirit(); SpiritCosts.TextChanged += (_, _) => UpdateSpirit();
         BaseRarity.ItemsSource = new[] { "Normal", "Magic", "Either" }.Select(x => new Option(x, x)); BaseRarity.SelectedIndex = 0;
         ReviewPrice.Click += ReadImage; ReviewStacks.Click += ReadImage;
         EstimateButton.Click += EstimateRare;
@@ -75,6 +79,7 @@ public partial class MainWindow
 
         // Settings
         CloseSettings.Click += Cancel; SaveSettings.Click += Save; KeyLink.Click += GetKey; BrowseButton.Click += Browse;
+        ExportProfile.Click += ExportBundle; ImportProfile.Click += ImportBundle;
         VisionOnly.Checked += FilterVision; VisionOnly.Unchecked += FilterVision;
         ModelSearch.TextChanged += SearchModels; ModelSearch.PreviewKeyDown += ModelKeys; Model.SelectionChanged += ModelPicked; Model.AddHandler(System.Windows.Controls.Primitives.ButtonBase.ClickEvent, new RoutedEventHandler(StarModel));
     }

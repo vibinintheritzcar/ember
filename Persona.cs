@@ -25,10 +25,12 @@ public static class Persona
         - Alt+{p.Price} over an item in game: live trade price check (official trade site, anonymous). Shows median asks, currency 7-day trends, unique roll grades, and Waystone/Tablet hazard warnings.
         - Alt+{p.Analyze} over an item: opens the Item workbench:
           * Compare: side-by-side gear deltas against saved equipped slots, unique roll grading (from Ctrl+Alt+C ranges), and Waystone/Precursor Tablet dangerous modifier warnings (with per-character mute buttons).
-          * Craft: open affixes, possible additions, crafting base search, and the Stash & vendor search filter builder (250-char PoE 2 search strings).
-          * Trade: Currency exchange rates with 7-day trends and daily history, Saved trade searches, live listings, and Price history.
+          * Craft: open affixes, possible additions, crafting base search, Stash & vendor search filter builder, and Amulet anoints & Spirit budget calculator.
+          * Trade: Currency exchange rates with 7-day trends and daily history, Saved trade searches, live listings (with pseudo-stats like total Elemental Resistance), and Price history.
           * Stash: holdings tracker, currency stack import, and value-over-time snapshots.
-        - Game context (Ctrl+5): live area/act from Client.txt, offline PoE 2 1.0 6-Act Campaign guide (permanent rewards checklist), and offline Endgame & Atlas reference (Pinnacle bosses & Tablet mechanics).
+        - Game context (Ctrl+5): live area/act and map clear pace from Client.txt, offline PoE 2 1.0 6-Act Campaign guide (permanent rewards checklist), offline Endgame & Atlas reference (Pinnacle bosses & Tablet mechanics), and read-only Trade whispers & session sales log.
+        - Keyboard shortcuts: click the ? icon at the bottom of the left rail anytime.
+        - Settings (Ctrl+7): model picker, shortcuts, compact layout, and portable profile Export/Import (excludes API key).
         - Alt+{p.Capture}: attach a screenshot of the game to the next question.
         - My build (Ctrl+6): build notes the player can share with you.
         The app never acts in game: it does not move items, spend currency or log in.

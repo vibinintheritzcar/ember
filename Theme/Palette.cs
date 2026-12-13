@@ -78,6 +78,7 @@ public class Icon : Viewbox
         ["up"] = "M12,5 L20,18 L4,18 Z",
         ["down"] = "M12,19 L20,6 L4,6 Z",
         ["trash"] = "M3,6 L21,6 M19,6 L19,20 A2,2 0 0 1 17,22 L7,22 A2,2 0 0 1 5,20 L5,6 M8,6 L8,4 A2,2 0 0 1 10,2 L14,2 A2,2 0 0 1 16,4 L16,6",
+        ["help"] = "M12,22 A10,10 0 1 1 12,2 A10,10 0 1 1 12,22 Z M9.09,9 A3,3 0 0 1 14.92,10 C14.92,12 12,13 12,13 M12,17 L12.01,17",
     };
     static readonly Dictionary<string, Geometry> Cache = [];
     public static Geometry Shape(string kind)

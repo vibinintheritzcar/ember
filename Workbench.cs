@@ -753,4 +753,43 @@ public partial class MainWindow
         try { Clipboard.SetText(RegexOutput.Text); CopyRegex.Content = "Copied"; Dispatcher.BeginInvoke(async () => { await Task.Delay(1200); CopyRegex.Content = "Copy filter"; }); }
         catch { Warn("Could not copy to clipboard."); }
     }
+
+    void DrawAnoints()
+    {
+        AnointRows.Children.Clear();
+        var matches = Anoints.Search(AnointSearch.Text);
+        if (matches.Count == 0)
+        {
+            AnointRows.Children.Add(new TextBlock { Text = "No matching anoints found.", Style = (Style)FindResource("Hint") });
+            return;
+        }
+        foreach (var r in matches)
+        {
+            var card = new Border { Background = Palette.Field, BorderBrush = Palette.Seam, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(6), Padding = new Thickness(9, 6, 9, 6), Margin = new Thickness(0, 2, 0, 2) };
+            var stack = new StackPanel();
+            stack.Children.Add(Theme.Sized(new TextBlock { Text = r.name, FontWeight = FontWeights.SemiBold, Foreground = Palette.Text }, "SmallSize"));
+            stack.Children.Add(Theme.Sized(new TextBlock { Text = string.Join(" + ", r.emotions.Select(e => e.Replace("Distilled ", ""))), Foreground = Palette.Gain, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 1, 0, 1) }, "SmallSize"));
+            stack.Children.Add(Theme.Sized(new TextBlock { Text = r.effect, Foreground = Palette.Muted, TextWrapping = TextWrapping.Wrap }, "SmallSize"));
+            card.Child = stack;
+            AnointRows.Children.Add(card);
+        }
+    }
+    void UpdateSpirit()
+    {
+        if (SpiritResult == null) return;
+        if (!int.TryParse(SpiritMax.Text.Trim(), out int max) || max < 0)
+        {
+            SpiritResult.Text = "Enter a valid total Spirit number (e.g. 100).";
+            SpiritResult.Foreground = Palette.Muted;
+            return;
+        }
+        int used = 0;
+        foreach (var part in SpiritCosts.Text.Split([',', ' ', ';'], StringSplitOptions.RemoveEmptyEntries))
+            if (int.TryParse(part.Trim(), out int c) && c > 0) used += c;
+        int left = max - used;
+        SpiritResult.Text = left >= 0
+            ? $"{left} Spirit free · {used} of {max} reserved"
+            : $"{-left} Spirit over budget · {used} of {max} reserved";
+        SpiritResult.Foreground = left >= 0 ? Palette.Gain : Palette.Warn;
+    }
 }

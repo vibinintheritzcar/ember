@@ -15,6 +15,7 @@
       </Border>
      </Border>
      <StackPanel DockPanel.Dock="Bottom" Margin="0,0,0,8">
+      <Button x:Name="HelpButton" Style="{StaticResource Rail}" ToolTip="Keyboard shortcuts" AutomationProperties.Name="Keyboard shortcuts"><e:Icon Kind="help"/></Button>
       <Button x:Name="MinimizeButton" Style="{StaticResource Rail}" ToolTip="Minimize" AutomationProperties.Name="Minimize"><e:Icon Kind="minus"/></Button>
      </StackPanel>
      <StackPanel x:Name="Nav" Margin="0,6,0,0">
@@ -59,6 +60,17 @@
      <v:ContextView x:Name="Inspector" Visibility="Collapsed"/>
      <v:BuildView x:Name="Editor" Visibility="Collapsed"/>
      <v:SettingsView x:Name="Options" Visibility="Collapsed"/>
+     <Border x:Name="HotkeySheet" Visibility="Collapsed" Background="#D90B0D10" Padding="18">
+      <Border Background="{x:Static e:Palette.Raised}" BorderBrush="{x:Static e:Palette.Edge}" BorderThickness="1" CornerRadius="10" Padding="16,14" VerticalAlignment="Center">
+       <StackPanel>
+        <DockPanel Margin="0,0,0,10">
+         <Button x:Name="CloseHelp" DockPanel.Dock="Right" Style="{StaticResource Ghost}" Padding="4" ToolTip="Close" AutomationProperties.Name="Close shortcuts"><e:Icon Kind="close" Width="14" Height="14"/></Button>
+         <TextBlock Text="Keyboard shortcuts" FontWeight="SemiBold" FontSize="16" Foreground="{x:Static e:Palette.Text}" VerticalAlignment="Center"/>
+        </DockPanel>
+        <StackPanel x:Name="HotkeyRows"/>
+       </StackPanel>
+      </Border>
+     </Border>
     </Grid>
    </DockPanel>
   </Grid>

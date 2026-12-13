@@ -10,7 +10,7 @@
     <ApplicationIcon>Ember.ico</ApplicationIcon>
   </PropertyGroup>
 
-  <ItemGroup><Using Remove="System.Windows.Forms;System.Drawing" /><EmbeddedResource Include="models.json" /><EmbeddedResource Include="campaign.json" /><EmbeddedResource Include="atlas.json" /><Resource Include="Fonts\*.ttf" /><Resource Include="Assets\*.jpg" /><Compile Remove="tests/**/*.cs" /></ItemGroup>
+  <ItemGroup><Using Remove="System.Windows.Forms;System.Drawing" /><EmbeddedResource Include="models.json" /><EmbeddedResource Include="campaign.json" /><EmbeddedResource Include="atlas.json" /><EmbeddedResource Include="anoints.json" /><Resource Include="Fonts\*.ttf" /><Resource Include="Assets\*.jpg" /><Compile Remove="tests/**/*.cs" /></ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="HtmlAgilityPack" Version="1.13.1" />

@@ -154,6 +154,19 @@ class DesktopCheck : HttpMessageHandler
             Click("Tab1"); Find<Expander>("BaseSearchExpander").IsExpanded = false; Find<Expander>("RegexExpander").IsExpanded = true; Tick();
             if (!Find<TextBox>("RegexOutput").Text.StartsWith("\"!")) throw new Exception("Regex output " + Find<TextBox>("RegexOutput").Text);
             Find<FrameworkElement>("RegexExpander").BringIntoView(); Tick(); Render("regex-builder");
+            // M8: Anoint lookup & Spirit budget calculator + Portable export (no API key) + Hotkey cheat-sheet
+            Find<Expander>("RegexExpander").IsExpanded = false;
+            Find<Expander>("AnointExpander").IsExpanded = true; Tick();
+            Find<TextBox>("AnointSearch").Text = "Wild"; Tick();
+            Find<TextBox>("SpiritMax").Text = "100"; Find<TextBox>("SpiritCosts").Text = "30, 30, 30"; Tick();
+            if (Find<StackPanel>("AnointRows").Children.Count == 0 || !Find<TextBlock>("SpiritResult").Text.StartsWith("10 Spirit free")) throw new Exception("Anoint/Spirit UI " + Find<TextBlock>("SpiritResult").Text);
+            Find<FrameworkElement>("AnointExpander").BringIntoView(); Tick(); Render("anoints-spirit");
+            var exported = win.ExportBundleJson();
+            if (!exported.Contains("\"Version\"") || exported.Contains("dummy") || exported.Contains("Secret")) throw new Exception("Portable export leaked secret or invalid");
+            Click("HelpButton"); Tick();
+            if (!Find<FrameworkElement>("HotkeySheet").IsVisible || Find<StackPanel>("HotkeyRows").Children.Count < 6) throw new Exception("Hotkey cheat-sheet");
+            Render("hotkey-sheet");
+            Click("CloseHelp"); Tick();
             // M5 & M6: Campaign guide & Atlas reference in Game context
             Click("Inspect"); Tick();
             if (Find<ComboBox>("CampaignActBox").Items.Count != 6 || Find<StackPanel>("CampaignSteps").Children.Count < 5) throw new Exception("Campaign guide steps");

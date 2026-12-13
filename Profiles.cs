@@ -69,7 +69,8 @@ public partial class MainWindow
         LevelFigure.Text = known?.Level.ToString() ?? ""; LevelUnit.Text = "LVL";
         LocationLine.Text = (game.Act == "" ? "" : game.Act + " · ") + (area == "" ? "Not in game yet" : area.Replace("Area level ", "Area\u00A0level\u00A0"));
         EventTime.Text = (profile.Pinned == "" ? "Auto-detected from game" : "Selected character") + (game.LastEvent == "" ? "" : " · " + (DateTime.TryParse(game.LastEvent, System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var when) ? Theme.Ago(when) : game.LastEvent));
-        Stats.Text = $"{game.Visits} area {(game.Visits == 1 ? "load" : "loads")} · {game.Levels} {(game.Levels == 1 ? "level-up" : "level-ups")}";
+        var pace = game.MapsRun > 0 ? $"{game.MapsRun} {(game.MapsRun == 1 ? "map" : "maps")} · avg {FormatPace(game.AvgMapTime)} · " : "";
+        Stats.Text = $"{pace}{game.Visits} area {(game.Visits == 1 ? "load" : "loads")} · {game.Levels} {(game.Levels == 1 ? "level-up" : "level-ups")}";
         Route.Text = game.Trail.Count == 0 ? "No visits recorded" : string.Join("\n", game.Trail.TakeLast(6).Reverse());
         DrawCampaign();
         if (WhispersExpander.IsExpanded) DrawWhispers();
@@ -185,6 +186,7 @@ public partial class MainWindow
             AtlasEntries.Children.Add(card);
         }
     }
+    static string FormatPace(TimeSpan span) => span.TotalMinutes >= 1 ? $"{(int)span.TotalMinutes}m {span.Seconds:00}s" : $"{(int)span.TotalSeconds}s";
     readonly HashSet<string> soldWhispers = [];
     void DrawWhispers()
     {

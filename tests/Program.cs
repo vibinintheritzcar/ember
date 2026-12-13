@@ -241,6 +241,15 @@ class Check : HttpMessageHandler
         var wLog = GameLog.Read(wFile); File.Delete(wFile);
         if (wLog.Whispers.Count != 2 || !wLog.Whispers[0].Incoming || wLog.Whispers[0].Player != "BuyerName" || wLog.Whispers[0].Item != "Prism Band" || wLog.Whispers[0].Amount != 15 || wLog.Whispers[1].Incoming || wLog.Whispers[1].Amount != 18.5m)
             throw new Exception($"Whisper parse failed: {wLog.Whispers.Count}");
+        // M8: Map pace timing and offline Distilled Emotion anoint search
+        var paceFile = Path.Combine(Path.GetTempPath(), "ember-pace-test.txt");
+        File.WriteAllText(paceFile, "2026/12/13 05:00:00 1 1 [INFO Client 77] : You have entered Mire.\n2026/12/13 05:04:00 2 1 [INFO Client 77] : You have entered Hideout.\n2026/12/13 05:05:00 3 1 [INFO Client 77] : You have entered Steppe.\n2026/12/13 05:11:00 4 1 [INFO Client 77] : You have entered Hideout.\n");
+        var paceLog = GameLog.Read(paceFile); File.Delete(paceFile);
+        if (paceLog.MapsRun != 2 || (int)paceLog.AvgMapTime.TotalMinutes != 5)
+            throw new Exception($"Map pace failed: {paceLog.MapsRun} maps, {paceLog.AvgMapTime}");
+        var anointHits = Anoints.Search("lightning");
+        if (anointHits.Count < 2 || !anointHits.Any(a => a.name == "Wild Storm"))
+            throw new Exception("Anoint search failed");
         app.Shutdown();
         Console.WriteLine("PASS");
     }

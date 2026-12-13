@@ -2,7 +2,7 @@
 
 Open [Ember.exe](dist/Ember.exe) on Windows with the .NET 10 Desktop Runtime. Keep the files in dist together. Use windowed or borderless mode. Drag the header or the **E** mark to move the panel and resize from its edges.
 
-The icon rail on the left switches panels: Chat, Item workbench, Stash value, Chat history, Game context, My build and Settings. **Ctrl+1** to **Ctrl+7** select them from the keyboard, and **Tab** moves between controls. The two icons at the foot of the rail minimize Ember or send it to the Windows tray. Left-click the tray icon to restore, or right-click and select **Exit Ember** to quit.
+The icon rail on the left switches panels: Chat, Item workbench, Stash value, Chat history, Game context, My build and Settings. **Ctrl+1** to **Ctrl+7** select them from the keyboard, and **Tab** moves between controls. Click the **?** icon at the foot of the rail anytime to view your active keyboard shortcuts. The minimize icon at the foot hides Ember to the taskbar or Windows tray. Left-click the tray icon to restore, or right-click and select **Exit Ember** to quit.
 
 ## Quick start
 
@@ -13,7 +13,7 @@ The icon rail on the left switches panels: Chat, Item workbench, Stash value, Ch
    - Each row shows the price per million input tokens and whether the model accepts images. **Vision only** hides the rest.
    - The bundled catalog works offline. It refreshes from OpenRouter, rankings included, without sending a key.
 2. Open **My build** (person icon). Auto follows the latest English level-up entry. Pin a detected character or enter a name and select **Add character**. Enter skills, equipment, passives and goals manually. Save applies all edited profiles. Selecting a different character clears current chat and attachments. Saved chats remain accessible under their original profile.
-3. Use **Game context** (pin icon) to review the live connection indicator (green connected, orange waiting, red log error), logged class, level, location, inferred campaign act, offline **Campaign guide** (Acts 1–6 permanent rewards checklist), offline **Endgame & Atlas reference**, read-only **Trade whispers** log (with one-click **Mark sold** session earnings tracking from `Client.txt`), and session/area history. Preview shows base messages, including the system prompt, recent exchanges and draft. Live references are added on send. The screenshot thumbnail identifies an image that will be sent once.
+3. Use **Game context** (pin icon) to review the live connection indicator (green connected, orange waiting, red log error), logged class, level, location, inferred campaign act, offline **Campaign guide** (Acts 1–6 permanent rewards checklist), offline **Endgame & Atlas reference**, read-only **Trade whispers** log (with one-click **Mark sold** session earnings tracking from `Client.txt`), and session/map pace history (maps completed and average clear time). Preview shows base messages, including the system prompt, recent exchanges and draft. Live references are added on send. The screenshot thumbnail identifies an image that will be sent once.
 4. **Enter** sends and **Shift+Enter** adds a line break. Stop cancels and restores your question. Open **Settings** to adjust tone and reply length. Answers stream, then render as Markdown. Right-click an answer to copy it. Select numbered references to open the retrieved pages.
 5. **+** in the header starts a new conversation. Use **Chat history** (clock icon) to search previous questions and answers for the active character, resume a conversation or delete it. History totals reflect the matching saved conversations. Per-answer tokens and cost in USD come from OpenRouter when available. Approximate values use the model catalog and text length. Missing image costs are marked unavailable. Failed, cancelled and unsaved requests can still count toward provider billing.
 
@@ -63,6 +63,8 @@ Inspect known affixes, possible additions at the item level and stop conditions.
 
 **Stash & vendor search filter** builds copy-pasteable Path of Exile 2 search filters (within the 250-character in-game limit) to hide dangerous Waystone modifiers or highlight vendor gear with movement speed, life, resistances, skill levels, or Spirit.
 
+**Amulet anoints & Spirit** lets you search curated PoE 2 1.0 Distilled Emotion anoint recipes offline and calculate remaining Spirit from your active buff costs.
+
 ### Trade
 
 - Choose the correct league. Expand **Currency exchange rates** to browse and filter league rates in Exalted or Divine Orbs with 7-day trends and sparklines from poe.ninja; click any currency row to load its daily rate history.
@@ -106,7 +108,7 @@ Settings control sharing of class, level, location and lookup terms. My build co
 
 During lookup, reference sites receive requests for matched game pages, topics and league data. Explicit price checks work independently of automatic lookup. Viewing currency exchange rates or clicking a currency row for daily history sends the league (and that currency's id) to poe.ninja, cached in memory for five minutes. The price key, **Check live listings** and **Find bases** send the league, the base type or unique name, and the modifier filters to pathofexile.com without signing in. The trade site's modifier list is cached for three days under %LOCALAPPDATA%\EmberPoE2\Cache. OpenRouter and its selected provider receive your submitted question, up to six previous exchanges, enabled context, workbench results (if shared), reference excerpts, attached items and any selected screenshot. Model rankings are read from openrouter.ai's public rankings page without a key. Existing answers can mention earlier context. Use + to clear it. The app does not automatically include the local profile name.
 
-The key and saved conversation files are encrypted for your Windows account. Settings and build notes are plain JSON under %LOCALAPPDATA%\EmberPoE2. Clear the key and save to remove it. Turning off history stops saving new replies. Existing saved files remain until deleted. Raw screenshot files are never written to chat history. Answers may describe their contents.
+The key and saved conversation files are encrypted for your Windows account. Settings and build notes are plain JSON under %LOCALAPPDATA%\EmberPoE2. Clear the key and save to remove it. Turning off history stops saving new replies. Existing saved files remain until deleted. Raw screenshot files are never written to chat history. Answers may describe their contents. **Export profile** in Settings saves builds, saved searches, muted warnings, and campaign progress to a portable JSON file and never includes your OpenRouter API key.
 
 ## Development
 

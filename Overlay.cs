@@ -96,8 +96,42 @@ public partial class MainWindow
     }
     void MoveWindow(object s, MouseButtonEventArgs e) { if (e.LeftButton == MouseButtonState.Pressed) DragMove(); }
     void Minimize(object s, RoutedEventArgs e) => WindowState = WindowState.Minimized;
+    void ToggleHelp(object s, RoutedEventArgs e)
+    {
+        if (HotkeySheet.Visibility == Visibility.Visible) { HotkeySheet.Visibility = Visibility.Collapsed; return; }
+        HotkeyRows.Children.Clear();
+        var p = profile.Prefs;
+        var shortcuts = new (string key, string desc)[]
+        {
+            ($"Alt+{p.Price}", "Price check hovered item"),
+            ($"Alt+{p.Analyze}", "Open hovered item in Workbench"),
+            ($"Alt+{p.Capture}", "Capture game screenshot"),
+            ($"Alt+{p.Toggle}", "Show or hide overlay"),
+            ($"Alt+{p.Pass}", "Toggle click-through"),
+            ("Ctrl+1 – 7", "Switch sidebar panels"),
+            ("Escape", "Close popup or return to Chat"),
+        };
+        foreach (var (k, d) in shortcuts)
+        {
+            var row = new DockPanel { Margin = new Thickness(0, 4, 0, 4) };
+            var badge = new Border { Background = Palette.Field, BorderBrush = Palette.Edge, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(4), Padding = new Thickness(7, 2, 7, 2), Margin = new Thickness(10, 0, 0, 0) };
+            badge.Child = Theme.Sized(new TextBlock { Text = k, FontWeight = FontWeights.SemiBold, Foreground = Palette.Amber }, "SmallSize");
+            DockPanel.SetDock(badge, Dock.Right); row.Children.Add(badge);
+            row.Children.Add(Theme.Sized(new TextBlock { Text = d, Foreground = Palette.Text, VerticalAlignment = VerticalAlignment.Center }, "SmallSize"));
+            HotkeyRows.Children.Add(row);
+        }
+        HotkeySheet.Visibility = Visibility.Visible;
+    }
     void Quit(object s, RoutedEventArgs e) => Close();
-    void Keys(object s, KeyEventArgs e) { if (RailKey(e)) return; if (e.Key == Key.Escape) { if (!Chat.IsVisible) Cancel(s, e); else WindowState = WindowState.Minimized; } }
+    void Keys(object s, KeyEventArgs e)
+    {
+        if (RailKey(e)) return;
+        if (e.Key == Key.Escape)
+        {
+            if (HotkeySheet.Visibility == Visibility.Visible) { HotkeySheet.Visibility = Visibility.Collapsed; return; }
+            if (!Chat.IsVisible) Cancel(s, e); else WindowState = WindowState.Minimized;
+        }
+    }
     void Warn(string text = "") { Notice.Text = text; Notice.Visibility = text == "" ? Visibility.Collapsed : Visibility.Visible; }
     void Settings(object s, RoutedEventArgs e)
     {

@@ -20,8 +20,14 @@ public class GameLog
     public List<TradeWhisper> Whispers { get; } = [];
     public int Visits { get; private set; }
     public int Levels { get; private set; }
+    public int MapsRun { get; private set; }
+    public TimeSpan AvgMapTime { get; private set; }
+    public DateTime AreaEntered { get; private set; }
+    public bool InTown { get; private set; }
     public string LastEvent { get; private set; } = "";
     string session = "", level = "", chapter = "";
+    readonly List<TimeSpan> mapDurations = [];
+    static bool IsSafeZone(string name) => Regex.IsMatch(name, @"(?i)Hideout|Encampment|Caravan|Kingsmarch|The Hideaway|All That Remains|Ziggurat Refuge|The Ardura");
     static readonly Regex Event = new(@"^(?:(?<date>\d{4}/\d\d/\d\d \d\d:\d\d:\d\d) \d+ [\da-fA-F]+ )?\[(?:DEBUG|INFO) Client (?<pid>\d+)\] (?<body>.+)$");
     static readonly Regex Ding = new(@"^: ([\p{L}\p{M}\d_]{1,64}) \(([\p{L} '-]{1,48})\) is now level (\d{1,3})$");
     static readonly Regex Generate = new("^Generating level (\\d+) area \"([^\"]+)\"");
@@ -66,7 +72,8 @@ public class GameLog
         var pid = entry.Groups["pid"].Value;
         if (session != pid)
         {
-            Visits = Levels = 0;
+            Visits = Levels = MapsRun = 0;
+            mapDurations.Clear(); AvgMapTime = TimeSpan.Zero; AreaEntered = default; InTown = false;
             session = pid;
             level = chapter = "";
         }
@@ -88,6 +95,19 @@ public class GameLog
         {
             string name = scene.Groups[1].Value + scene.Groups[2].Value;
             if (Regex.IsMatch(name, @"^Act \d+$")) return;
+            var entered = DateTime.TryParse(LastEvent, System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var dt) ? dt : default;
+            if (AreaEntered != default && entered > AreaEntered && !InTown && Area != "")
+            {
+                var dur = entered - AreaEntered;
+                if (dur.TotalSeconds >= 20 && dur.TotalHours < 2)
+                {
+                    mapDurations.Add(dur);
+                    MapsRun = mapDurations.Count;
+                    AvgMapTime = TimeSpan.FromSeconds(mapDurations.Average(d => d.TotalSeconds));
+                }
+            }
+            InTown = IsSafeZone(name);
+            AreaEntered = entered;
             Area = name + (level == "" ? "" : " · Area level " + level);
             Act = chapter;
             if (Trail.LastOrDefault() != name) Trail.Add(name);

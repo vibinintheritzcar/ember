@@ -107,6 +107,13 @@ public partial class MainWindow
     Button CopyRegex => Toolkit.CopyRegex;
     TextBox RegexOutput => Toolkit.RegexOutput;
     TextBlock RegexCount => Toolkit.RegexCount;
+    Expander AnointExpander => Toolkit.AnointExpander;
+    TextBox AnointSearch => Toolkit.AnointSearch;
+    TextBlock AnointSearchHint => Toolkit.AnointSearchHint;
+    StackPanel AnointRows => Toolkit.AnointRows;
+    TextBox SpiritMax => Toolkit.SpiritMax;
+    TextBox SpiritCosts => Toolkit.SpiritCosts;
+    TextBlock SpiritResult => Toolkit.SpiritResult;
     StackPanel TradePage => Toolkit.TradePage;
     TextBlock TradeEmpty => Toolkit.TradeEmpty;
     ContentControl TradeCard => Toolkit.TradeCard;
@@ -237,4 +244,6 @@ public partial class MainWindow
     CheckBox Include => Options.Include;
     Button BrowseButton => Options.BrowseButton;
     TextBox Log => Options.Log;
+    Button ExportProfile => Options.ExportProfile;
+    Button ImportProfile => Options.ImportProfile;
 }

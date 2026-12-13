@@ -148,4 +148,46 @@ public partial class MainWindow
             .GroupBy(r => r.key).Select(g => (g.Key, tokens: g.Sum(r => r.tokens))).OrderByDescending(r => r.tokens)
             .Select((r, i) => (r.Key, rank: i + 1)).ToDictionary(r => r.Key, r => r.rank);
     }
+
+    public record ProfileBundle(int Version, Dictionary<string, BuildData>? Builds, List<SavedSearch>? Searches, HashSet<string>? MutedHazards, HashSet<string>? CampaignDone);
+    public string ExportBundleJson()
+    {
+        EnsureGear();
+        var bundle = new ProfileBundle(1, profile.Builds, vault.Searches, gearStore.MutedHazards, gearStore.CampaignDone);
+        return JsonSerializer.Serialize(bundle, new JsonSerializerOptions { WriteIndented = true });
+    }
+    public int ImportBundleJson(string json)
+    {
+        var bundle = JsonSerializer.Deserialize<ProfileBundle>(json) ?? throw new ArgumentException("Invalid bundle file.");
+        int count = 0;
+        if (bundle.Builds != null)
+        {
+            var merged = profile.Builds == null ? new Dictionary<string, BuildData>() : new Dictionary<string, BuildData>(profile.Builds);
+            foreach (var (k, v) in bundle.Builds) { merged[k] = v; count++; }
+            profile = profile with { Builds = merged }; profile.Save();
+        }
+        EnsureGear();
+        if (bundle.MutedHazards != null) { foreach (var h in bundle.MutedHazards) { gearStore.MutedHazards.Add(h); count++; } Commit(gearStore, gearPath); }
+        if (bundle.CampaignDone != null) { foreach (var c in bundle.CampaignDone) { gearStore.CampaignDone.Add(c); count++; } Commit(gearStore, gearPath); }
+        if (bundle.Searches != null && stashReady) { foreach (var s in bundle.Searches) { vault.SaveSearch(s); count++; } Commit(vault, vaultPath); DrawSavedSearches(); }
+        return count;
+    }
+    void ExportBundle(object sender, RoutedEventArgs e)
+    {
+        var dialog = new Microsoft.Win32.SaveFileDialog { Filter = "Ember profile (*.json)|*.json", FileName = "ember-profile.json" };
+        if (dialog.ShowDialog(this) != true) return;
+        try { System.IO.File.WriteAllText(dialog.FileName, ExportBundleJson()); Warn("Profile exported (API key excluded)."); }
+        catch { Warn("Could not export profile."); }
+    }
+    void ImportBundle(object sender, RoutedEventArgs e)
+    {
+        var dialog = new Microsoft.Win32.OpenFileDialog { Filter = "Ember profile (*.json)|*.json" };
+        if (dialog.ShowDialog(this) != true) return;
+        try
+        {
+            int items = ImportBundleJson(System.IO.File.ReadAllText(dialog.FileName));
+            Warn($"Imported {items} profile {(items == 1 ? "entry" : "entries")}.");
+        }
+        catch { Warn("Could not import that file. Choose a valid Ember profile JSON."); }
+    }
 }

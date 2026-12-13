@@ -52,6 +52,12 @@
     <CheckBox x:Name="Include" Content="Include area, act, recent route and area loads"/>
     <TextBlock Style="{StaticResource Field}" Text="Client.txt location"/>
     <DockPanel><Button DockPanel.Dock="Right" x:Name="BrowseButton" Style="{StaticResource Small}" Content="Browse" Margin="8,6,0,4"/><TextBox x:Name="Log" TextWrapping="NoWrap" ToolTip="Path to logs\Client.txt" AutomationProperties.Name="Client log path"/></DockPanel>
+    <TextBlock Style="{StaticResource Section}" Text="Share &amp; backup"/>
+    <UniformGrid Columns="2" Margin="0,4,0,4">
+     <Button x:Name="ExportProfile" Style="{StaticResource Small}" Content="Export profile" Margin="0,0,4,0" ToolTip="Save builds, saved searches, muted warnings, and campaign progress to JSON (excludes API key)"/>
+     <Button x:Name="ImportProfile" Style="{StaticResource Small}" Content="Import profile" Margin="4,0,0,0" ToolTip="Import builds, saved searches, muted warnings, and campaign progress from JSON"/>
+    </UniformGrid>
+    <TextBlock Style="{StaticResource Hint}" Text="Exports never include your OpenRouter API key."/>
     <TextBlock Style="{StaticResource Hint}" Margin="0,10,0,0" Text="Sending shares your enabled build, attached items, screenshot, enabled log details and recent chat with OpenRouter and the selected provider. Paid models may incur charges. Start a new chat with + in the header. Delete saved chats in History."/>
    </StackPanel>
   </ScrollViewer>

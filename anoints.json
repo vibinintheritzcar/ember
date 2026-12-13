@@ -1,0 +1,22 @@
+[
+  { "name": "Wild Storm", "emotions": ["Distilled Despair", "Distilled Disgust", "Distilled Envy"], "effect": "15% more Maximum Lightning Damage" },
+  { "name": "Lightning Rod", "emotions": ["Distilled Suffering", "Distilled Isolation", "Distilled Despair"], "effect": "Lightning Damage with Non-Critical Hits is Lucky" },
+  { "name": "Spaghettification", "emotions": ["Distilled Isolation", "Distilled Suffering", "Distilled Fear"], "effect": "+3% Movement Speed · 29% increased Chaos Damage · -13% Chaos Resistance" },
+  { "name": "Pure Power", "emotions": ["Distilled Paranoia", "Distilled Envy", "Distilled Greed"], "effect": "2% increased Lightning Damage per 10 Intelligence" },
+  { "name": "Melding", "emotions": ["Distilled Guilt", "Distilled Envy", "Distilled Despair"], "effect": "40% increased Maximum Energy Shield · 10% reduced Maximum Mana" },
+  { "name": "Patient Barrier", "emotions": ["Distilled Isolation", "Distilled Fear", "Distilled Despair"], "effect": "60% increased Maximum Energy Shield · 20% slower start of Energy Shield Recharge" },
+  { "name": "Blurred Motion", "emotions": ["Distilled Ire", "Distilled Guilt", "Distilled Envy"], "effect": "10% increased Attack Speed · 20% increased Accuracy · 10% increased Dexterity" },
+  { "name": "Master Fletching", "emotions": ["Distilled Greed", "Distilled Paranoia", "Distilled Disgust"], "effect": "30% increased bonuses gained from Equipped Quiver" },
+  { "name": "Careful Assassin", "emotions": ["Distilled Paranoia", "Distilled Envy", "Distilled Despair"], "effect": "50% increased Critical Hit Chance · 20% reduced Critical Damage Bonus" },
+  { "name": "Heartstopping", "emotions": ["Distilled Greed", "Distilled Disgust", "Distilled Fear"], "effect": "+10 Intelligence · 25% increased Critical Hit Chance" },
+  { "name": "Unnatural Resilience", "emotions": ["Distilled Suffering", "Distilled Despair", "Distilled Fear"], "effect": "+2% to Maximum Fire Resistance · 4% to Fire Resistance per 10% uncapped Fire Res" },
+  { "name": "Heavy Buffer", "emotions": ["Distilled Ire", "Distilled Paranoia", "Distilled Envy"], "effect": "40% increased Maximum Energy Shield · 10% of Damage taken bypasses Energy Shield" },
+  { "name": "Searing Heat", "emotions": ["Distilled Ire", "Distilled Greed", "Distilled Paranoia"], "effect": "25% increased Flammability Magnitude · 25% increased Ignite Magnitude" },
+  { "name": "Exposed to the Cosmos", "emotions": ["Distilled Guilt", "Distilled Paranoia", "Distilled Disgust"], "effect": "Exposure you inflict lowers resistances by an additional 5%" },
+  { "name": "Beef", "emotions": ["Distilled Ire", "Distilled Ire", "Distilled Guilt"], "effect": "+25 to Strength" },
+  { "name": "Proficiency", "emotions": ["Distilled Ire", "Distilled Guilt", "Distilled Greed"], "effect": "+25 to Dexterity" },
+  { "name": "Ingenuity (Notable)", "emotions": ["Distilled Guilt", "Distilled Greed", "Distilled Paranoia"], "effect": "+25 to Intelligence" },
+  { "name": "Overcharge", "emotions": ["Distilled Envy", "Distilled Disgust", "Distilled Despair"], "effect": "40% increased Shock Magnitude · 25% increased Shock Duration" },
+  { "name": "Deep Trance", "emotions": ["Distilled Guilt", "Distilled Paranoia", "Distilled Envy"], "effect": "8% increased Attack Speed · 10% reduced Cost of Skills" },
+  { "name": "Acceleration", "emotions": ["Distilled Ire", "Distilled Greed", "Distilled Envy"], "effect": "3% increased Movement Speed · 10% increased Skill Speed" }
+]
