@@ -1,0 +1,185 @@
+using System.Globalization;
+using System.Text.Json;
+using System.Text.RegularExpressions;
+using System.IO;
+using System.Security.Cryptography;
+using System.Text;
+namespace Ember;
+
+public record QuoteValue(decimal Value, string Unit, int Count = 0);
+public sealed partial class Knowledge
+{
+    public async Task<string[]> Leagues(CancellationToken ct = default)
+    {
+        using var state = JsonDocument.Parse(await Get(Ninja + "api/data/index-state", ct));
+        return state.RootElement.GetProperty("economyLeagues").EnumerateArray().Select(l => l.GetProperty("name").GetString()!).ToArray();
+    }
+    public async Task<Dictionary<string, QuoteValue>> Table(string league, string category, CancellationToken ct = default)
+    {
+        var path = category == "Currency" ? "exchange/current" : "stash/current/item";
+        var url = Ninja + "api/economy/" + path + "/overview?league=" + Uri.EscapeDataString(league) + "&type=" + Uri.EscapeDataString(category);
+        using var doc = JsonDocument.Parse(await Get(url, ct));
+        var root = doc.RootElement;
+        var unit = root.GetProperty("core").GetProperty("primary").GetString()!;
+        var result = new Dictionary<string, QuoteValue>(StringComparer.OrdinalIgnoreCase);
+        var names = new Dictionary<string, string>();
+        if (category == "Currency") foreach (var i in root.GetProperty("items").EnumerateArray()) names[i.GetProperty("id").ToString()] = i.GetProperty("name").ToString();
+        foreach (var line in root.GetProperty("lines").EnumerateArray())
+        {
+            if (!line.TryGetProperty("primaryValue", out var price) || price.ValueKind != JsonValueKind.Number || !price.TryGetDecimal(out var amount) || amount <= 0) continue;
+            var name = category == "Currency" ? names.GetValueOrDefault(line.GetProperty("id").ToString()) : line.GetProperty("name").GetString();
+            if (string.IsNullOrEmpty(name)) continue;
+            if (line.TryGetProperty("corrupted", out var corrupted) && corrupted.ValueKind == JsonValueKind.True) continue;
+            var listings = line.TryGetProperty("listingCount", out var count) ? count.GetInt32() : 0;
+            if (!result.TryGetValue(name, out var previous) || previous.Count < listings) result[name] = new(amount, unit, listings);
+        }
+        return result;
+    }
+}
+
+public record TradeStat(string Label, string Id, decimal Minimum);
+public record Comparable(decimal Amount, string Unit);
+public record Band(decimal Low, decimal Median, decimal High, int Samples, string Currency)
+{
+    public DateTime At { get; init; } = DateTime.Now;
+    public string Describe() => $"{Median:0.####} {Currency} median  ·  {Samples} asks\nMiddle 50%: {Low:0.####}–{High:0.####} {Currency}" + (Samples < 6 ? "\nSmall sample. Check more listings." : "") + $"\nRecorded {At:g}";
+}
+public static class Trade
+{
+    static readonly Dictionary<string, string> Ids = new()
+    {
+        ["# to maximum life"] = "3299347043",
+        ["# to maximum mana"] = "1050105434",
+        ["#% to cold resistance"] = "4220027924",
+        ["#% to fire resistance"] = "3372524247",
+        ["#% to lightning resistance"] = "1671376347",
+        ["#% to chaos resistance"] = "2923486259",
+        ["# to strength"] = "4080418644",
+        ["# to intelligence"] = "328541901",
+        ["# to dexterity"] = "3261801346",
+        ["#% increased movement speed"] = "2250533757",
+        ["#% increased attack speed"] = "681332047",
+        ["#% increased cast speed"] = "2891184298",
+        ["#% increased spell damage"] = "2974417149",
+        ["#% increased physical damage"] = "1509134228",
+        ["#% increased rarity of items found"] = "3917489142",
+        ["#% to all elemental resistances"] = "2901986750"
+    };
+    public static IEnumerable<TradeStat> Stats(Gear g)
+    {
+        foreach (var r in g.Rolls.Where(r => r.Side is "" or "Prefix" or "Suffix"))
+        {
+            var k = Roll.Key(r.Text).TrimStart('+');
+            if (Ids.TryGetValue(k, out var id)) yield return new(Roll.Plain(r.Text), "explicit.stat_" + id, decimal.Floor(Roll.Values(r.Text)[0] * 0.8m));
+        }
+    }
+    public static string Link(string league, string baseType, string rarity, bool online, int minLevel, decimal maxPrice, string unit, IEnumerable<TradeStat> stats, string unique = "")
+    {
+        if (string.IsNullOrWhiteSpace(league)) throw new ArgumentException("Choose a league first.");
+        var filters = new Dictionary<string, object>();
+        if (rarity != "Any") filters["type_filters"] = new { filters = new { rarity = new { option = rarity.ToLowerInvariant() } } };
+        if (minLevel > 0) filters["misc_filters"] = new { filters = new { ilvl = new { min = minLevel } } };
+        if (maxPrice > 0) filters["trade_filters"] = new { filters = new { price = new { option = unit, max = maxPrice } } };
+        var selected = stats.DistinctBy(s => s.Id).Select(s => new { id = s.Id, value = new { min = s.Minimum } });
+        var query = new Dictionary<string, object> { { "status", new { option = online ? "online" : "any" } }, { "filters", filters }, { "stats", new[] { new { type = "and", filters = selected } } } };
+        if (!string.IsNullOrWhiteSpace(baseType)) query["type"] = baseType.Trim();
+        if (rarity == "Unique" && unique != "") query["name"] = unique;
+        var json = JsonSerializer.Serialize(new { query, sort = new { price = "asc" } });
+        return "https://www.pathofexile.com/trade2/search/poe2/" + Uri.EscapeDataString(league.Trim()) + "?q=" + Uri.EscapeDataString(json);
+    }
+    public static List<Comparable> Parse(string text, string fallback)
+    {
+        var result = new List<Comparable>();
+        var pattern = @"(?i)(?<![\d.+%\-])(\d+(?:\.\d+)?)\s*(?:x\s*)?(divine|exalted|chaos|div|ex|c|d)(?:\s+orbs?)?\b";
+        foreach (Match m in Regex.Matches(text, pattern))
+        {
+            var unit = m.Groups[2].Value.ToLowerInvariant()[0] switch { 'd' => "divine", 'e' => "exalted", _ => "chaos" };
+            if (decimal.TryParse(m.Groups[1].Value, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var v) && v > 0 && v <= 100000000) result.Add(new(v, unit));
+        }
+        if (result.Count == 0) foreach (var v in Regex.Split(text.Trim(), @"[,;\s]+"))
+        {
+            if (!decimal.TryParse(v, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var n) || n <= 0 || n > 100000000) throw new ArgumentException("Paste prices like 5 ex, 8 ex, 10 ex or numbers in the selected currency.");
+            result.Add(new(n, fallback));
+        }
+        return result;
+    }
+    public static (List<Comparable> prices, int skipped) ListingPrices(string text, string unit, string type, string rarity, int minLevel, IEnumerable<TradeStat> minimums, decimal cap, Dictionary<string, QuoteValue> rates)
+    {
+        // Repeated English item blocks with a seller note can be copied from listings.
+        var rows = Regex.Split(text.Trim(), @"(?m)(?=^Item Class(?:es)?: )").Where(s => s.StartsWith("Item Class")).ToArray();
+        if (rows.Length == 0) return (Parse(text, unit), 0);
+        var result = new List<Comparable>();
+        foreach (var row in rows)
+        {
+            Gear gear;
+            try { gear = Gear.Read(row.Trim()); } catch (ArgumentException) { continue; }
+            if (type != "" && !gear.Base.Equals(type, StringComparison.OrdinalIgnoreCase) || rarity != "Any" && gear.Rarity != rarity || gear.Level < minLevel) continue;
+            var mods = Stats(gear).ToList();
+            if (minimums.Any(s => !mods.Any(m => m.Id == s.Id && Roll.Values(m.Label)[0] >= s.Minimum))) continue;
+            var price = Regex.Match(row, @"(?im)^(?:Note:\s*)?~(?:b/o|price)\s+(\d+(?:\.\d+)?)\s+(divine|chaos|exalted|div|ex|c)\b");
+            if (!price.Success) continue;
+            var parsed = Parse(price.Groups[1].Value + " " + price.Groups[2].Value, unit).Single();
+            if (cap > 0 && ConvertPrice(parsed, unit, rates) > cap) continue;
+            result.Add(parsed);
+        }
+        return (result, rows.Length - result.Count);
+    }
+    static decimal ConvertPrice(Comparable sample, string target, Dictionary<string, QuoteValue> rates)
+    {
+        decimal Rate(string u) => rates.TryGetValue(char.ToUpperInvariant(u[0]) + u[1..] + " Orb", out var q) ? q.Value : throw new ArgumentException("Live conversion unavailable. Use prices in a single currency.");
+        return sample.Unit == target ? sample.Amount : sample.Amount * Rate(sample.Unit) / Rate(target);
+    }
+    public static Band Estimate(List<Comparable> samples, string target, Dictionary<string, QuoteValue> rates)
+    {
+        var values = samples.Select(s => ConvertPrice(s, target, rates)).Order().ToArray();
+        if (values.Length < 3) throw new ArgumentException("Use at least three comparable asking prices.");
+        decimal Percent(decimal p)
+        {
+            decimal at = (values.Length - 1) * p; int lo = (int)at;
+            return values[lo] + (values[(int)decimal.Ceiling(at)] - values[lo]) * (at - lo);
+        }
+        return new(Percent(.25m), Percent(.50m), Percent(.75m), values.Length, target);
+    }
+}
+
+public record Holding(string Name, string Category, int Count, decimal? Manual = null);
+public record Snapshot(DateTime At, decimal Total, string Unit, int Missing, List<Holding> Contents, List<decimal?>? Values = null);
+public class Inventory
+{
+    public Dictionary<string, string> Equipped { get; set; } = [];
+    public List<Holding> Stash { get; set; } = [];
+    public List<Snapshot> History { get; set; } = [];
+    public Dictionary<string, Band> Bands { get; set; } = [];
+    public static string Location(string character, string league)
+    {
+        var key = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(character + "\0" + league)));
+        return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "EmberPoE2", "Inventory", key + ".json");
+    }
+    public static Inventory Read(string path) => File.Exists(path) ? JsonSerializer.Deserialize<Inventory>(File.ReadAllText(path)) ?? new() : new();
+    public void Save(string path)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        File.WriteAllText(path + ".tmp", JsonSerializer.Serialize(this));
+        File.Move(path + ".tmp", path, true);
+    }
+    public static string Identity(Gear g) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(g.Raw)));
+    public void Add(Holding row)
+    {
+        int i = Stash.FindIndex(h => h.Name.Equals(row.Name, StringComparison.OrdinalIgnoreCase) && h.Category == row.Category && h.Manual == row.Manual);
+        if (i < 0) Stash.Add(row); else Stash[i] = row with { Count = checked(Stash[i].Count + row.Count) };
+    }
+    public static Holding FromItem(Gear gear, decimal? manual = null) => new(gear.Title, gear.Rarity switch { "Unique" => Knowledge.Category(gear.Raw), "Currency" or "Stackable Currency" => "Currency", _ => "Manual" }, gear.Quantity, manual);
+    public Snapshot Value(Dictionary<string, Dictionary<string, QuoteValue>> tables, string unit)
+    {
+        decimal sum = 0; int missing = 0; var amounts = new List<decimal?>();
+        foreach (var h in Stash)
+        {
+            var q = tables.GetValueOrDefault(h.Category)?.GetValueOrDefault(h.Name);
+            decimal? value = h.Manual ?? (q != null && q.Unit == unit ? q.Value : null);
+            amounts.Add(value * h.Count);
+            if (value != null) sum += value.Value * h.Count;
+            else missing++;
+        }
+        return new(DateTime.Now, sum, unit, missing, [.. Stash], amounts);
+    }
+}

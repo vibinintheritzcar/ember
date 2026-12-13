@@ -1,0 +1,79 @@
+using System.IO;
+using System.Text.RegularExpressions;
+
+namespace Ember;
+
+public record BuildData(string Skills = "", string Equipment = "", string Passives = "", string Goals = "");
+public record GameCharacter(string Class, int Level)
+{
+    public override string ToString() => $"{Class} · Level {Level}";
+}
+
+public class GameLog
+{
+    public Dictionary<string, GameCharacter> Characters { get; } = new();
+    public string Latest { get; private set; } = "";
+    public string Area { get; private set; } = "";
+    public string Act { get; private set; } = "";
+    public List<string> Trail { get; } = [];
+    public int Visits { get; private set; }
+    public int Levels { get; private set; }
+    public string LastEvent { get; private set; } = "";
+    string session = "", level = "", chapter = "";
+    static readonly Regex Event = new(@"^(?:(?<date>\d{4}/\d\d/\d\d \d\d:\d\d:\d\d) \d+ [\da-fA-F]+ )?\[(?:DEBUG|INFO) Client (?<pid>\d+)\] (?<body>.+)$");
+    static readonly Regex Ding = new(@"^: ([\p{L}\p{M}\d_]{1,64}) \(([\p{L} '-]{1,48})\) is now level (\d{1,3})$");
+    static readonly Regex Generate = new("^Generating level (\\d+) area \"([^\"]+)\"");
+    static readonly Regex Scene = new(@"^(?:\[SCENE\] Set Source \[([^\[\]()]{1,90})\]|: You have entered (.{1,90})\.)$");
+
+    public static GameLog Read(string path)
+    {
+        using var file = File.Open(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+        file.Position = Math.Max(0, file.Length - 4 * 1024 * 1024);
+        using var reader = new StreamReader(file);
+        var state = new GameLog();
+        while (reader.ReadLine() is string line)
+        {
+            if (line.Contains("Generating level ") || line.Contains(" is now level ") || line.Contains("Set Source [") || line.Contains("You have entered ")) state.Parse(line);
+        }
+        return state;
+    }
+    void Parse(string line)
+    {
+        var entry = Event.Match(line);
+        if (!entry.Success) return;
+        string body = entry.Groups["body"].Value;
+        var ding = Ding.Match(body);
+        var gen = Generate.Match(body);
+        var scene = Scene.Match(body);
+        if (!ding.Success && !gen.Success && !scene.Success) return;
+        var pid = entry.Groups["pid"].Value;
+        if (session != pid)
+        {
+            Visits = Levels = 0;
+            session = pid;
+            level = chapter = "";
+        }
+        LastEvent = entry.Groups["date"].Value;
+        if (ding.Success)
+        {
+            Latest = ding.Groups[1].Value;
+            Characters[Latest] = new(ding.Groups[2].Value, int.Parse(ding.Groups[3].Value));
+            Levels++;
+        }
+        else if (gen.Success)
+        {
+            level = gen.Groups[1].Value;
+            var act = Regex.Match(gen.Groups[2].Value, @"^G([1-9]\d?)_");
+            chapter = act.Success ? "Act " + act.Groups[1].Value : "";
+            Visits++;
+        }
+        else
+        {
+            string name = scene.Groups[1].Value + scene.Groups[2].Value;
+            if (Regex.IsMatch(name, @"^Act \d+$")) return;
+            Area = name + (level == "" ? "" : "  ·  Area level " + level);
+            Act = chapter;
+            if (Trail.LastOrDefault() != name) Trail.Add(name);
+        }
+    }
+}
