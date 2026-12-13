@@ -43,7 +43,9 @@ public partial class MainWindow
         try { gear = Gear.Read(raw); }
         catch { cardGear = null; ShowCard("Unreadable item", "", "", ["Copy the item with Ctrl+Alt+C in game and paste it in the workbench."], "", []); return; }
         cardGear = gear;
-        string title = gear.Title == gear.Base ? gear.Rarity + " " + gear.Base : gear.Title + " · " + gear.Rarity + " " + gear.Base;
+        string title = gear.Title == gear.Base
+            ? (gear.Rarity is "Currency" or "Gem" ? gear.Base : gear.Rarity + " " + gear.Base)
+            : gear.Title + " · " + gear.Rarity + " " + gear.Base;
         ShowCard(title, "", "", ["Checking live listings…"], "", [], gear.Rarity);
         try
         {
