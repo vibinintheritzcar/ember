@@ -231,6 +231,16 @@ class Check : HttpMessageHandler
             throw new Exception($"RegexBuilder failed: {rxExclude} | {rxInclude}");
         if (Atlas.Groups.Count < 2 || Atlas.Groups.Sum(g => g.entries.Count) < 10)
             throw new Exception("Atlas reference missing");
+        // M7: Pseudo-stat computation and read-only Client.txt trade whisper parsing
+        var resRing = Gear.Read("Item Class: Rings\nRarity: Rare\nPrism Band\nGold Ring\n--------\n+30% to Fire Resistance\n+25% to Cold Resistance\n+10% to all Elemental Resistances\n+20 to Strength\n+15 to Dexterity");
+        var pseudos = Trade.PseudoStats(resRing).ToList();
+        if (pseudos.Count != 2 || pseudos[0].Id != "pseudo.pseudo_total_elemental_resistance" || pseudos[0].Minimum != 68 || pseudos[1].Id != "pseudo.pseudo_total_attributes" || pseudos[1].Minimum != 28)
+            throw new Exception($"PseudoStats failed: {string.Join(", ", pseudos)}");
+        var wFile = Path.Combine(Path.GetTempPath(), "ember-whisper-test.txt");
+        File.WriteAllText(wFile, "2026/12/13 05:10:00 12345 1 [INFO Client 99] @From <Guild> BuyerName: Hi, I would like to buy your Prism Band listed for 15 exalted in Conquerors of Wraeclast (stash tab \"Sell\"; position: left 1, top 1)\n2026/12/13 05:12:00 12346 1 [INFO Client 99] @To SellerName: Hi, I would like to buy your Ingenuity listed for 18.5 divine in Conquerors of Wraeclast\n");
+        var wLog = GameLog.Read(wFile); File.Delete(wFile);
+        if (wLog.Whispers.Count != 2 || !wLog.Whispers[0].Incoming || wLog.Whispers[0].Player != "BuyerName" || wLog.Whispers[0].Item != "Prism Band" || wLog.Whispers[0].Amount != 15 || wLog.Whispers[1].Incoming || wLog.Whispers[1].Amount != 18.5m)
+            throw new Exception($"Whisper parse failed: {wLog.Whispers.Count}");
         app.Shutdown();
         Console.WriteLine("PASS");
     }

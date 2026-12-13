@@ -124,6 +124,24 @@ public static class Trade
             if (id != null) yield return new(Roll.Plain(r.Text), id, decimal.Floor(values.Average() * 0.8m));
         }
     }
+    /// Computed PoE 2 trade pseudo-stats (total Elemental Resistance, total Attributes) across implicit and explicit rolls.
+    public static IEnumerable<TradeStat> PseudoStats(Gear g)
+    {
+        decimal eleRes = 0, attrs = 0;
+        int eleSources = 0, attrSources = 0;
+        foreach (var r in g.Rolls)
+        {
+            var k = Roll.Key(r.Text).TrimStart('+');
+            var vals = Roll.Values(r.Text);
+            if (vals.Length == 0) continue;
+            if (k is "#% to fire resistance" or "#% to cold resistance" or "#% to lightning resistance") { eleRes += vals[0]; eleSources++; }
+            else if (k == "#% to all elemental resistances") { eleRes += vals[0] * 3; eleSources += 3; }
+            else if (k is "# to strength" or "# to dexterity" or "# to intelligence") { attrs += vals[0]; attrSources++; }
+            else if (k == "# to all attributes") { attrs += vals[0] * 3; attrSources += 3; }
+        }
+        if (eleRes >= 20 || eleSources >= 2) yield return new($"+{eleRes:0.##}% total Elemental Resistance (pseudo)", "pseudo.pseudo_total_elemental_resistance", decimal.Floor(eleRes * 0.8m));
+        if (attrs >= 25 || attrSources >= 2) yield return new($"+{attrs:0.##} total to Attributes (pseudo)", "pseudo.pseudo_total_attributes", decimal.Floor(attrs * 0.8m));
+    }
     public static string Link(string league, string baseType, string rarity, bool online, int minLevel, decimal maxPrice, string unit, IEnumerable<TradeStat> stats, string unique = "")
     {
         if (string.IsNullOrWhiteSpace(league)) throw new ArgumentException("Choose a league first.");

@@ -4,6 +4,7 @@ using System.Text.RegularExpressions;
 namespace Ember;
 
 public record BuildData(string Skills = "", string Equipment = "", string Passives = "", string Goals = "");
+public record TradeWhisper(DateTime At, bool Incoming, string Player, string Item, decimal Amount, string Currency, string Id);
 public record GameCharacter(string Class, int Level)
 {
     public override string ToString() => $"{Class} · Level {Level}";
@@ -16,6 +17,7 @@ public class GameLog
     public string Area { get; private set; } = "";
     public string Act { get; private set; } = "";
     public List<string> Trail { get; } = [];
+    public List<TradeWhisper> Whispers { get; } = [];
     public int Visits { get; private set; }
     public int Levels { get; private set; }
     public string LastEvent { get; private set; } = "";
@@ -24,6 +26,7 @@ public class GameLog
     static readonly Regex Ding = new(@"^: ([\p{L}\p{M}\d_]{1,64}) \(([\p{L} '-]{1,48})\) is now level (\d{1,3})$");
     static readonly Regex Generate = new("^Generating level (\\d+) area \"([^\"]+)\"");
     static readonly Regex Scene = new(@"^(?:\[SCENE\] Set Source \[([^\[\]()]{1,90})\]|: You have entered (.{1,90})\.)$");
+    static readonly Regex Whisper = new(@"^@(From|To)\s+(?:<[^>]+>\s+)?([^:]{1,64}):\s+Hi,\s+I\s+(?:would\s+like|'d\s+like)\s+to\s+buy\s+your\s+(.+?)\s+listed\s+for\s+(\d+(?:\.\d+)?)\s+([A-Za-z]+(?:\s+Orb)?)\b", RegexOptions.IgnoreCase);
 
     public static GameLog Read(string path)
     {
@@ -33,7 +36,7 @@ public class GameLog
         var state = new GameLog();
         while (reader.ReadLine() is string line)
         {
-            if (line.Contains("Generating level ") || line.Contains(" is now level ") || line.Contains("Set Source [") || line.Contains("You have entered ")) state.Parse(line);
+            if (line.Contains("Generating level ") || line.Contains(" is now level ") || line.Contains("Set Source [") || line.Contains("You have entered ") || line.Contains("to buy your ")) state.Parse(line);
         }
         return state;
     }
@@ -42,6 +45,20 @@ public class GameLog
         var entry = Event.Match(line);
         if (!entry.Success) return;
         string body = entry.Groups["body"].Value;
+        var whisper = Whisper.Match(body);
+        if (whisper.Success)
+        {
+            var at = DateTime.TryParse(entry.Groups["date"].Value, System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var dt) ? dt : DateTime.Now;
+            if (decimal.TryParse(whisper.Groups[4].Value, System.Globalization.NumberStyles.AllowDecimalPoint, System.Globalization.CultureInfo.InvariantCulture, out var amount))
+            {
+                var cur = whisper.Groups[5].Value.Trim().ToLowerInvariant();
+                if (cur.EndsWith(" orb")) cur = cur[..^4];
+                var id = $"{entry.Groups["date"].Value}|{whisper.Groups[1].Value}|{whisper.Groups[2].Value}|{whisper.Groups[3].Value}";
+                Whispers.Add(new(at, whisper.Groups[1].Value.Equals("From", StringComparison.OrdinalIgnoreCase), whisper.Groups[2].Value.Trim(), whisper.Groups[3].Value.Trim(), amount, cur, id));
+                if (Whispers.Count > 20) Whispers.RemoveAt(0);
+            }
+            return;
+        }
         var ding = Ding.Match(body);
         var gen = Generate.Match(body);
         var scene = Scene.Match(body);

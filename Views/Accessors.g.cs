@@ -190,6 +190,9 @@ public partial class MainWindow
     Expander AtlasExpander => Inspector.AtlasExpander;
     ComboBox AtlasGroupBox => Inspector.AtlasGroupBox;
     StackPanel AtlasEntries => Inspector.AtlasEntries;
+    Expander WhispersExpander => Inspector.WhispersExpander;
+    TextBlock WhisperSummary => Inspector.WhisperSummary;
+    StackPanel WhisperRows => Inspector.WhisperRows;
     TextBlock Stats => Inspector.Stats;
     TextBlock Route => Inspector.Route;
     TextBlock Shared => Inspector.Shared;

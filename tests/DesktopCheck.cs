@@ -96,6 +96,7 @@ class DesktopCheck : HttpMessageHandler
             var view = (FrameworkElement)card.Content; T Part<T>(string n) => (T)view.FindName(n);
             if (Part<TextBlock>("CardFigure").Text != "3" || Part<TextBlock>("CardUnit").Text != "EXALTED" || Part<StackPanel>("CardAsks").Children.Count != 3 || !((TextBlock)((ContentControl)Part<StackPanel>("CardLines").Children[0]).Content).Text.Contains("42 listed") || card.IsActive || card.ShowActivated) throw new Exception("Price card content " + Part<TextBlock>("CardUnit").Text + "|" + Part<StackPanel>("CardAsks").Children.Count + "|" + win.IsActive + "|" + Part<TextBlock>("CardFigure").Text + " " + ((TextBlock)((ContentControl)Part<StackPanel>("CardLines").Children[0]).Content).Text);
             if (trade.SentCookie || !trade.LastSearch.Contains("explicit.stat_3299347043")) throw new Exception("Price query");
+            if (Part<StackPanel>("CardFilterRows").Children.Count != 2) throw new Exception("Price card interactive filters");
             card.UpdateLayout();
             var shot = new RenderTargetBitmap((int)card.ActualWidth, (int)card.ActualHeight, 96, 96, PixelFormats.Pbgra32); shot.Render(card);
             var cardPng = new PngBitmapEncoder(); cardPng.Frames.Add(BitmapFrame.Create(shot)); using (var cardFile = File.Create("obj/price-card.png")) cardPng.Save(cardFile);

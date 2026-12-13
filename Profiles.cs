@@ -72,6 +72,7 @@ public partial class MainWindow
         Stats.Text = $"{game.Visits} area {(game.Visits == 1 ? "load" : "loads")} · {game.Levels} {(game.Levels == 1 ? "level-up" : "level-ups")}";
         Route.Text = game.Trail.Count == 0 ? "No visits recorded" : string.Join("\n", game.Trail.TakeLast(6).Reverse());
         DrawCampaign();
+        if (WhispersExpander.IsExpanded) DrawWhispers();
         var fields = new List<string>();
         if (profile.IncludeCharacter && character != "") fields.Add("Class and level");
         if (profile.IncludeArea && (area != "" || game.Visits > 0)) fields.Add("Area and campaign context");
@@ -92,6 +93,7 @@ public partial class MainWindow
         if (syncingAct || CampaignActBox.SelectedValue is not string val || !int.TryParse(val, out int act)) return;
         chosenAct = act;
         DrawCampaign();
+        if (WhispersExpander.IsExpanded) DrawWhispers();
     }
     void DrawCampaign()
     {
@@ -181,6 +183,49 @@ public partial class MainWindow
             stack.Children.Add(Theme.Sized(new TextBlock { Text = entry.tip, Foreground = Palette.Muted, TextWrapping = TextWrapping.Wrap, LineHeight = 18 }, "SmallSize"));
             card.Child = stack;
             AtlasEntries.Children.Add(card);
+        }
+    }
+    readonly HashSet<string> soldWhispers = [];
+    void DrawWhispers()
+    {
+        WhisperRows.Children.Clear();
+        var list = game.Whispers;
+        var sold = list.Where(w => w.Incoming && soldWhispers.Contains(w.Id)).ToList();
+        if (list.Count == 0)
+        {
+            WhisperSummary.Text = "No trade whispers logged in Client.txt yet. Incoming and outgoing trade messages appear here automatically.";
+            return;
+        }
+        var totals = sold.GroupBy(w => w.Currency).Select(g => $"{g.Sum(x => x.Amount):0.##} {g.Key}");
+        WhisperSummary.Text = sold.Count == 0
+            ? $"{list.Count} recent {(list.Count == 1 ? "whisper" : "whispers")} · click Mark sold to track session earnings"
+            : $"{list.Count} recent whispers · {sold.Count} sold ({string.Join(", ", totals)})";
+        foreach (var w in list.AsEnumerable().Reverse().Take(10))
+        {
+            bool isSold = soldWhispers.Contains(w.Id);
+            var row = new DockPanel { Margin = new Thickness(0, 4, 0, 4) };
+            if (w.Incoming)
+            {
+                var btn = new Button
+                {
+                    Style = (Style)FindResource("Small"),
+                    Content = isSold ? "Sold" : "Mark sold",
+                    Foreground = isSold ? Palette.Gain : Palette.Text,
+                    VerticalAlignment = VerticalAlignment.Center,
+                    Margin = new Thickness(8, 0, 0, 0)
+                };
+                var wid = w.Id;
+                btn.Click += (_, _) => { if (!soldWhispers.Add(wid)) soldWhispers.Remove(wid); DrawWhispers(); };
+                DockPanel.SetDock(btn, Dock.Right); row.Children.Add(btn);
+            }
+            var price = Theme.Sized(new TextBlock { Text = $"{w.Amount:0.##} {w.Currency}", FontWeight = FontWeights.SemiBold, Foreground = w.Incoming ? Palette.Gain : Palette.Muted, TextAlignment = TextAlignment.Right, VerticalAlignment = VerticalAlignment.Center }, "SmallSize");
+            System.Windows.Documents.Typography.SetNumeralAlignment(price, FontNumeralAlignment.Tabular);
+            DockPanel.SetDock(price, Dock.Right); row.Children.Add(price);
+            var info = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0) };
+            info.Children.Add(Theme.Sized(new TextBlock { Text = w.Item, FontWeight = FontWeights.Medium, TextTrimming = TextTrimming.CharacterEllipsis }, "BodySize"));
+            info.Children.Add(Theme.Sized(new TextBlock { Text = $"{(w.Incoming ? "From" : "To")} {w.Player} · {Theme.Ago(w.At)}", Foreground = Palette.Muted, TextTrimming = TextTrimming.CharacterEllipsis }, "SmallSize"));
+            row.Children.Add(info);
+            WhisperRows.Children.Add(row);
         }
     }
     void ShowPayload(object s, RoutedEventArgs e)

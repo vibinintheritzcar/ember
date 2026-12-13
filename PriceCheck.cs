@@ -16,7 +16,9 @@ public partial class MainWindow
     PriceCardView? cardView;
     PriceResult? lastPrice;
     (string raw, PriceResult result)? carried;
-    string cardItem = "";
+    string cardItem = "", cardLeague = "";
+    Gear? cardGear;
+    readonly List<(CheckBox check, TradeStat stat)> cardFilters = [];
     CancellationTokenSource? pricing;
     readonly DispatcherTimer cardTimer = new() { Interval = TimeSpan.FromMilliseconds(250) };
     DateTime cardShown, cardAway;
@@ -38,66 +40,33 @@ public partial class MainWindow
         cardItem = raw; lastPrice = null; cardUrl = null;
         Gear gear;
         try { gear = Gear.Read(raw); }
-        catch { ShowCard("UNREADABLE ITEM", "", "", ["Copy the item with Ctrl+Alt+C in game and paste it in the workbench."], "", []); return; }
+        catch { cardGear = null; ShowCard("Unreadable item", "", "", ["Copy the item with Ctrl+Alt+C in game and paste it in the workbench."], "", []); return; }
+        cardGear = gear;
         string title = gear.Title == gear.Base ? gear.Rarity + " " + gear.Base : gear.Title + " · " + gear.Rarity + " " + gear.Base;
-        ShowCard(title, "", "", ["Checking live listings…"], "", []);
+        ShowCard(title, "", "", ["Checking live listings…"], "", [], gear.Rarity);
         try
         {
-            var league = await PriceLeague(source.Token);
+            var league = cardLeague = await PriceLeague(source.Token);
             // The browser link needs no trade API call, so it stays available when the search itself cannot run.
-            try { if (gear.Rarity is not ("Currency" or "Stackable Currency")) cardUrl = Market.Link(league, Market.Query(gear, await Prices.Stats(source.Token)).query); } catch (Exception ex) when (ex is not OperationCanceledException) { }
+            Dictionary<string, string>? statMap = null;
+            try { if (gear.Rarity is not ("Currency" or "Stackable Currency")) { statMap = await Prices.Stats(source.Token); cardUrl = Market.Link(league, Market.Query(gear, statMap).query); } } catch (Exception ex) when (ex is not OperationCanceledException) { }
             Dictionary<string, QuoteValue>? rates = null;
             try { rates = await knowledge.Table(league, "Currency", source.Token); } catch (Exception ex) when (ex is not OperationCanceledException) { }
             if (pricing != source) return;
             if (gear.Rarity is "Currency" or "Stackable Currency" || gear.Class.Contains("Currency"))
             {
                 // Currency trades on the exchange: poe.ninja's rate is the honest figure.
-                if (rates == null || !rates.TryGetValue(gear.Title, out var quote)) { ShowCard(title, "", "", ["No exchange rate for this currency in " + league + "."], "poe.ninja exchange", []); return; }
+                if (rates == null || !rates.TryGetValue(gear.Title, out var quote)) { ShowCard(title, "", "", ["No exchange rate for this currency in " + league + "."], "poe.ninja exchange", [], gear.Rarity); return; }
                 var (value, unit) = Readable(quote.Value, rates);
                 var lines = new List<object> { $"Each, on the currency exchange · {gear.Quantity} in this stack" };
                 if (quote.Change is decimal ch) lines.Add(TrendRow("7-day trend", ch, quote.Sparkline, onPaper: true));
-                ShowCard(title, value, unit, lines, $"poe.ninja · {league}", []);
+                ShowCard(title, value, unit, lines, $"poe.ninja · {league}", [], gear.Rarity);
                 return;
             }
             var result = await Prices.Check(gear, league, rates, source.Token);
             if (pricing != source) return;
-            lastPrice = result; cardUrl = result.Url; RememberPrice(raw, league, result);
-            if (result.Listings.Count == 0)
-            {
-                ShowCard(title, "", "", ["No online listings match. Open the workbench to widen the search."], result.Basis + " · " + league, []);
-                return;
-            }
-            var band = result.Band;
-            var cardLines = new List<object> { band == null ? $"{result.Total} listed online in {league}" : $"Median ask of the {band.Samples} cheapest · {result.Total} listed in {league}" };
-            // A middle half of a handful of asks says little; the rows below show the spread instead.
-            if (band is { Samples: >= 5 }) cardLines.Add($"Middle half {band.Low:0.##}–{band.High:0.##} {band.Currency}");
-            if (Hazards.Applies(gear))
-            {
-                EnsureGear();
-                var hits = Hazards.Scan(gear, gearStore.MutedHazards);
-                if (hits.Count > 0)
-                {
-                    var warnRow = new DockPanel();
-                    var alert = new Icon("alert", 13) { Margin = new Thickness(0, 2, 7, 0), VerticalAlignment = VerticalAlignment.Top };
-                    TextElement.SetForeground(alert, hits.Any(h => h.Severe) ? Palette.Oxblood : Palette.Ink);
-                    DockPanel.SetDock(alert, Dock.Left); warnRow.Children.Add(alert);
-                    var tags = string.Join(", ", hits.Take(3).Select(h => h.Tag)) + (hits.Count > 3 ? $" +{hits.Count - 3}" : "");
-                    warnRow.Children.Add(new TextBlock { Text = $"{hits.Count} {(hits.Count == 1 ? "warning" : "warnings")}: {tags}", Foreground = hits.Any(h => h.Severe) ? Palette.Oxblood : Palette.Ink, FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap, LineHeight = 20 });
-                    cardLines.Add(warnRow);
-                }
-            }
-            if (gear.Rarity == "Unique")
-            {
-                if (gear.Grade() is { } grade) cardLines.Add($"Roll grade {grade.Score}% · {grade.Graded} variable {(grade.Graded == 1 ? "roll" : "rolls")}");
-                try
-                {
-                    var uTable = await knowledge.Table(league, Knowledge.Category(raw), source.Token);
-                    if (pricing == source && uTable.TryGetValue(gear.Title, out var uq) && uq.Change is decimal uch)
-                        cardLines.Add(TrendRow("7-day trend", uch, uq.Sparkline, onPaper: true));
-                }
-                catch (Exception ex) when (ex is not OperationCanceledException) { }
-            }
-            ShowCard(title, band == null ? "" : band.Median.ToString(band.Median < 10 ? "0.##" : "0.#"), band?.Currency.ToUpperInvariant() ?? "", cardLines, result.Basis, result.Listings.Take(3).ToList());
+            PopulateCardFilters(gear, statMap);
+            RenderCardResult(gear, title, league, result, source.Token);
         }
         catch (RateLimited ex) { if (pricing == source) ShowCard(title, "", "", [ex.Message], "Limits are set by the trade site and shared by every tool on this connection. The trade site link still works.", []); }
         catch (ArgumentException ex) { if (pricing == source) ShowCard(title, "", "", [ex.Message], "", []); }
@@ -124,8 +93,90 @@ public partial class MainWindow
         return row;
     }
 
+    async void RenderCardResult(Gear gear, string title, string league, PriceResult result, CancellationToken ct)
+    {
+        lastPrice = result; cardUrl = result.Url; RememberPrice(gear.Raw, league, result);
+        if (result.Listings.Count == 0)
+        {
+            ShowCard(title, "", "", ["No online listings match. Adjust filters below or open the workbench."], result.Basis + " · " + league, [], gear.Rarity);
+            return;
+        }
+        var band = result.Band;
+        var cardLines = new List<object> { band == null ? $"{result.Total} listed online in {league}" : $"Median ask of the {band.Samples} cheapest · {result.Total} listed in {league}" };
+        if (band is { Samples: >= 5 }) cardLines.Add($"Middle half {band.Low:0.##}–{band.High:0.##} {band.Currency}");
+        if (Hazards.Applies(gear))
+        {
+            EnsureGear();
+            var hits = Hazards.Scan(gear, gearStore.MutedHazards);
+            if (hits.Count > 0)
+            {
+                var warnRow = new DockPanel();
+                var alert = new Icon("alert", 13) { Margin = new Thickness(0, 2, 7, 0), VerticalAlignment = VerticalAlignment.Top };
+                TextElement.SetForeground(alert, hits.Any(h => h.Severe) ? Palette.Warn : Palette.Amber);
+                DockPanel.SetDock(alert, Dock.Left); warnRow.Children.Add(alert);
+                var tags = string.Join(", ", hits.Take(3).Select(h => h.Tag)) + (hits.Count > 3 ? $" +{hits.Count - 3}" : "");
+                warnRow.Children.Add(new TextBlock { Text = $"{hits.Count} {(hits.Count == 1 ? "warning" : "warnings")}: {tags}", Foreground = hits.Any(h => h.Severe) ? Palette.Warn : Palette.Text, FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap, LineHeight = 20 });
+                cardLines.Add(warnRow);
+            }
+        }
+        if (gear.Rarity == "Unique")
+        {
+            if (gear.Grade() is { } grade) cardLines.Add($"Roll grade {grade.Score}% · {grade.Graded} variable {(grade.Graded == 1 ? "roll" : "rolls")}");
+            try
+            {
+                var uTable = await knowledge.Table(league, Knowledge.Category(gear.Raw), ct);
+                if (!ct.IsCancellationRequested && uTable.TryGetValue(gear.Title, out var uq) && uq.Change is decimal uch)
+                    cardLines.Add(TrendRow("7-day trend", uch, uq.Sparkline, onPaper: true));
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException) { }
+        }
+        ShowCard(title, band == null ? "" : band.Median.ToString(band.Median < 10 ? "0.##" : "0.#"), band?.Currency.ToUpperInvariant() ?? "", cardLines, result.Basis, result.Listings.Take(3).ToList(), gear.Rarity);
+    }
+    void PopulateCardFilters(Gear gear, Dictionary<string, string>? statMap)
+    {
+        if (cardView == null) return;
+        cardFilters.Clear(); cardView.CardFilterRows.Children.Clear();
+        if (gear.Rarity is "Unique" or "Currency" or "Stackable Currency") { cardView.CardFiltersExpander.Visibility = Visibility.Collapsed; return; }
+        var explicitStats = Trade.Stats(gear, statMap).DistinctBy(s => s.Id).Take(6).ToList();
+        var pseudoStats = Trade.PseudoStats(gear).ToList();
+        foreach (var stat in explicitStats)
+        {
+            var cb = new CheckBox { Content = $"{stat.Label} (≥ {stat.Minimum:0.##})", IsChecked = true, Margin = new Thickness(0, 3, 0, 0), FontSize = 12 };
+            cardView.CardFilterRows.Children.Add(cb); cardFilters.Add((cb, stat));
+        }
+        foreach (var pstat in pseudoStats)
+        {
+            var cb = new CheckBox { Content = $"{pstat.Label} (≥ {pstat.Minimum:0.##})", IsChecked = false, Margin = new Thickness(0, 3, 0, 0), FontSize = 12 };
+            cardView.CardFilterRows.Children.Add(cb); cardFilters.Add((cb, pstat));
+        }
+        if (cardFilters.Count == 0) cardView.CardFiltersExpander.Visibility = Visibility.Collapsed;
+        else cardView.CardFiltersExpander.ClearValue(UIElement.VisibilityProperty);
+    }
+    async void RecheckCard()
+    {
+        if (cardGear == null || cardView == null || cardLeague == "") return;
+        pricing?.Cancel();
+        var source = pricing = new CancellationTokenSource(TimeSpan.FromSeconds(25));
+        var picked = cardFilters.Where(f => f.check.IsChecked == true).Select(f => f.stat).ToList();
+        var title = cardGear.Title == cardGear.Base ? cardGear.Rarity + " " + cardGear.Base : cardGear.Title + " · " + cardGear.Rarity + " " + cardGear.Base;
+        cardView.CardRecheck.IsEnabled = false; cardView.CardRecheck.Content = "Checking…";
+        try
+        {
+            Dictionary<string, QuoteValue>? rates = null;
+            try { rates = await knowledge.Table(cardLeague, "Currency", source.Token); } catch (Exception ex) when (ex is not OperationCanceledException) { }
+            var query = Trade.Query(cardGear.Base, cardGear.Rarity is "Rare" or "Magic" or "Normal" ? cardGear.Rarity : "Any", true, 0, 0, "exalted", picked);
+            var basis = picked.Count == 0 ? "Same base type" : $"{picked.Count} selected {(picked.Count == 1 ? "modifier" : "modifiers")}";
+            var result = await Prices.Run(cardLeague, query, rates, basis, source.Token);
+            if (pricing != source) return;
+            RenderCardResult(cardGear, title, cardLeague, result, source.Token);
+        }
+        catch (RateLimited ex) { if (pricing == source) ShowCard(title, "", "", [ex.Message], "Trade site rate limit active.", [], cardGear.Rarity); }
+        catch { if (pricing == source) ShowCard(title, "", "", ["Could not refresh live listings. Try again shortly."], "", [], cardGear.Rarity); }
+        finally { if (cardView != null) { cardView.CardRecheck.IsEnabled = true; cardView.CardRecheck.Content = "Re-check"; } }
+    }
+
     string? cardUrl;
-    void ShowCard(string title, string figure, string unit, IEnumerable<object> lines, string basis, List<Listing> asks)
+    void ShowCard(string title, string figure, string unit, IEnumerable<object> lines, string basis, List<Listing> asks, string rarity = "")
     {
         if (card == null)
         {
@@ -137,6 +188,7 @@ public partial class MainWindow
             };
             cardView.CardClose.Click += (_, _) => CloseCard();
             cardView.CardOpen.Click += (_, _) => OpenPriced();
+            cardView.CardRecheck.Click += (_, _) => RecheckCard();
             cardView.CardTrade.Click += (_, _) =>
             {
                 if (cardUrl == null) return;
@@ -148,6 +200,7 @@ public partial class MainWindow
         }
         var v = cardView!;
         v.CardTitle.Text = title;
+        v.CardTitle.Foreground = Palette.Rarity(rarity);
         v.CardFigure.Text = figure; v.CardUnit.Text = unit;
         v.CardFigureRow.Visibility = figure == "" ? Visibility.Collapsed : Visibility.Visible;
         v.CardLines.Children.Clear();

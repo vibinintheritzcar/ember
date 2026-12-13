@@ -68,6 +68,7 @@ public partial class MainWindow
         PermanentOnly.Checked += (_, _) => DrawCampaign(); PermanentOnly.Unchecked += (_, _) => DrawCampaign();
         AtlasGroupBox.SelectionChanged += (_, _) => DrawAtlas();
         AtlasExpander.Expanded += (_, _) => DrawAtlas();
+        WhispersExpander.Expanded += (_, _) => DrawWhispers();
 
         // Build
         Discard.Click += Cancel; SaveProfile.Click += SaveBuild; AddProfileButton.Click += AddProfile; Profiles.SelectionChanged += SwitchDraft;

@@ -184,6 +184,14 @@ public partial class MainWindow
             row.Children.Add(check);
             TradeRows.Children.Add(row); selectedStats.Add((check, value, stat));
         }
+        if (candidate != null) foreach (var pstat in Trade.PseudoStats(candidate))
+        {
+            var check = new CheckBox { Content = pstat.Label, IsChecked = false, Foreground = Palette.Muted, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 3, 8, 3) };
+            var value = new TextBox { Width = 72, Text = pstat.Minimum.ToString(CultureInfo.InvariantCulture), Margin = new Thickness(0, 2, 0, 2), Padding = new Thickness(5), MaxLength = 8 };
+            var row = new DockPanel(); DockPanel.SetDock(value, Dock.Right); row.Children.Add(value);
+            row.Children.Add(check);
+            TradeRows.Children.Add(row); selectedStats.Add((check, value, pstat));
+        }
         if (selectedStats.Count == 0) TradeRows.Children.Add(Line("No supported explicit stat filters. Use the base, rarity and price controls above."));
         else TradeRows.Children.Add(Line("Defaults to 80% of each roll." + (marks > 0 ? " A triangle marks modifiers that usually drive the price on this slot; bright marks are top tier." : "") + " Uncheck to broaden your search."));
         DrawEstimate(); DrawSavedSearches();

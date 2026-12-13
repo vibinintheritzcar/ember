@@ -122,7 +122,9 @@ public partial class MainWindow
         {
             target.Children.Clear();
             if (data == null) { target.Children.Add(new TextBlock { Text = target == FirstItem ? "Paste a copied item here." : "Paste B or save your equipped gear below.", Style = (Style)FindResource("Hint") }); return; }
-            target.Children.Add(Line(data.Title, true));
+            var headerTitle = Line(data.Title, true);
+            headerTitle.Foreground = Palette.Rarity(data.Rarity);
+            target.Children.Add(headerTitle);
             target.Children.Add(new TextBlock { Text = (target == SecondItem && savedSlot != null ? "Equipped " + savedSlot.ToLowerInvariant() + " · " : "") + data.Rarity + (data.Title == data.Base ? "" : " · " + data.Base) + (data.Level > 0 ? " · iLvl " + data.Level : ""), Style = (Style)FindResource("Hint") });
             foreach (var property in data.Properties()) target.Children.Add(Line($"{property.Value:0.##} {property.Key}", true));
             var graded = data.Grade()?.Rolls.ToDictionary(g => g.Roll, g => g);

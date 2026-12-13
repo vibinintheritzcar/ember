@@ -34,7 +34,19 @@ public static class Palette
     public static readonly SolidColorBrush Oxblood = B(0xF06A6A);
     public static readonly SolidColorBrush Warn = B(0xF06A6A);
     public static readonly SolidColorBrush WarnTint = B(0x261518);
+    public static readonly SolidColorBrush RarityMagic = B(0x6E9BF2);
+    public static readonly SolidColorBrush RarityRare = B(0xE6C46A);
+    public static readonly SolidColorBrush RarityUnique = B(0xD97C3A);
+    public static readonly SolidColorBrush RarityCurrency = B(0xB8A88A);
     public static readonly SolidColorBrush Clear = Brushes.Transparent;
+    public static SolidColorBrush Rarity(string rarity) => rarity switch
+    {
+        "Magic" => RarityMagic,
+        "Rare" => RarityRare,
+        "Unique" => RarityUnique,
+        "Currency" or "Stackable Currency" => RarityCurrency,
+        _ => Text
+    };
 
     static readonly Uri Base = new("pack://application:,,,/Ember;component/");
     public static readonly FontFamily Body = new(Base, "./Fonts/#Barlow");

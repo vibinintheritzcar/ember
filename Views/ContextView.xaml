@@ -35,6 +35,12 @@
       <StackPanel x:Name="AtlasEntries"/>
      </StackPanel>
     </Expander>
+    <Expander x:Name="WhispersExpander" Header="Trade whispers" Margin="0,10,0,0">
+     <StackPanel>
+      <TextBlock x:Name="WhisperSummary" Style="{StaticResource Hint}" Margin="0,4,0,4"/>
+      <StackPanel x:Name="WhisperRows"/>
+     </StackPanel>
+    </Expander>
     <Expander Header="Session &amp; recent areas" Margin="0,10,0,0">
      <StackPanel>
       <TextBlock x:Name="Stats" TextWrapping="Wrap" LineHeight="20" Margin="0,4,0,6"/>
