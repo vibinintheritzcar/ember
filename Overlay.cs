@@ -63,7 +63,7 @@ public partial class MainWindow
     }
     protected override void OnClosed(EventArgs e)
     {
-        focusTimer.Stop(); timer.Stop(); boundsTimer.Stop(); toastTimer.Stop(); reading?.Cancel(); pending?.Cancel(); for (int i = 1; i <= 5; i++) UnregisterHotKey(handle, i); exiting = true; toast?.Close(); orb?.Close(); base.OnClosed(e);
+        focusTimer.Stop(); timer.Stop(); boundsTimer.Stop(); toastTimer.Stop(); miniTimerTick.Stop(); reading?.Cancel(); pending?.Cancel(); for (int i = 1; i <= 5; i++) UnregisterHotKey(handle, i); exiting = true; toast?.Close(); orb?.Close(); miniTimer?.Close(); base.OnClosed(e);
     }
     IntPtr Hook(IntPtr hwnd, int msg, IntPtr w, IntPtr l, ref bool handled)
     {

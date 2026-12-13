@@ -58,6 +58,7 @@ public partial class MainWindow
         }
         BuildBadge.ToolTip = active == "" ? "Character profiles" : active;
         if (Inspector.IsVisible) RenderInspector();
+        if (miniTimer?.IsVisible == true) UpdateMiniTimer();
     }
     void InspectContext(object s, RoutedEventArgs e)
     {
@@ -237,6 +238,7 @@ public partial class MainWindow
                 UpdateSessionRatesText(pace);
                 if (WhispersExpander.IsExpanded) DrawWhispers();
             }
+            if (miniTimer?.IsVisible == true) UpdateMiniTimer();
         }
         catch
         {

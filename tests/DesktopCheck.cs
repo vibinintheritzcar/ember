@@ -214,7 +214,8 @@ class DesktopCheck : HttpMessageHandler
             Click("Discard");
         }
         Click("Setup"); Tick();
-        if (Find<CheckBox>("WhisperToast").IsChecked != true) throw new Exception("WhisperToast setting default");
+        if (Find<CheckBox>("WhisperToast").IsChecked != true || Find<CheckBox>("WhisperSound").IsChecked == true || Find<CheckBox>("MiniTimer").IsChecked == true)
+            throw new Exception("Track 7 Settings defaults mismatch");
         if (!live) Render("settings");
         var combo = Find<ListBox>("Model"); var count = combo.Items.Count;
         Find<CheckBox>("VisionOnly").IsChecked = true;
@@ -235,13 +236,21 @@ class DesktopCheck : HttpMessageHandler
                 throw new Exception("Duplicate hotkey warning did not clear");
             var startWin = Find<CheckBox>("StartWithWindows");
             if (startWin.IsChecked == true) throw new Exception("StartWithWindows should start unchecked under NoopStartupRegistration");
-            startWin.IsChecked = true; Tick();
+            startWin.IsChecked = true;
+            Find<CheckBox>("WhisperSound").IsChecked = true;
+            Find<CheckBox>("MiniTimer").IsChecked = true;
+            Tick();
             Click("SaveSettings"); Tick();
             if (Find<FrameworkElement>("Notice").IsVisible) throw new Exception("SaveSettings failed: " + Find<TextBlock>("Notice").Text);
             Click("Setup"); Tick();
             if (Find<CheckBox>("StartWithWindows").IsChecked == true) throw new Exception("StartWithWindows touched registry instead of NoopStartupRegistration");
+            if (Find<CheckBox>("WhisperSound").IsChecked != true || Find<CheckBox>("MiniTimer").IsChecked != true)
+                throw new Exception("WhisperSound or MiniTimer did not persist through Settings save/load");
+            Find<CheckBox>("WhisperSound").IsChecked = false;
+            Find<CheckBox>("MiniTimer").IsChecked = false;
+            Tick(); Click("SaveSettings"); Tick();
         }
-        Click("CloseSettings");
+        else Click("CloseSettings");
         var input = Find<TextBox>("Input");
         if (!live)
         {
@@ -756,6 +765,35 @@ class DesktopCheck : HttpMessageHandler
             var orbPng = new PngBitmapEncoder(); orbPng.Frames.Add(BitmapFrame.Create(orbBmp)); using (var of = File.Create("obj/orb.png")) orbPng.Save(of);
             ((Button)orb.Content).RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); Tick();
             if (!win.IsVisible || orb.IsVisible) throw new Exception("Floating restore");
+            // Track 7: Mini-timer pill lifecycle & render
+            File.AppendAllText(Path.Combine(folder.FullName, "Client.txt"),
+                $"\n{DateTime.Now.AddMinutes(-3).AddSeconds(-42):yyyy/MM/dd HH:mm:ss} 8 1 [INFO Client 77] : You have entered Mire.\n");
+            Private("ReadArea"); Tick();
+            Click("Setup"); Tick();
+            Find<CheckBox>("MiniTimer").IsChecked = true; Tick();
+            Click("SaveSettings"); Tick();
+            SendMessage(hwnd, 0x312, 1, 0); Tick();
+            var mt = (Window)typeof(MainWindow).GetField("miniTimer", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(win)!;
+            if (win.IsVisible || mt == null || !mt.IsVisible || mt.ShowActivated || !mt.Topmost || mt.ShowInTaskbar)
+                throw new Exception("Mini-timer pill did not open non-activating and topmost on HideOverlay");
+            var mtHwnd = new WindowInteropHelper(mt).Handle;
+            int mtExStyle = GetWindowLongW(mtHwnd, -20);
+            if ((mtExStyle & 0x08000000) == 0 || (mtExStyle & 0x00000080) == 0)
+                throw new Exception($"Mini-timer missing WS_EX_NOACTIVATE|WS_EX_TOOLWINDOW: 0x{mtExStyle:X}");
+            mt.Left = -3000; Tick(); mt.UpdateLayout();
+            var mtView = (FrameworkElement)mt.Content; T MtPart<T>(string n) => (T)mtView.FindName(n);
+            if (!MtPart<TextBlock>("PillMapTimer").Text.StartsWith("03:")
+                || !MtPart<TextBlock>("PillMapsPerHour").Text.EndsWith("maps/hr")
+                || !MtPart<TextBlock>("PillExPerHour").Text.EndsWith("ex/hr")
+                || MtPart<System.Windows.Shapes.Ellipse>("PillStatusDot").Fill != Palette.Gain)
+                throw new Exception($"Mini-timer pill metrics mismatch: {MtPart<TextBlock>("PillMapTimer").Text} | {MtPart<TextBlock>("PillMapsPerHour").Text} | {MtPart<TextBlock>("PillExPerHour").Text}");
+            var mtBmp = new RenderTargetBitmap((int)mt.ActualWidth, (int)mt.ActualHeight, 96, 96, PixelFormats.Pbgra32); mtBmp.Render(mt);
+            var mtPng = new PngBitmapEncoder(); mtPng.Frames.Add(BitmapFrame.Create(mtBmp)); using (var mf = File.Create("obj/mini-timer.png")) mtPng.Save(mf);
+            MtPart<Button>("PillRestore").RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); Tick();
+            if (!win.IsVisible || mt.IsVisible) throw new Exception("PillRestore / RestoreOverlay did not hide mini-timer");
+            Click("Setup"); Tick();
+            Find<CheckBox>("MiniTimer").IsChecked = false; Tick();
+            Click("SaveSettings"); Tick();
         }
         journal.Remove(chat.Id); folder.Delete(true); Directory.Delete(tradeFolder, true);
         app.Shutdown();

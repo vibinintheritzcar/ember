@@ -928,6 +928,231 @@ class Check : HttpMessageHandler
             if (!deltaRaw.Contains("-9 Listed hit DPS") || deltaNorm.Contains("Listed hit DPS") || !deltaNorm.Contains("+10% to fire resistance"))
                 throw new Exception($"Delta normalizeQuality mismatch: raw='{deltaRaw}' norm='{deltaNorm}'");
         }
+        // Track 7: Preferences backward compat, FormatMiniTimer, and PlayWhisperChime debounce/gates.
+        {
+            var legacyTrack7 = System.Text.Json.JsonSerializer.Deserialize<Preferences>("{\"Research\":false,\"Compact\":true}")!;
+            if (!legacyTrack7.WhisperToast || legacyTrack7.WhisperSound || legacyTrack7.MiniTimer || legacyTrack7.MiniTimerLeft != null || legacyTrack7.MiniTimerTop != null)
+                throw new Exception($"Track 7 Preferences backward compat failed: {legacyTrack7}");
+            var defPrefs = new Preferences();
+            if (!defPrefs.WhisperToast || defPrefs.WhisperSound || defPrefs.MiniTimer || defPrefs.MiniTimerLeft != null || defPrefs.MiniTimerTop != null)
+                throw new Exception("Track 7 Preferences defaults failed");
+            var roundPrefs = System.Text.Json.JsonSerializer.Deserialize<Preferences>(
+                System.Text.Json.JsonSerializer.Serialize(new Preferences(WhisperSound: true, MiniTimer: true, MiniTimerLeft: 120, MiniTimerTop: 24)))!;
+            if (!roundPrefs.WhisperSound || !roundPrefs.MiniTimer || roundPrefs.MiniTimerLeft != 120 || roundPrefs.MiniTimerTop != 24)
+                throw new Exception("Track 7 Preferences JSON round-trip failed");
+
+            // FormatMiniTimer across idle, active map (mm:ss and h:mm:ss), town, maps/hr, ex/hr
+            var fmtMethod = typeof(MainWindow).GetMethod("FormatMiniTimer", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)!;
+            (string timer, bool inMap, string mapsRate, string exRate) Fmt(GameLog log, SessionPace pArg, DateTime now) =>
+                ((string, bool, string, string))fmtMethod.Invoke(null, [log, pArg, now])!;
+            var pace = new SessionPace(2, TimeSpan.FromMinutes(5), 12.0, 3, 170m, 85m, "");
+            var idleFmt = Fmt(new GameLog(), pace, new DateTime(2026, 12, 13, 5, 0, 0));
+            if (idleFmt.timer != "00:00" || idleFmt.inMap || idleFmt.mapsRate != "12.0 maps/hr" || idleFmt.exRate != "85 ex/hr")
+                throw new Exception($"FormatMiniTimer idle failed: {idleFmt}");
+
+            var mtLogFile = Path.Combine(Path.GetTempPath(), "ember-minitimer-test.txt");
+            File.WriteAllText(mtLogFile, "2026/12/13 05:00:00 1 1 [INFO Client 1] : You have entered Mire.\n");
+            var mapLog = GameLog.Read(mtLogFile);
+            var mapFmtShort = Fmt(mapLog, pace, new DateTime(2026, 12, 13, 5, 3, 42));
+            var mapFmtLong = Fmt(mapLog, pace, new DateTime(2026, 12, 13, 6, 5, 9));
+            if (mapFmtShort.timer != "03:42" || !mapFmtShort.inMap || mapFmtLong.timer != "1:05:09" || !mapFmtLong.inMap)
+                throw new Exception($"FormatMiniTimer active map failed: short={mapFmtShort} long={mapFmtLong}");
+
+            File.AppendAllText(mtLogFile, "2026/12/13 05:10:00 2 1 [INFO Client 1] : You have entered Hideout.\n");
+            var townLog = GameLog.Read(mtLogFile);
+            File.Delete(mtLogFile);
+            var townFmt = Fmt(townLog, pace, new DateTime(2026, 12, 13, 5, 11, 0));
+            if (townFmt.timer != "Town" || townFmt.inMap)
+                throw new Exception($"FormatMiniTimer town failed: {townFmt}");
+
+            // PlayWhisperChime behavior: baseline, @To, @From with WhisperToast=false, 2s debounce, WhisperSound=false
+            int chimeCount = 0;
+            var chimeDir = Directory.CreateTempSubdirectory("EmberChime");
+            var chimeWin = new MainWindow(
+                new Profile(Secret: Profile.Protect("dummy"), Log: Path.Combine(chimeDir.FullName, "none"), Options: new(WhisperToast: false, WhisperSound: true)),
+                new Journal(chimeDir.FullName),
+                new Router(new HttpClient(new Check())))
+            {
+                RefreshModels = false,
+                PersistBounds = false,
+                Startup = new NoopStartupRegistration(),
+                ShowActivated = false,
+                ShowInTaskbar = false,
+                Left = -5000,
+                PlayWhisperChime = () => chimeCount++
+            };
+            try
+            {
+                chimeWin.Show();
+                var procToast = typeof(MainWindow).GetMethod("ProcessWhisperToasts", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!;
+                var toastField = typeof(MainWindow).GetField("toast", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!;
+                var chimeProfField = typeof(MainWindow).GetField("profile", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!;
+                var lastChimeField = typeof(MainWindow).GetField("lastWhisperChimeUtc", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!;
+
+                var wb = new TradeWhisper(DateTime.Now.AddMinutes(-5), true, "BaseBuyer", "Gold Ring", 2, "exalted", "c-base");
+                procToast.Invoke(chimeWin, [new[] { wb }, false]);
+                if (chimeCount != 0) throw new Exception("Baseline whisper should not chime");
+
+                var wOut = new TradeWhisper(DateTime.Now, false, "Seller", "Ingenuity", 10, "divine", "c-out");
+                procToast.Invoke(chimeWin, [new[] { wb, wOut }, false]);
+                if (chimeCount != 0) throw new Exception("Outgoing @To whisper should not chime");
+
+                var wIn1 = new TradeWhisper(DateTime.Now, true, "Buyer1", "Headhunter", 15, "divine", "c-in-1");
+                procToast.Invoke(chimeWin, [new[] { wb, wOut, wIn1 }, false]);
+                if (chimeCount != 1 || toastField.GetValue(chimeWin) != null)
+                    throw new Exception($"Incoming @From should chime with WhisperToast=false (chimes={chimeCount})");
+
+                var wIn2 = new TradeWhisper(DateTime.Now, true, "Buyer2", "Prism Band", 5, "exalted", "c-in-2");
+                procToast.Invoke(chimeWin, [new[] { wb, wOut, wIn1, wIn2 }, false]);
+                if (chimeCount != 1) throw new Exception("2-second debounce did not block rapid duplicate chime");
+
+                lastChimeField.SetValue(chimeWin, DateTime.UtcNow.AddSeconds(-5));
+                var curP = (Profile)chimeProfField.GetValue(chimeWin)!;
+                chimeProfField.SetValue(chimeWin, curP with { Options = curP.Prefs with { WhisperSound = false } });
+                var wIn3 = new TradeWhisper(DateTime.Now, true, "Buyer3", "Sapphire Ring", 3, "exalted", "c-in-3");
+                procToast.Invoke(chimeWin, [new[] { wb, wOut, wIn1, wIn2, wIn3 }, false]);
+                if (chimeCount != 1) throw new Exception("WhisperSound=false should not chime");
+
+                lastChimeField.SetValue(chimeWin, DateTime.UtcNow.AddSeconds(-5));
+                chimeProfField.SetValue(chimeWin, curP with { Options = curP.Prefs with { WhisperSound = true } });
+                var wIn4 = new TradeWhisper(DateTime.Now, true, "Buyer4", "Ruby Ring", 4, "exalted", "c-in-4");
+                procToast.Invoke(chimeWin, [new[] { wb, wOut, wIn1, wIn2, wIn3, wIn4 }, false]);
+                if (chimeCount != 2) throw new Exception($"Expected second chime after debounce window (chimes={chimeCount})");
+
+                // Rapid mixed @From + @To batch + 2s boundary + baseline reset on log path change
+                lastChimeField.SetValue(chimeWin, DateTime.UtcNow.AddSeconds(-5));
+                var wIn5 = new TradeWhisper(DateTime.Now, true, "Buyer5", "Amethyst Ring", 6, "exalted", "c-in-5");
+                var wOut2 = new TradeWhisper(DateTime.Now, false, "Seller2", "Headhunter", 20, "divine", "c-out-2");
+                procToast.Invoke(chimeWin, [new[] { wb, wOut, wIn1, wIn2, wIn3, wIn4, wIn5, wOut2 }, false]);
+                if (chimeCount != 3) throw new Exception($"Mixed @From+@To batch should chime for @From (chimes={chimeCount})");
+
+                lastChimeField.SetValue(chimeWin, DateTime.UtcNow.AddMilliseconds(-1800));
+                var wIn6 = new TradeWhisper(DateTime.Now, true, "Buyer6", "Topaz Ring", 7, "exalted", "c-in-6");
+                procToast.Invoke(chimeWin, [new[] { wb, wIn5, wOut2, wIn6 }, false]);
+                if (chimeCount != 3) throw new Exception($"1.8s elapsed should still be debounced (chimes={chimeCount})");
+
+                lastChimeField.SetValue(chimeWin, DateTime.UtcNow.AddSeconds(-2.05));
+                var wIn7 = new TradeWhisper(DateTime.Now, true, "Buyer7", "Emerald Ring", 8, "exalted", "c-in-7");
+                procToast.Invoke(chimeWin, [new[] { wb, wIn5, wOut2, wIn6, wIn7 }, false]);
+                if (chimeCount != 4) throw new Exception($"2.05s elapsed should allow chime (chimes={chimeCount})");
+
+                // Baseline reset when profile.Log changes
+                var altLogPath = Path.Combine(chimeDir.FullName, "Client2.txt");
+                File.WriteAllText(altLogPath, "2026/12/13 05:10:00 1 1 [INFO Client 1] : You have entered Mire.\n2026/12/13 05:11:00 2 1 [INFO Client 1] @From Base2: Hi, I would like to buy your Gold Ring listed for 5 exalted in Standard\n");
+                chimeProfField.SetValue(chimeWin, ((Profile)chimeProfField.GetValue(chimeWin)!) with { Log = altLogPath });
+                lastChimeField.SetValue(chimeWin, DateTime.UtcNow.AddSeconds(-5));
+                typeof(MainWindow).GetMethod("ReadArea", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.Invoke(chimeWin, null);
+                if (chimeCount != 4) throw new Exception($"Log path change should reset baseline without chiming (chimes={chimeCount})");
+
+                chimeWin.Close();
+            }
+            finally { chimeDir.Delete(true); }
+
+            // FormatMiniTimer edge cases: clock skew (now < AreaEntered), >=100h, 0 rates
+            var skewFmt = Fmt(mapLog, new SessionPace(0, TimeSpan.Zero, 0.0, 0, 0m, 0m, ""), new DateTime(2026, 12, 13, 4, 59, 0));
+            if (skewFmt.timer != "00:00" || !skewFmt.inMap || skewFmt.mapsRate != "0.0 maps/hr" || skewFmt.exRate != "0 ex/hr")
+                throw new Exception($"FormatMiniTimer clock skew / zero rates failed: {skewFmt}");
+            var ultraLongFmt = Fmt(mapLog, pace, mapLog.AreaEntered.AddHours(100).AddMinutes(5).AddSeconds(9));
+            if (ultraLongFmt.timer != "100:05:09" || !ultraLongFmt.inMap)
+                throw new Exception($"FormatMiniTimer >=100h failed: {ultraLongFmt}");
+
+            // MiniTimer lifecycle: off-screen/NaN/Infinity bounds, ApplyDisplay hide, Closing (!exiting vs exiting), OnClosed cleanup
+            var mtDir = Directory.CreateTempSubdirectory("EmberMiniTimer");
+            var mtWin = new MainWindow(
+                new Profile(Secret: Profile.Protect("dummy"), Log: Path.Combine(mtDir.FullName, "none"), Options: new(MiniTimer: true, MiniTimerLeft: -99999, MiniTimerTop: -99999)),
+                new Journal(mtDir.FullName),
+                new Router(new HttpClient(new Check())))
+            {
+                RefreshModels = false,
+                PersistBounds = false,
+                Startup = new NoopStartupRegistration(),
+                ShowActivated = false,
+                ShowInTaskbar = false,
+                Left = -5000
+            };
+            try
+            {
+                mtWin.Show();
+                var mtShow = typeof(MainWindow).GetMethod("ShowMiniTimer", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!;
+                var mtField = typeof(MainWindow).GetField("miniTimer", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!;
+                var mtTickField = typeof(MainWindow).GetField("miniTimerTick", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!;
+                var mtProfField = typeof(MainWindow).GetField("profile", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!;
+                var mtExitField = typeof(MainWindow).GetField("exiting", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!;
+                var mtApply = typeof(MainWindow).GetMethod("ApplyDisplay", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!;
+
+                mtShow.Invoke(mtWin, null);
+                var pill = (Window)mtField.GetValue(mtWin)!;
+                var tick = (System.Windows.Threading.DispatcherTimer)mtTickField.GetValue(mtWin)!;
+                var primaryWa = SystemParameters.WorkArea;
+                if (!pill.IsVisible || !tick.IsEnabled || pill.Left < primaryWa.Left || pill.Top < primaryWa.Top)
+                    throw new Exception($"MiniTimer -99999 bounds not clamped onto work area: ({pill.Left}, {pill.Top})");
+
+                // NaN / Infinity saved bounds
+                mtProfField.SetValue(mtWin, ((Profile)mtProfField.GetValue(mtWin)!) with { Options = new Preferences(MiniTimer: true, MiniTimerLeft: double.NaN, MiniTimerTop: double.PositiveInfinity) });
+                mtShow.Invoke(mtWin, null);
+                if (!double.IsFinite(pill.Left) || !double.IsFinite(pill.Top) || pill.Left < primaryWa.Left || pill.Top < primaryWa.Top)
+                    throw new Exception($"MiniTimer NaN/Infinity bounds failed: ({pill.Left}, {pill.Top})");
+
+                // Closing when exiting == false cancels and hides
+                pill.Close();
+                if (pill.IsVisible || tick.IsEnabled || mtField.GetValue(mtWin) == null)
+                    throw new Exception("MiniTimer Closing with exiting=false should hide rather than dispose");
+
+                // Show again, then toggle MiniTimer OFF and call ApplyDisplay -> hides pill
+                mtShow.Invoke(mtWin, null);
+                if (!pill.IsVisible || !tick.IsEnabled) throw new Exception("MiniTimer failed to re-show");
+                mtProfField.SetValue(mtWin, ((Profile)mtProfField.GetValue(mtWin)!) with { Options = new Preferences(MiniTimer: false) });
+                mtApply.Invoke(mtWin, null);
+                if (pill.IsVisible || tick.IsEnabled)
+                    throw new Exception("ApplyDisplay with MiniTimer=false did not hide MiniTimer");
+
+                // Re-enable, show, then exit main window -> OnClosed closes miniTimer and clears fields
+                mtProfField.SetValue(mtWin, ((Profile)mtProfField.GetValue(mtWin)!) with { Options = new Preferences(MiniTimer: true) });
+                mtShow.Invoke(mtWin, null);
+                mtExitField.SetValue(mtWin, true);
+                mtWin.Close();
+                if (mtField.GetValue(mtWin) != null || tick.IsEnabled)
+                    throw new Exception("OnClosed did not close miniTimer or stop miniTimerTick");
+            }
+            finally { mtDir.Delete(true); }
+
+            // PlayWhisperChime throwing must NOT crash ReadArea / ProcessWhisperToasts or wipe game/logError state
+            var throwDir = Directory.CreateTempSubdirectory("EmberChimeThrow");
+            var throwLog = Path.Combine(throwDir.FullName, "Client.txt");
+            File.WriteAllText(throwLog, "2026/12/13 05:00:00 1 1 [INFO Client 1] : You have entered Mire.\n");
+            var throwWin = new MainWindow(
+                new Profile(Secret: Profile.Protect("dummy"), Log: throwLog, Options: new(WhisperToast: false, WhisperSound: true)),
+                new Journal(throwDir.FullName),
+                new Router(new HttpClient(new Check())))
+            {
+                RefreshModels = false,
+                PersistBounds = false,
+                Startup = new NoopStartupRegistration(),
+                ShowActivated = false,
+                ShowInTaskbar = false,
+                Left = -5000,
+                PlayWhisperChime = () => throw new InvalidOperationException("Simulated audio failure")
+            };
+            try
+            {
+                throwWin.Show();
+                var readArea = typeof(MainWindow).GetMethod("ReadArea", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!;
+                var gameField = typeof(MainWindow).GetField("game", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!;
+                var logErrField = typeof(MainWindow).GetField("logError", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!;
+
+                readArea.Invoke(throwWin, null);
+                Thread.Sleep(25);
+                File.AppendAllText(throwLog, "2026/12/13 05:01:00 2 1 [INFO Client 1] @From AudioBuyer: Hi, I would like to buy your Gold Ring listed for 5 exalted in Standard\n");
+                readArea.Invoke(throwWin, null);
+
+                var g = (GameLog)gameField.GetValue(throwWin)!;
+                bool err = (bool)logErrField.GetValue(throwWin)!;
+                if (err || g.Area != "Mire")
+                    throw new Exception($"Throwing PlayWhisperChime corrupted ReadArea state: logError={err}, area='{g.Area}'");
+                throwWin.Close();
+            }
+            finally { throwDir.Delete(true); }
+        }
         app.Shutdown();
         Console.WriteLine("PASS");
     }

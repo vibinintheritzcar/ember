@@ -25,12 +25,12 @@ public partial class MainWindow
             Visible = true
         };
         tray.MouseClick += (_, e) => { if (e.Button == Forms.MouseButtons.Left) RestoreOverlay(); };
-        Closing += (_, e) => { if (!exiting) { e.Cancel = true; PassThrough(false); orb?.Hide(); Hide(); } };
+        Closing += (_, e) => { if (!exiting) { e.Cancel = true; PassThrough(false); orb?.Hide(); Hide(); ShowMiniTimer(); } };
         Closed += (_, _) => { tray.Visible = false; tray.Icon?.Dispose(); tray.Dispose(); menu.Dispose(); };
     }
     internal void RestoreOverlay()
     {
-        orb?.Hide(); PassThrough(false); Show(); WindowState = WindowState.Normal; Activate();
+        HideMiniTimer(); orb?.Hide(); PassThrough(false); Show(); WindowState = WindowState.Normal; Activate();
         if (Chat.IsVisible) Input.Focus();
     }
 

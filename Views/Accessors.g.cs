@@ -276,6 +276,7 @@ public partial class MainWindow
     Slider Alpha => Options.Alpha;
     CheckBox Small => Options.Small;
     CheckBox Float => Options.Float;
+    CheckBox MiniTimer => Options.MiniTimer;
     CheckBox StartWithWindows => Options.StartWithWindows;
     TextBox ToggleKey => Options.ToggleKey;
     TextBox CaptureKey => Options.CaptureKey;
@@ -288,6 +289,7 @@ public partial class MainWindow
     CheckBox ShareCharacter => Options.ShareCharacter;
     CheckBox Include => Options.Include;
     CheckBox WhisperToast => Options.WhisperToast;
+    CheckBox WhisperSound => Options.WhisperSound;
     Button BrowseButton => Options.BrowseButton;
     TextBox Log => Options.Log;
     Button ExportProfile => Options.ExportProfile;

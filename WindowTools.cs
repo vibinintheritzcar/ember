@@ -360,7 +360,7 @@ public partial class MainWindow
         }
         orb.Show();
     }
-    void HideOverlay() { PersistWindowBounds(); PassThrough(false); Hide(); ShowOrb(); }
+    void HideOverlay() { PersistWindowBounds(); PassThrough(false); Hide(); ShowOrb(); ShowMiniTimer(); }
     void ApplyDisplay()
     {
         var p = profile.Prefs;
@@ -405,6 +405,7 @@ public partial class MainWindow
             Height = clamped.Height;
         }
         ConfigureKeys();
+        if (!p.MiniTimer) HideMiniTimer();
     }
     bool SafeStartupIsEnabled() { try { return Startup.IsEnabled(); } catch { return false; } }
     void LoadPreferences()
@@ -414,7 +415,7 @@ public partial class MainWindow
         DetailChoice.ItemsSource = new[] { "Brief", "Balanced", "Detailed" }.Select(x => new Option(x, x));
         StyleChoice.SelectedValue = p.Style; DetailChoice.SelectedValue = p.Length;
         SaveHistory.IsChecked = p.SaveChats; Live.IsChecked = p.Research; League.Text = p.League; ShareTools.IsChecked = p.ShareTools;
-        Alpha.Value = p.Opacity; Small.IsChecked = p.Compact; Float.IsChecked = p.Floating; StartWithWindows.IsChecked = SafeStartupIsEnabled(); WhisperToast.IsChecked = p.WhisperToast;
+        Alpha.Value = p.Opacity; Small.IsChecked = p.Compact; Float.IsChecked = p.Floating; MiniTimer.IsChecked = p.MiniTimer; StartWithWindows.IsChecked = SafeStartupIsEnabled(); WhisperToast.IsChecked = p.WhisperToast; WhisperSound.IsChecked = p.WhisperSound;
         ToggleKey.Text = p.Toggle; CaptureKey.Text = p.Capture; ItemKey.Text = p.Analyze; PassKey.Text = p.Pass; PriceKey.Text = p.Price;
         UpdateHotkeyStatus();
     }
@@ -444,7 +445,9 @@ public partial class MainWindow
             Price = keys[4],
             Favorites = [.. starred],
             ShareTools = ShareTools.IsChecked == true,
-            WhisperToast = WhisperToast.IsChecked == true
+            WhisperToast = WhisperToast.IsChecked == true,
+            WhisperSound = WhisperSound.IsChecked == true,
+            MiniTimer = MiniTimer.IsChecked == true
         };
     }
 }

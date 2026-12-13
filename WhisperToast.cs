@@ -24,6 +24,23 @@ public partial class MainWindow
     DateTime toastTickAt;
     TimeSpan toastElapsed;
     int toastGeneration;
+    DateTime lastWhisperChimeUtc;
+    public Action PlayWhisperChime { get; init; } = DefaultWhisperChime;
+
+    static void DefaultWhisperChime()
+    {
+        try { System.Media.SystemSounds.Asterisk.Play(); }
+        catch { }
+    }
+
+    void TriggerWhisperChime()
+    {
+        var now = DateTime.UtcNow;
+        if (now - lastWhisperChimeUtc < TimeSpan.FromSeconds(2)) return;
+        lastWhisperChimeUtc = now;
+        try { PlayWhisperChime?.Invoke(); }
+        catch { }
+    }
 
     internal void ProcessWhisperToasts(IReadOnlyList<TradeWhisper> whispers, bool forceShow = false)
     {
@@ -56,8 +73,11 @@ public partial class MainWindow
             foreach (var w in whispers) seenWhisperIds.Add(w.Id);
         }
 
-        if (latestNew != null && profile.Prefs.WhisperToast)
-            ShowWhisperToast(latestNew);
+        if (latestNew != null)
+        {
+            if (profile.Prefs.WhisperToast) ShowWhisperToast(latestNew);
+            if (profile.Prefs.WhisperSound) TriggerWhisperChime();
+        }
     }
 
     void ShowWhisperToast(TradeWhisper whisper)

@@ -37,6 +37,7 @@
     <Slider x:Name="Alpha" Minimum="0.45" Maximum="1" TickFrequency="0.05" IsSnapToTickEnabled="True" Margin="0,8" AutomationProperties.Name="Opacity"/>
     <CheckBox x:Name="Small" Content="Compact layout"/>
     <CheckBox x:Name="Float" Content="Show a floating button when hidden by shortcut"/>
+    <CheckBox x:Name="MiniTimer" Content="Show compact mini-timer pill when hidden"/>
     <CheckBox x:Name="StartWithWindows" Content="Start Ember with Windows"/>
     <TextBlock Style="{StaticResource Field}" Text="Shortcuts · Alt + letter"/>
     <UniformGrid Columns="5">
@@ -58,6 +59,7 @@
     <CheckBox x:Name="ShareCharacter" Content="Include logged class and level for this profile"/>
     <CheckBox x:Name="Include" Content="Include area, act, recent route and area loads"/>
     <CheckBox x:Name="WhisperToast" Content="Show corner toast for incoming trade whispers"/>
+    <CheckBox x:Name="WhisperSound" Content="Play notification sound on incoming trade whispers"/>
     <TextBlock Style="{StaticResource Field}" Text="Client.txt location"/>
     <DockPanel><Button DockPanel.Dock="Right" x:Name="BrowseButton" Style="{StaticResource Small}" Content="Browse" Margin="8,6,0,4"/><TextBox x:Name="Log" TextWrapping="NoWrap" ToolTip="Path to logs\Client.txt" AutomationProperties.Name="Client log path"/></DockPanel>
     <TextBlock Style="{StaticResource Section}" Text="Share &amp; backup"/>

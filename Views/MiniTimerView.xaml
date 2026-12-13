@@ -1,0 +1,19 @@
+<UserControl x:Class="Ember.Views.MiniTimerView" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:e="clr-namespace:Ember"
+             FontFamily="{x:Static e:Palette.Body}" FontSize="{DynamicResource SmallSize}" Foreground="{x:Static e:Palette.Text}">
+ <!-- Non-activating always-on-top mini-timer pill shown while the main overlay is hidden. -->
+ <Border x:Name="PillRoot" Background="{x:Static e:Palette.Rail}" BorderBrush="{x:Static e:Palette.Edge}" BorderThickness="1" CornerRadius="14" Padding="8,5" SnapsToDevicePixels="True" Cursor="SizeAll">
+  <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+   <Button x:Name="PillRestore" Style="{StaticResource Ghost}" Width="20" Height="20" Padding="0" Margin="0,0,7,0" VerticalAlignment="Center" Cursor="Hand" ToolTip="Restore Ember" AutomationProperties.Name="Restore Ember">
+    <Border Width="18" Height="18" CornerRadius="5" BorderBrush="{x:Static e:Palette.Edge}" BorderThickness="1" ClipToBounds="True">
+     <Image Source="pack://application:,,,/Ember;component/Assets/ember-emblem.jpg" Stretch="UniformToFill" RenderOptions.BitmapScalingMode="HighQuality"/>
+    </Border>
+   </Button>
+   <Ellipse x:Name="PillStatusDot" Width="6" Height="6" Margin="0,1,6,0" VerticalAlignment="Center" Fill="{x:Static e:Palette.Amber}"/>
+   <TextBlock x:Name="PillMapTimer" Text="00:00" FontFamily="{x:Static e:Palette.Label}" FontWeight="Bold" FontSize="13.5" Foreground="{x:Static e:Palette.Text}" Typography.NumeralAlignment="Tabular" TextAlignment="Right" VerticalAlignment="Center"/>
+   <TextBlock Text="·" Foreground="{x:Static e:Palette.Faint}" Margin="6,0" VerticalAlignment="Center"/>
+   <TextBlock x:Name="PillMapsPerHour" Text="0.0 maps/hr" Foreground="{x:Static e:Palette.Muted}" Typography.NumeralAlignment="Tabular" TextAlignment="Right" VerticalAlignment="Center"/>
+   <TextBlock Text="·" Foreground="{x:Static e:Palette.Faint}" Margin="6,0" VerticalAlignment="Center"/>
+   <TextBlock x:Name="PillExPerHour" Text="0 ex/hr" FontWeight="SemiBold" Foreground="{x:Static e:Palette.Gain}" Typography.NumeralAlignment="Tabular" TextAlignment="Right" VerticalAlignment="Center"/>
+  </StackPanel>
+ </Border>
+</UserControl>
