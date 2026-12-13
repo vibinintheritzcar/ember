@@ -61,7 +61,7 @@ Inspect known affixes, possible additions at the item level and stop conditions.
 
 **Find a base to craft on** searches online listings for one base type at or above an item level, as Normal, Magic or either, cheapest first. It fills in from the attached item.
 
-**Stash & vendor regex** builds copy-pasteable Path of Exile 2 search regexes (within the 250-character in-game limit) to exclude dangerous Waystone modifiers or highlight vendor gear with movement speed, life, resistances, skill levels, or Spirit.
+**Stash & vendor search filter** builds copy-pasteable Path of Exile 2 search filters (within the 250-character in-game limit) to hide dangerous Waystone modifiers or highlight vendor gear with movement speed, life, resistances, skill levels, or Spirit.
 
 ### Trade
 

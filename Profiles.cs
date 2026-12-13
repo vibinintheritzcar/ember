@@ -31,10 +31,10 @@ public partial class MainWindow
         }
         character = game.Characters.GetValueOrDefault(active)?.ToString() ?? "";
         area = game.Area;
-        Player.Text = !profile.IncludeCharacter ? "Character sharing off" : character == "" ? (active == "" ? "No level-up recorded" : active + " · Manual") : character + (profile.Pinned == "" ? "" : " · Pinned");
+        Player.Text = !profile.IncludeCharacter ? "Character hidden" : character == "" ? (active == "" ? "No character detected" : active) : character;
         LeagueLine.Text = currentLeague == "" ? "" : "· " + currentLeague;
-        Player.ToolTip = active == "" ? "Choose a character in My build" : active + " • Last known level";
-        Zone.Text = !profile.IncludeArea ? "Area sharing off" : area == "" ? "No logged area" : area;
+        Player.ToolTip = active == "" ? "Choose a character in My build" : active + " · Active character";
+        Zone.Text = !profile.IncludeArea ? "Area hidden" : area == "" ? "Not in game yet" : area;
         Zone.ToolTip = game.Act + "  " + Zone.Text;
         BuildBadge.ToolTip = active == "" ? "Character profiles" : active;
         if (Inspector.IsVisible) RenderInspector();
@@ -51,8 +51,8 @@ public partial class MainWindow
         Identity.Text = (active == "" ? "Default character" : active) + (known == null ? "" : " · " + known.Class);
         LevelBlock.Visibility = Shown(known != null);
         LevelFigure.Text = known?.Level.ToString() ?? ""; LevelUnit.Text = "LVL";
-        LocationLine.Text = (game.Act == "" ? "" : game.Act + " · ") + (area == "" ? "No logged area" : area.Replace("Area level ", "Area\u00A0level\u00A0"));
-        EventTime.Text = (profile.Pinned == "" ? "Auto · last level-up" : "Pinned profile") + (game.LastEvent == "" ? "" : " · " + (DateTime.TryParse(game.LastEvent, System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var when) ? Theme.Ago(when) : game.LastEvent));
+        LocationLine.Text = (game.Act == "" ? "" : game.Act + " · ") + (area == "" ? "Not in game yet" : area.Replace("Area level ", "Area\u00A0level\u00A0"));
+        EventTime.Text = (profile.Pinned == "" ? "Auto-detected from game" : "Selected character") + (game.LastEvent == "" ? "" : " · " + (DateTime.TryParse(game.LastEvent, System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var when) ? Theme.Ago(when) : game.LastEvent));
         Stats.Text = $"{game.Visits} area {(game.Visits == 1 ? "load" : "loads")} · {game.Levels} {(game.Levels == 1 ? "level-up" : "level-ups")}";
         Route.Text = game.Trail.Count == 0 ? "No visits recorded" : string.Join("\n", game.Trail.TakeLast(6).Reverse());
         DrawCampaign();

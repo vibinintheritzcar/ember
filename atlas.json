@@ -2,23 +2,23 @@
   {
     "group": "Pinnacle bosses",
     "entries": [
-      { "name": "The Arbiter of Ash", "access": "3 Crisis Fragments (Iron, Copper, Stone Citadels)", "tip": "Find Citadels in the fog of the Atlas, defeat each Citadel boss for its fragment, then open The Burning Monolith." },
-      { "name": "Xesht, We That Are One", "access": "Breachstone (300 Breach Splinters)", "tip": "Stack Breach Precursor Tablets on overlapping towers to farm splinters quickly. Bring high clear speed and chaos resistance." },
-      { "name": "The King in the Mists", "access": "An Audience with the King (Ritual)", "tip": "Appears as a Ritual tribute reward. Defer it immediately if you lack tribute—never reroll past it without deferring." },
-      { "name": "Olroth, Origin of the Fall", "access": "Expedition Logbooks (level 79+)", "tip": "Look for boss skull icons inside Knights of the Sun / Druids logbooks. Watch for remnant immunities before detonating." },
-      { "name": "Simulacrum", "access": "300 Delirium Splinters", "tip": "15 waves of escalating Delirium monsters. Strong defensive recovery and stun/ailment mitigation matter more than raw DPS." },
-      { "name": "The Trialmaster", "access": "3 Fate Fragments (Trial of Chaos)", "tip": "Complete 10-room Inscribed Ultimatums to earn Victorious, Cowardly, and Deadly Fate fragments for the final encounter." }
+      { "name": "The Arbiter of Ash", "access": "How to unlock: 3 Crisis Fragments (boss keys)", "tip": "Look for tall glowing light beams poking out of the Atlas fog—those mark the Iron, Copper, and Stone Citadels. Clear each Citadel and kill its boss to drop a Crisis Fragment, then place all 3 into The Burning Monolith near your starting Atlas node to open the fight." },
+      { "name": "Xesht, We That Are One", "access": "How to unlock: 1 Breachstone (combine 300 Breach Splinters)", "tip": "Run maps with Breach hands to collect Breach Splinters. Once you have 300, they combine into a Breachstone—insert it into the Realmgate on your Atlas to fight Xesht." },
+      { "name": "The King in the Mists", "access": "How to unlock: An Audience with the King (item from Ritual)", "tip": "Run Ritual maps and check the Tribute shop after clearing all altars. When 'An Audience with the King' appears, buy it or defer it right away so you don't lose it, then insert it at the Realmgate." },
+      { "name": "Olroth, Origin of the Fall", "access": "How to unlock: Level 79+ Expedition Logbook with a boss icon", "tip": "Bring Expedition Logbooks to Dannig in your hideout and pick one that shows a skull boss marker inside. Blast a path to the skull marker on the underground map to fight Olroth." },
+      { "name": "Simulacrum", "access": "How to unlock: 1 Simulacrum (combine 300 Delirium Splinters)", "tip": "Run Delirium maps to gather 300 Delirium Splinters. Insert the finished Simulacrum into the Realmgate for a 15-wave survival arena—prioritize life/ES recovery and stun immunity." },
+      { "name": "The Trialmaster", "access": "How to unlock: 3 Fate Fragments (from Trial of Chaos)", "tip": "Finish 10-room Inscribed Ultimatums in the Trial of Chaos to earn the Victorious, Cowardly, and Deadly Fate keys. Slot all 3 into the door after room 10 to challenge the Trialmaster." }
     ]
   },
   {
     "group": "Atlas mechanics",
     "entries": [
-      { "name": "Precursor Tablets", "access": "Insert into completed Lost Towers", "tip": "Roll tablets for Quantity, Rarity, or Pack Size before slotting them into towers that overlap dense clusters of maps." },
-      { "name": "Breach", "access": "Breach Precursor Tablets", "tip": "Best currency & splinter density per map. Open clasped hands and stay inside the expanding ring to extend duration." },
-      { "name": "Ritual", "access": "Ritual Precursor Tablets", "tip": "Kill monsters inside the altar circle, clear all altars before spending tribute, and defer high-value Omens and Invitations." },
-      { "name": "Delirium", "access": "Delirium Precursor Tablets", "tip": "Drops Distilled Emotions for amulet anointing and waystone instilling. Instill maps for extra pack size and splinter drops." },
-      { "name": "Expedition", "access": "Expedition Precursor Tablets", "tip": "Always read yellow immunity lines on remnants first (e.g. Immune to Cold/Fire/Lightning/Physical) before placing explosives." },
-      { "name": "Irradiated & Boss Maps", "access": "Overseer & Irradiated Tablets", "tip": "Irradiated raises area level by +1 (crucial for iLvl 82+ bases). Pair with Map Boss nodes for higher Waystone sustain." }
+      { "name": "Precursor Tablets", "access": "Where to use: Completed Lost Towers on the Atlas", "tip": "Clear a Lost Tower map, then click the tower on your Atlas to slot in a Tablet. Roll tablets with Orb of Transmutation/Augmentation first so every nearby map gains extra loot or league events." },
+      { "name": "Breach", "access": "How to add: Slot a Breach Tablet into a Lost Tower", "tip": "Step over the purple hand in a map to open an expanding ring of monsters. Kill fast inside the ring to keep it open longer and open small clasped hands for extra Breach Splinters." },
+      { "name": "Ritual", "access": "How to add: Slot a Ritual Tablet into a Lost Tower", "tip": "Activate each Ritual Altar and defeat the trapped monsters to earn Tribute. Clear every altar in the map before spending Tribute, and always defer rare Omens or boss invitations you can't afford yet." },
+      { "name": "Delirium", "access": "How to add: Slot a Delirium Tablet into a Lost Tower", "tip": "Walk through the cracked mirror to fill the map with fog and earn Distilled Emotions. Use Distilled Emotions to anoint passives onto your amulet or add extra monsters to Waystones." },
+      { "name": "Expedition", "access": "How to add: Slot an Expedition Tablet into a Lost Tower", "tip": "Place explosives to dig up chests and bonus modifiers. Always read yellow text on Remnants first—skip any that make monsters immune to your build's damage type." },
+      { "name": "Irradiated & Boss Maps", "access": "How to add: Slot Irradiated or Overseer Tablets into Towers", "tip": "Irradiated adds +1 to the map's monster level (great for dropping higher-tier gear bases). Boss maps drop more Waystones so you don't run out of maps." }
     ]
   }
 ]

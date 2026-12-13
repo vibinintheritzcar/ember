@@ -2,7 +2,9 @@
  <DockPanel Margin="{DynamicResource PanelPad}">
   <StackPanel DockPanel.Dock="Top">
    <DockPanel Margin="0,0,0,8">
-    <Button x:Name="WorkbenchShot" DockPanel.Dock="Right" Style="{StaticResource Small}" Content="Screenshot…" ToolTip="Attach a saved screenshot for AI price or stack review"/>
+    <Button x:Name="WorkbenchShot" DockPanel.Dock="Right" Style="{StaticResource Small}" ToolTip="Upload a screenshot so AI can read prices or stash stacks" AutomationProperties.Name="Scan image">
+     <StackPanel Orientation="Horizontal"><e:Icon Kind="image" Width="13" Height="13" Margin="0,0,6,0"/><TextBlock Text="Scan image" VerticalAlignment="Center"/></StackPanel>
+    </Button>
     <TextBlock Style="{StaticResource Head}" Text="Item workbench"/>
    </DockPanel>
    <Border Background="{x:Static e:Palette.Field}" BorderBrush="{x:Static e:Palette.Seam}" BorderThickness="1" CornerRadius="8" Padding="3" Margin="0,0,0,12">
@@ -94,7 +96,7 @@
      <TextBlock x:Name="CraftBody" TextWrapping="Wrap" LineHeight="20" Foreground="{x:Static e:Palette.Muted}" Margin="0,10,0,8"/>
      <TextBlock x:Name="PoolLink" Margin="0,2,0,10"/>
      <Button x:Name="CraftAction" Content="Prepare a crafting question" HorizontalAlignment="Left"/>
-     <TextBlock x:Name="CraftNote" Style="{StaticResource Roomy}" Margin="0,8,0,4" Text="Targets are examples from normal modifier families. Base restrictions and special crafts can change the available pool."/>
+     <TextBlock x:Name="CraftNote" Style="{StaticResource Roomy}" Margin="0,8,0,4" Text="These are common modifiers this item can roll. Special item bases or crafting methods may change what can appear."/>
      <Expander x:Name="BaseSearchExpander" Header="Find a base to craft on" Margin="0,12,0,0">
       <StackPanel>
        <TextBlock Style="{StaticResource Roomy}" Margin="0,2,0,4" Text="Searches live listings for normal or magic bases at or above an item level, cheapest first."/>
@@ -109,13 +111,13 @@
        <StackPanel x:Name="BaseRows"/>
       </StackPanel>
      </Expander>
-     <Expander x:Name="RegexExpander" Header="Stash &amp; vendor regex" Margin="0,10,0,0">
+     <Expander x:Name="RegexExpander" Header="Stash &amp; vendor search filter" Margin="0,10,0,0">
       <StackPanel>
-       <ComboBox x:Name="RegexMode" SelectedValuePath="id" Margin="0,6,0,4" AutomationProperties.Name="Regex preset mode"/>
+       <ComboBox x:Name="RegexMode" SelectedValuePath="id" Margin="0,6,0,4" AutomationProperties.Name="Search filter preset"/>
        <StackPanel x:Name="RegexOptions" Margin="0,2,0,6"/>
        <DockPanel Margin="0,2,0,0">
-        <Button x:Name="CopyRegex" DockPanel.Dock="Right" Style="{StaticResource Small}" Content="Copy" Margin="8,6,0,4"/>
-        <TextBox x:Name="RegexOutput" IsReadOnly="True" TextWrapping="NoWrap" AutomationProperties.Name="Generated search regex"/>
+        <Button x:Name="CopyRegex" DockPanel.Dock="Right" Style="{StaticResource Small}" Content="Copy filter" Margin="8,6,0,4"/>
+        <TextBox x:Name="RegexOutput" IsReadOnly="True" TextWrapping="NoWrap" AutomationProperties.Name="Generated search filter"/>
        </DockPanel>
        <TextBlock x:Name="RegexCount" Style="{StaticResource Hint}" Margin="0,2,0,0"/>
       </StackPanel>

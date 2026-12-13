@@ -742,7 +742,7 @@ public partial class MainWindow
     void CopyGeneratedRegex(object sender, RoutedEventArgs e)
     {
         if (string.IsNullOrWhiteSpace(RegexOutput.Text)) { Warn("Select at least one modifier first."); return; }
-        try { Clipboard.SetText(RegexOutput.Text); CopyRegex.Content = "Copied"; Dispatcher.BeginInvoke(async () => { await Task.Delay(1200); CopyRegex.Content = "Copy"; }); }
+        try { Clipboard.SetText(RegexOutput.Text); CopyRegex.Content = "Copied"; Dispatcher.BeginInvoke(async () => { await Task.Delay(1200); CopyRegex.Content = "Copy filter"; }); }
         catch { Warn("Could not copy to clipboard."); }
     }
 }
