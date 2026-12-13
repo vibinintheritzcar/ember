@@ -13,9 +13,11 @@ using Ember;
 
 class TestGame : GameInput
 {
+    public const string DefaultItem = "Item Class: Rings\nRarity: Rare\nTest Ring\nGold Ring\n--------\n+50 to maximum Life\n+10% to Fire Resistance";
     public nint Target;
+    public string HoveredText = DefaultItem;
     public override nint GameWindow() => Target;
-    public override Task<string> CopyHovered(nint target) => Task.FromResult("Item Class: Rings\nRarity: Rare\nTest Ring\nGold Ring\n--------\n+50 to maximum Life\n+10% to Fire Resistance");
+    public override Task<string> CopyHovered(nint target) => Task.FromResult(HoveredText);
 }
 class DesktopCheck : HttpMessageHandler
 {
@@ -104,6 +106,7 @@ class DesktopCheck : HttpMessageHandler
             Click("BuildBadge"); Tick(); Render("build"); Click("Discard");
         }
         Click("Setup"); Tick();
+        if (Find<CheckBox>("WhisperToast").IsChecked != true) throw new Exception("WhisperToast setting default");
         if (!live) Render("settings");
         var combo = Find<ListBox>("Model"); var count = combo.Items.Count;
         Find<CheckBox>("VisionOnly").IsChecked = true;
@@ -159,6 +162,27 @@ class DesktopCheck : HttpMessageHandler
             Part<Button>("CardOpen").RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); Tick(); Thread.Sleep(50); Tick();
             if (cardField.GetValue(win) != null || !Find<FrameworkElement>("TradePage").IsVisible || Find<StackPanel>("LiveRows").Children.Count != 3 || Find<TextBlock>("EstimateFigure").Text != "3") throw new Exception("Card to workbench " + Find<StackPanel>("LiveRows").Children.Count);
             Find<FrameworkElement>("LiveSection").BringIntoView(); Tick(); Render("trade-live");
+            // Track 2: Stackable exchange pricing on Alt+W (zero trade API calls, total stack + unit price)
+            game.HoveredText = "Item Class: Stackable Currency\nRarity: Currency\nLiquid Despair\n--------\nStack Size: 12/20";
+            int tradeCallsBefore = trade.Requests.Count(r => r.Contains("/api/trade2/"));
+            SendMessage(hwnd, 0x312, 5, 0);
+            Window stackCard = null; until = DateTime.UtcNow.AddSeconds(8);
+            while (DateTime.UtcNow < until) { Tick(); Thread.Sleep(20); stackCard = (Window)cardField.GetValue(win); if (stackCard != null && ((TextBlock)((FrameworkElement)stackCard.Content).FindName("CardFigure")).Text != "") break; }
+            if (stackCard == null) throw new Exception("Exchange stack card missing");
+            stackCard.Left = -3000; Tick();
+            var sView = (FrameworkElement)stackCard.Content; T SPart<T>(string n) => (T)sView.FindName(n);
+            int tradeCallsAfter = trade.Requests.Count(r => r.Contains("/api/trade2/"));
+            var cardUrlVal = typeof(MainWindow).GetField("cardUrl", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(win);
+            var stackLine0 = ((TextBlock)((ContentControl)SPart<StackPanel>("CardLines").Children[0]).Content).Text;
+            if (tradeCallsAfter != tradeCallsBefore || cardUrlVal != null || SPart<Button>("CardTrade").Visibility == Visibility.Visible || SPart<Expander>("CardFiltersExpander").Visibility == Visibility.Visible)
+                throw new Exception("Exchange item hit trade API or showed trade controls");
+            if (SPart<TextBlock>("CardFigure").Text != "96" || SPart<TextBlock>("CardUnit").Text != "EXALTED" || !stackLine0.Contains("Stack of 12") || !stackLine0.Contains("8 exalted each"))
+                throw new Exception($"Exchange stack card content mismatch: {SPart<TextBlock>("CardFigure").Text} {SPart<TextBlock>("CardUnit").Text} | {stackLine0}");
+            stackCard.UpdateLayout();
+            var stackShot = new RenderTargetBitmap((int)stackCard.ActualWidth, (int)stackCard.ActualHeight, 96, 96, PixelFormats.Pbgra32); stackShot.Render(stackCard);
+            var stackPng = new PngBitmapEncoder(); stackPng.Frames.Add(BitmapFrame.Create(stackShot)); using (var sf = File.Create("obj/price-card-stack.png")) stackPng.Save(sf);
+            Private("CloseCard"); Tick();
+            game.HoveredText = TestGame.DefaultItem;
             Find<TextBox>("BaseType").Text = "Gold Ring"; Find<TextBox>("BaseLevel").Text = "75";
             Click("BaseButton"); until = DateTime.UtcNow.AddSeconds(5);
             while (Find<StackPanel>("BaseRows").Children.Count == 0 && DateTime.UtcNow < until) { Tick(); Thread.Sleep(20); }
@@ -206,10 +230,24 @@ class DesktopCheck : HttpMessageHandler
             if (Find<TextBlock>("HazardFigure").Text != "2" || !Find<FrameworkElement>("HazardMutedBar").IsVisible) throw new Exception("Hazard mute failed");
             Click("ResetHazards"); Tick();
             if (Find<TextBlock>("HazardFigure").Text != "3" || Find<FrameworkElement>("HazardMutedBar").IsVisible) throw new Exception("Hazard reset failed");
-            // M6: Stash & vendor regex generator in Craft
+            // M6 + Track 2: Stash & vendor regex generator + custom presets in Craft
             Click("Tab1"); Find<Expander>("BaseSearchExpander").IsExpanded = false; Find<Expander>("RegexExpander").IsExpanded = true; Tick();
             if (!Find<TextBox>("RegexOutput").Text.StartsWith("\"!")) throw new Exception("Regex output " + Find<TextBox>("RegexOutput").Text);
+            Find<TextBox>("RegexCustom").Text = "chaos res"; Tick();
+            if (!Find<TextBox>("RegexOutput").Text.Contains("\"chaos res\"")) throw new Exception("Regex custom output " + Find<TextBox>("RegexOutput").Text);
+            Find<TextBox>("RegexPresetName").Text = "Map & Chaos"; Click("SaveRegexPreset"); Tick();
+            if (Find<StackPanel>("RegexPresetRows").Children.Count != 1) throw new Exception("Save regex preset failed");
             Find<FrameworkElement>("RegexExpander").BringIntoView(); Tick(); Render("regex-builder");
+            Find<TextBox>("RegexPresetName").Text = "Temp Preset"; Click("SaveRegexPreset"); Tick();
+            if (Find<StackPanel>("RegexPresetRows").Children.Count != 2) throw new Exception("Save second regex preset failed");
+            Find<TextBox>("RegexCustom").Text = ""; Tick();
+            var presetActions = (StackPanel)((DockPanel)Find<StackPanel>("RegexPresetRows").Children[1]).Children[0];
+            ((Button)presetActions.Children[0]).RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); Tick();
+            if (Find<TextBox>("RegexCustom").Text != "chaos res" || !Find<TextBox>("RegexOutput").Text.Contains("\"chaos res\"")) throw new Exception("Load regex preset failed");
+            ((Button)presetActions.Children[1]).RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); Tick();
+            var tempActions = (StackPanel)((DockPanel)Find<StackPanel>("RegexPresetRows").Children[0]).Children[0];
+            ((Button)tempActions.Children[2]).RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); Tick();
+            if (Find<StackPanel>("RegexPresetRows").Children.Count != 1) throw new Exception("Delete regex preset failed");
             // M8: Anoint lookup & Spirit budget calculator + Portable export (no API key) + Hotkey cheat-sheet
             Find<Expander>("RegexExpander").IsExpanded = false;
             Find<Expander>("AnointExpander").IsExpanded = true; Tick();
@@ -238,6 +276,48 @@ class DesktopCheck : HttpMessageHandler
             Render("tour-step4");
             Click("TourSkip"); Tick();
             if (Find<FrameworkElement>("TourSheet").IsVisible) throw new Exception("Tour close");
+            // Track 2: Non-activating WhisperToast (baseline seeding, @From popup, clipboard quick-replies, toggle suppression)
+            {
+                var procToast = typeof(MainWindow).GetMethod("ProcessWhisperToasts", BindingFlags.Instance | BindingFlags.NonPublic)!;
+                var toastField = typeof(MainWindow).GetField("toast", BindingFlags.Instance | BindingFlags.NonPublic)!;
+                var w1 = new TradeWhisper(DateTime.Now.AddMinutes(-10), true, "OldBuyer", "Old Ring", 5, "exalted", "w-base-1");
+                procToast.Invoke(win, [new[] { w1 }, false]); Tick();
+                if (toastField.GetValue(win) != null) throw new Exception("Baseline whispers should not open toast");
+
+                var w2 = new TradeWhisper(DateTime.Now, true, "BuyerOne", "Headhunter", 15, "divine", "w-new-1");
+                procToast.Invoke(win, [new[] { w1, w2 }, false]); Tick();
+                var toastWin = (Window)toastField.GetValue(win)!;
+                if (toastWin == null || !toastWin.IsVisible || toastWin.ShowActivated) throw new Exception("Whisper toast did not open non-activating");
+                var toastHwnd = new WindowInteropHelper(toastWin).Handle;
+                if ((GetWindowLongW(toastHwnd, -20) & 0x08000000) == 0) throw new Exception("Whisper toast missing WS_EX_NOACTIVATE");
+                toastWin.Left = -3000; Tick(); toastWin.UpdateLayout();
+                var tView = (FrameworkElement)toastWin.Content; T TPart<T>(string n) => (T)tView.FindName(n);
+                if (TPart<TextBlock>("ToastPlayer").Text != "BuyerOne" || TPart<TextBlock>("ToastItem").Text != "Headhunter" || TPart<TextBlock>("ToastPrice").Text != "15 divine")
+                    throw new Exception("Whisper toast content mismatch");
+                var tBmp = new RenderTargetBitmap((int)toastWin.ActualWidth, (int)toastWin.ActualHeight, 96, 96, PixelFormats.Pbgra32); tBmp.Render(toastWin);
+                var tPng = new PngBitmapEncoder(); tPng.Frames.Add(BitmapFrame.Create(tBmp)); using (var tf = File.Create("obj/whisper-toast.png")) tPng.Save(tf);
+
+                foreach (var (btnName, expectedClip) in new[] { ("ToastInvite", "/invite BuyerOne"), ("ToastWait", "@BuyerOne One moment, finishing a map!"), ("ToastThanks", "@BuyerOne Thanks for the trade, gl!") })
+                {
+                    var btn = TPart<Button>(btnName);
+                    btn.RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); Tick();
+                    if (btn.Content as string == "✓")
+                    {
+                        try { if (Clipboard.GetText() != expectedClip) throw new Exception($"Toast clipboard mismatch for {btnName}"); }
+                        catch (COMException) { }
+                    }
+                }
+                TPart<Button>("ToastClose").RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); Tick();
+                if (toastField.GetValue(win) != null) throw new Exception("Whisper toast did not close");
+
+                var profField = typeof(MainWindow).GetField("profile", BindingFlags.Instance | BindingFlags.NonPublic)!;
+                var savedProf = (Profile)profField.GetValue(win)!;
+                profField.SetValue(win, savedProf with { Options = savedProf.Prefs with { WhisperToast = false } });
+                var w3 = new TradeWhisper(DateTime.Now, true, "SuppressedBuyer", "Gold Ring", 2, "exalted", "w-sup-1");
+                procToast.Invoke(win, [new[] { w1, w2, w3 }, false]); Tick();
+                if (toastField.GetValue(win) != null) throw new Exception("Whisper toast should be suppressed when disabled");
+                profField.SetValue(win, savedProf);
+            }
             // M5 & M6: Campaign guide & Atlas reference in Game context
             Click("Inspect"); Tick();
             Render("context");
@@ -339,7 +419,10 @@ class DesktopCheck : HttpMessageHandler
             Private("DrawItems"); Tick(); Render("workbench-compact");
             Private("SetItem", "Item Class: Waystones\nRarity: Rare\nDoom Passage\nWaystone (Tier 15)\n--------\nItem Level: 80\n--------\nPlayers have -12% to all maximum Resistances\nPlayers cannot Regenerate Life, Mana or Energy Shield");
             Private("DrawItems"); Tick(); Render("waystone-warnings-compact");
-            Click("Tab1"); Find<Expander>("AnointExpander").IsExpanded = true; Tick(); Render("craft-compact");
+            Click("Tab1"); Find<Expander>("AnointExpander").IsExpanded = false; Find<Expander>("RegexExpander").IsExpanded = true; Tick();
+            var compactPresetActions = (StackPanel)((DockPanel)Find<StackPanel>("RegexPresetRows").Children[0]).Children[0];
+            ((Button)compactPresetActions.Children[0]).RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); Tick();
+            Find<FrameworkElement>("RegexPresetRows").BringIntoView(); Tick(); Render("craft-compact");
             Click("Tab2"); Find<Expander>("RatesExpander").IsExpanded = false; Tick(); Render("trade-compact");
             Find<Expander>("RatesExpander").IsExpanded = true; Tick(); Find<FrameworkElement>("RatesExpander").BringIntoView(); Tick(); Render("currency-rates-compact");
             Click("Tab3"); Tick(); Render("stash-compact");

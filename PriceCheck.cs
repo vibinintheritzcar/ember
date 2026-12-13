@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net.Http;
 using System.Runtime.InteropServices;
 using System.Windows;
@@ -49,18 +50,14 @@ public partial class MainWindow
             var league = cardLeague = await PriceLeague(source.Token);
             // The browser link needs no trade API call, so it stays available when the search itself cannot run.
             Dictionary<string, string>? statMap = null;
-            try { if (gear.Rarity is not ("Currency" or "Stackable Currency")) { statMap = await Prices.Stats(source.Token); cardUrl = Market.Link(league, Market.Query(gear, statMap).query); } } catch (Exception ex) when (ex is not OperationCanceledException) { }
+            bool isExchange = Knowledge.IsExchangeItem(gear);
+            try { if (!isExchange) { statMap = await Prices.Stats(source.Token); cardUrl = Market.Link(league, Market.Query(gear, statMap).query); } } catch (Exception ex) when (ex is not OperationCanceledException) { }
             Dictionary<string, QuoteValue>? rates = null;
             try { rates = await knowledge.Table(league, "Currency", source.Token); } catch (Exception ex) when (ex is not OperationCanceledException) { }
             if (pricing != source) return;
-            if (gear.Rarity is "Currency" or "Stackable Currency" || gear.Class.Contains("Currency"))
+            if (isExchange)
             {
-                // Currency trades on the exchange: poe.ninja's rate is the honest figure.
-                if (rates == null || !rates.TryGetValue(gear.Title, out var quote)) { ShowCard(title, "", "", ["No exchange rate for this currency in " + league + "."], "poe.ninja exchange", [], gear.Rarity); return; }
-                var (value, unit) = Readable(quote.Value, rates);
-                var lines = new List<object> { $"Each, on the currency exchange · {gear.Quantity} in this stack" };
-                if (quote.Change is decimal ch) lines.Add(TrendRow("7-day trend", ch, quote.Sparkline, onPaper: true));
-                ShowCard(title, value, unit, lines, $"poe.ninja · {league}", [], gear.Rarity);
+                await ShowExchangePriceAsync(gear, title, league, rates, source);
                 return;
             }
             var result = await Prices.Check(gear, league, rates, source.Token);
@@ -73,12 +70,93 @@ public partial class MainWindow
         catch (OperationCanceledException) { if (pricing == source) ShowCard(title, "", "", ["The trade site did not answer in time. Try again."], "", []); }
         catch { if (pricing == source) ShowCard(title, "", "", ["Live prices are unavailable right now. Try again shortly."], "", []); }
     }
+    async Task ShowExchangePriceAsync(Gear gear, string title, string league, Dictionary<string, QuoteValue>? rates, CancellationTokenSource source)
+    {
+        QuoteValue? matchedQuote = null;
+        string matchedCategory = "";
+        foreach (var category in Knowledge.ExchangeCategoriesFor(gear))
+        {
+            Dictionary<string, QuoteValue>? table = category == "Currency" ? rates : null;
+            if (table == null)
+            {
+                try { table = await knowledge.Table(league, category, source.Token); }
+                catch (Exception ex) when (ex is not OperationCanceledException) { }
+                if (pricing != source) return;
+                if (category == "Currency" && table != null) rates = table;
+            }
+            if (table != null && LookupExchangeQuote(table, gear.Title) is { } found)
+            {
+                matchedQuote = found;
+                matchedCategory = category;
+                break;
+            }
+        }
+        if (cardView != null)
+        {
+            cardFilters.Clear();
+            cardView.CardFilterRows.Children.Clear();
+            cardView.CardFiltersExpander.IsExpanded = false;
+            cardView.CardFiltersExpander.Visibility = Visibility.Collapsed;
+        }
+        if (matchedQuote is not { } quote)
+        {
+            ShowCard(title, "", "", [$"No exchange rate for {gear.Title} in {league}."], "poe.ninja exchange", [], gear.Rarity);
+            if (cardView != null) { cardView.CardFiltersExpander.IsExpanded = false; cardView.CardFiltersExpander.Visibility = Visibility.Collapsed; }
+            return;
+        }
+        var currencyRates = rates ?? new Dictionary<string, QuoteValue>(StringComparer.OrdinalIgnoreCase);
+        int qty = Math.Max(1, gear.Quantity);
+        var (unitVal, unitCurrency) = Readable(quote.Value, currencyRates);
+        var (totalVal, totalCurrency) = Readable(quote.Value * qty, currencyRates);
+        string figure = qty == 1 ? unitVal : totalVal;
+        string unit = qty == 1 ? unitCurrency : totalCurrency;
+        string stackLine = qty == 1
+            ? "Each, on poe.ninja exchange · 1 in stack"
+            : $"Stack of {qty:N0} · {unitVal} {unitCurrency.ToLowerInvariant()} each";
+        var lines = new List<object> { stackLine };
+        if (quote.Change is decimal ch) lines.Add(TrendRow("7-day trend", ch, quote.Sparkline, onPaper: true));
+        ShowCard(title, figure, unit, lines, $"poe.ninja · {matchedCategory} · {league}", [], gear.Rarity);
+        if (cardView != null) { cardView.CardFiltersExpander.IsExpanded = false; cardView.CardFiltersExpander.Visibility = Visibility.Collapsed; }
+    }
+    internal static QuoteValue? LookupExchangeQuote(Dictionary<string, QuoteValue> table, string title)
+    {
+        if (table.TryGetValue(title, out var direct)) return direct;
+        string trimmed = title.StartsWith("Ancient ", StringComparison.OrdinalIgnoreCase) ? title["Ancient ".Length..].Trim() : title;
+        if (trimmed.StartsWith("Distilled ", StringComparison.OrdinalIgnoreCase))
+        {
+            var suffix = trimmed["Distilled ".Length..].Trim();
+            if (table.TryGetValue("Liquid " + suffix, out var liquid)) return liquid;
+            foreach (var (key, val) in table)
+            {
+                if (!key.StartsWith("Ancient ", StringComparison.OrdinalIgnoreCase)
+                    && key.Contains("Liquid ", StringComparison.OrdinalIgnoreCase)
+                    && key.EndsWith(" " + suffix, StringComparison.OrdinalIgnoreCase))
+                    return val;
+            }
+        }
+        if (trimmed.Contains("Liquid ", StringComparison.OrdinalIgnoreCase))
+        {
+            var word = trimmed.Split(' ', StringSplitOptions.RemoveEmptyEntries).LastOrDefault() ?? "";
+            if (word != "" && table.TryGetValue("Liquid " + word, out var liquid)) return liquid;
+            if (word != "")
+            {
+                foreach (var (key, val) in table)
+                {
+                    if (!key.StartsWith("Ancient ", StringComparison.OrdinalIgnoreCase)
+                        && key.Contains("Liquid ", StringComparison.OrdinalIgnoreCase)
+                        && key.EndsWith(" " + word, StringComparison.OrdinalIgnoreCase))
+                        return val;
+                }
+            }
+        }
+        return null;
+    }
     /// A poe.ninja value (in divines) as exalted below one divine, divine above.
     static (string value, string unit) Readable(decimal divines, Dictionary<string, QuoteValue> rates)
     {
-        if (divines >= 1 || !rates.TryGetValue("Exalted Orb", out var ex) || ex.Value <= 0) return (divines.ToString(divines < 10 ? "0.##" : "0.#"), "DIVINE");
+        if (divines >= 1 || !rates.TryGetValue("Exalted Orb", out var ex) || ex.Value <= 0) return (divines.ToString(divines < 10 ? "0.##" : "0.#", CultureInfo.InvariantCulture), "DIVINE");
         var exalted = divines / ex.Value;
-        return (exalted.ToString(exalted < 10 ? "0.##" : "0.#"), "EXALTED");
+        return (exalted.ToString(exalted < 10 ? "0.##" : "0.#", CultureInfo.InvariantCulture), "EXALTED");
     }
 
     static DockPanel TrendRow(string label, decimal change, double?[]? sparkline, bool onPaper)
@@ -136,7 +214,7 @@ public partial class MainWindow
     {
         if (cardView == null) return;
         cardFilters.Clear(); cardView.CardFilterRows.Children.Clear();
-        if (gear.Rarity is "Unique" or "Currency" or "Stackable Currency") { cardView.CardFiltersExpander.Visibility = Visibility.Collapsed; return; }
+        if (gear.Rarity is "Unique" || Knowledge.IsExchangeItem(gear)) { cardView.CardFiltersExpander.IsExpanded = false; cardView.CardFiltersExpander.Visibility = Visibility.Collapsed; return; }
         var explicitStats = Trade.Stats(gear, statMap).DistinctBy(s => s.Id).Take(6).ToList();
         var pseudoStats = Trade.PseudoStats(gear).ToList();
         foreach (var stat in explicitStats)

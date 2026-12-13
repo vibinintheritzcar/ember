@@ -63,7 +63,7 @@ public partial class MainWindow
     }
     protected override void OnClosed(EventArgs e)
     {
-        focusTimer.Stop(); timer.Stop(); boundsTimer.Stop(); reading?.Cancel(); pending?.Cancel(); for (int i = 1; i <= 5; i++) UnregisterHotKey(handle, i); exiting = true; orb?.Close(); base.OnClosed(e);
+        focusTimer.Stop(); timer.Stop(); boundsTimer.Stop(); toastTimer.Stop(); reading?.Cancel(); pending?.Cancel(); for (int i = 1; i <= 5; i++) UnregisterHotKey(handle, i); exiting = true; toast?.Close(); orb?.Close(); base.OnClosed(e);
     }
     IntPtr Hook(IntPtr hwnd, int msg, IntPtr w, IntPtr l, ref bool handled)
     {
@@ -88,8 +88,9 @@ public partial class MainWindow
             {
                 if (File.Exists(profile.Log))
                 {
+                    if (whisperLogPath != profile.Log) { whisperLogPath = profile.Log; whisperBaselineReady = false; seenWhisperIds.Clear(); }
                     var time = File.GetLastWriteTimeUtc(profile.Log);
-                    if (time != stamp) { game = GameLog.Read(profile.Log); stamp = time; }
+                    if (time != stamp) { game = GameLog.Read(profile.Log); stamp = time; ProcessWhisperToasts(game.Whispers); }
                 }
                 else
                 {

@@ -56,8 +56,11 @@ public partial class MainWindow
         ResetHazards.Click += (_, _) => { gearStore.MutedHazards.Clear(); Commit(gearStore, gearPath); DrawItems(); };
         RegexMode.ItemsSource = new[] { new Option("waystone", "Waystone safety (exclude)"), new Option("vendor", "Vendor gear (highlight)") };
         RegexMode.SelectedIndex = 0;
-        RegexMode.SelectionChanged += (_, _) => DrawRegexOptions();
-        RegexExpander.Expanded += (_, _) => { if (RegexOptions.Children.Count == 0) DrawRegexOptions(); };
+        RegexMode.SelectionChanged += (_, _) => { if (!loadingRegexPreset) DrawRegexOptions(); };
+        RegexExpander.Expanded += (_, _) => { if (RegexOptions.Children.Count == 0) DrawRegexOptions(); DrawRegexPresets(); };
+        RegexCustom.TextChanged += (_, _) => { RegexCustomHint.Visibility = Shown(RegexCustom.Text == ""); UpdateRegexOutput(); };
+        RegexPresetName.TextChanged += (_, _) => RegexPresetNameHint.Visibility = Shown(RegexPresetName.Text == "");
+        SaveRegexPreset.Click += SaveCurrentRegexPreset;
         CopyRegex.Click += CopyGeneratedRegex;
         AnointSearch.TextChanged += (_, _) => { AnointSearchHint.Visibility = Shown(AnointSearch.Text == ""); DrawAnoints(); };
         AnointExpander.Expanded += (_, _) => { DrawAnoints(); UpdateSpirit(); EnsureAnointPrices(); };

@@ -1,6 +1,7 @@
 namespace Ember;
 
 public record RegexOption(string Id, string Label, string Token, bool DefaultOn = false);
+public record RegexPreset(string Id, string Name, string Mode, string[] SelectedIds, string CustomFilter = "");
 
 /// Builds copy-pasteable Path of Exile 2 stash & vendor search regexes (250-character game limit).
 public static class RegexBuilder
@@ -32,13 +33,15 @@ public static class RegexBuilder
         new("sockets", "Sockets / Rune", "sockets", false),
     ];
 
-    public static string Build(IEnumerable<string> includeTokens, IEnumerable<string> excludeTokens)
+    public static string Build(IEnumerable<string> includeTokens, IEnumerable<string> excludeTokens, string customToken = "")
     {
         var parts = new List<string>();
         var inc = includeTokens.Where(t => !string.IsNullOrWhiteSpace(t)).Distinct().ToArray();
         var exc = excludeTokens.Where(t => !string.IsNullOrWhiteSpace(t)).Distinct().ToArray();
         if (inc.Length > 0) parts.Add("\"" + string.Join("|", inc) + "\"");
         if (exc.Length > 0) parts.Add("\"!" + string.Join("|", exc) + "\"");
+        var custom = System.Text.RegularExpressions.Regex.Replace((customToken ?? "").Replace("\"", "").Replace("\r", " ").Replace("\n", " "), @"\s+", " ").Trim();
+        if (custom.Length > 0) parts.Add("\"" + custom + "\"");
         return string.Join(" ", parts);
     }
 }

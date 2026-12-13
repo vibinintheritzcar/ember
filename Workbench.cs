@@ -721,14 +721,16 @@ public partial class MainWindow
     }
 
     readonly List<(CheckBox box, RegexOption opt)> regexChecks = [];
-    void DrawRegexOptions()
+    bool loadingRegexPreset;
+    void DrawRegexOptions(string[]? selectedIds = null)
     {
         RegexOptions.Children.Clear(); regexChecks.Clear();
         bool waystone = (RegexMode.SelectedValue as string ?? "waystone") == "waystone";
         var source = waystone ? RegexBuilder.WaystoneAvoid : RegexBuilder.VendorWant;
         foreach (var opt in source)
         {
-            var cb = new CheckBox { Content = opt.Label, IsChecked = opt.DefaultOn, Margin = new Thickness(0, 4, 0, 0) };
+            bool isChecked = selectedIds != null ? selectedIds.Contains(opt.Id) : opt.DefaultOn;
+            var cb = new CheckBox { Content = opt.Label, IsChecked = isChecked, Margin = new Thickness(0, 4, 0, 0) };
             cb.Checked += (_, _) => UpdateRegexOutput();
             cb.Unchecked += (_, _) => UpdateRegexOutput();
             RegexOptions.Children.Add(cb);
@@ -740,7 +742,7 @@ public partial class MainWindow
     {
         bool waystone = (RegexMode.SelectedValue as string ?? "waystone") == "waystone";
         var picked = regexChecks.Where(x => x.box.IsChecked == true).Select(x => x.opt.Token).ToArray();
-        var result = waystone ? RegexBuilder.Build([], picked) : RegexBuilder.Build(picked, []);
+        var result = waystone ? RegexBuilder.Build([], picked, RegexCustom.Text) : RegexBuilder.Build(picked, [], RegexCustom.Text);
         RegexOutput.Text = result;
         RegexCount.Text = result == ""
             ? "Select one or more modifiers above."
@@ -752,6 +754,112 @@ public partial class MainWindow
         if (string.IsNullOrWhiteSpace(RegexOutput.Text)) { Warn("Select at least one modifier first."); return; }
         try { Clipboard.SetText(RegexOutput.Text); CopyRegex.Content = "Copied"; Dispatcher.BeginInvoke(async () => { await Task.Delay(1200); CopyRegex.Content = "Copy filter"; }); }
         catch { Warn("Could not copy to clipboard."); }
+    }
+    static string BuildPresetRegex(RegexPreset preset)
+    {
+        bool vendor = preset.Mode == "vendor";
+        var source = vendor ? RegexBuilder.VendorWant : RegexBuilder.WaystoneAvoid;
+        var tokens = source.Where(o => preset.SelectedIds.Contains(o.Id)).Select(o => o.Token).ToArray();
+        return vendor
+            ? RegexBuilder.Build(tokens, [], preset.CustomFilter)
+            : RegexBuilder.Build([], tokens, preset.CustomFilter);
+    }
+    void SaveCurrentRegexPreset(object sender, RoutedEventArgs e)
+    {
+        Warn();
+        string mode = RegexMode.SelectedValue as string ?? "waystone";
+        var selectedIds = regexChecks.Where(x => x.box.IsChecked == true).Select(x => x.opt.Id).ToArray();
+        string custom = RegexCustom.Text.Trim();
+        if (selectedIds.Length == 0 && custom == "")
+        {
+            Warn("Select at least one modifier or enter a custom filter first.");
+            return;
+        }
+        string name = RegexPresetName.Text.Trim();
+        if (name == "")
+            name = custom != "" ? custom : $"{(mode == "vendor" ? "Vendor" : "Waystone")} preset ({selectedIds.Length})";
+        var preset = new RegexPreset(Guid.NewGuid().ToString("N")[..8], name, mode, selectedIds, custom);
+        var list = profile.RegexPresets == null ? new List<RegexPreset>() : new List<RegexPreset>(profile.RegexPresets);
+        int idx = list.FindIndex(p => p.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
+        if (idx >= 0) list[idx] = preset;
+        else list.Insert(0, preset);
+        if (list.Count > 30) list.RemoveRange(30, list.Count - 30);
+        try
+        {
+            var next = profile with { RegexPresets = list };
+            next.Save();
+            profile = next;
+            RegexPresetName.Clear();
+            DrawRegexPresets();
+        }
+        catch { Warn("Could not save regex preset."); }
+    }
+    void LoadRegexPreset(RegexPreset preset)
+    {
+        Warn();
+        loadingRegexPreset = true;
+        try
+        {
+            RegexMode.SelectedValue = preset.Mode;
+            DrawRegexOptions(preset.SelectedIds);
+            RegexCustom.Text = preset.CustomFilter;
+            RegexCustomHint.Visibility = Shown(RegexCustom.Text == "");
+        }
+        finally { loadingRegexPreset = false; }
+        UpdateRegexOutput();
+    }
+    void DrawRegexPresets()
+    {
+        RegexPresetRows.Children.Clear();
+        var presets = profile.RegexPresets;
+        if (presets == null || presets.Count == 0)
+        {
+            RegexPresetRows.Children.Add(new TextBlock { Text = "No saved presets yet. Pick modifiers and save a preset above.", Style = (Style)FindResource("Hint"), Margin = new Thickness(0, 2, 0, 0) });
+            return;
+        }
+        foreach (var preset in presets.ToArray())
+        {
+            var row = new DockPanel { Margin = new Thickness(0, 4, 0, 4) };
+            var actions = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+            var load = ActionButton("Load", () => LoadRegexPreset(preset));
+            load.ToolTip = "Load this regex preset into the builder";
+            Button copy = null!;
+            copy = ActionButton("Copy", () =>
+            {
+                var filter = BuildPresetRegex(preset);
+                if (string.IsNullOrWhiteSpace(filter)) { Warn("This preset has no filter terms."); return; }
+                try
+                {
+                    Clipboard.SetText(filter);
+                    copy.Content = "✓";
+                    Dispatcher.BeginInvoke(async () => { await Task.Delay(1200); copy.Content = "Copy"; });
+                }
+                catch { Warn("Could not copy to clipboard."); }
+            });
+            copy.ToolTip = "Copy this preset's generated filter to clipboard";
+            var del = DangerButton("Delete " + preset.Name, () =>
+            {
+                var list = profile.RegexPresets?.Where(p => p.Id != preset.Id).ToList() ?? [];
+                try
+                {
+                    var next = profile with { RegexPresets = list };
+                    next.Save();
+                    profile = next;
+                    DrawRegexPresets();
+                }
+                catch { Warn("Could not remove regex preset."); }
+            });
+            actions.Children.Add(load); actions.Children.Add(copy); actions.Children.Add(del);
+            DockPanel.SetDock(actions, Dock.Right); row.Children.Add(actions);
+
+            var text = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 6, 0) };
+            text.Children.Add(Theme.Sized(new TextBlock { Text = preset.Name, FontWeight = FontWeights.Medium, TextTrimming = TextTrimming.CharacterEllipsis }, "BodySize"));
+            var filterLen = BuildPresetRegex(preset).Length;
+            var meta = $"{(preset.Mode == "vendor" ? "Vendor" : "Waystone")} · {filterLen} chars";
+            text.Children.Add(Theme.Sized(new TextBlock { Text = meta, Foreground = Palette.Muted, TextTrimming = TextTrimming.CharacterEllipsis }, "SmallSize"));
+            row.Children.Add(text);
+            RegexPresetRows.Children.Add(row);
+        }
     }
 
     Dictionary<string, QuoteValue>? deliriumRates;

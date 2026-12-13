@@ -26,7 +26,7 @@ public sealed partial class Knowledge
     }
     public async Task<Dictionary<string, QuoteValue>> Table(string league, string category, CancellationToken ct = default)
     {
-        bool exchange = category is "Currency" or "Delirium";
+        bool exchange = category is "Currency" or "Delirium" or "Essences" or "Breach" or "Fragments" or "Ritual" or "Expedition" or "Runes" or "SoulCores";
         var path = exchange ? "exchange/current" : "stash/current/item";
         var url = Ninja + "api/economy/" + path + "/overview?league=" + Uri.EscapeDataString(league) + "&type=" + Uri.EscapeDataString(category);
         using var doc = JsonDocument.Parse(await Get(url, ct));
@@ -278,7 +278,7 @@ public class Inventory
         int i = Stash.FindIndex(h => h.Name.Equals(row.Name, StringComparison.OrdinalIgnoreCase) && h.Category == row.Category && h.Manual == row.Manual);
         if (i < 0) Stash.Add(row); else Stash[i] = row with { Count = checked(Stash[i].Count + row.Count) };
     }
-    public static Holding FromItem(Gear gear, decimal? manual = null) => new(gear.Title, gear.Rarity switch { "Unique" => Knowledge.Category(gear.Raw), "Currency" or "Stackable Currency" => "Currency", _ => "Manual" }, gear.Quantity, manual);
+    public static Holding FromItem(Gear gear, decimal? manual = null) => new(gear.Title, gear.Rarity == "Unique" ? Knowledge.Category(gear.Raw) : Knowledge.IsExchangeItem(gear) ? Knowledge.ExchangeCategoriesFor(gear)[0] : "Manual", gear.Quantity, manual);
     public Snapshot Value(Dictionary<string, Dictionary<string, QuoteValue>> tables, string unit)
     {
         decimal sum = 0; int missing = 0; var amounts = new List<decimal?>();

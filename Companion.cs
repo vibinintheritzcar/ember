@@ -8,7 +8,7 @@ using System.Text.RegularExpressions;
 
 namespace Ember;
 
-public record Profile(string Model = "openrouter/free", string Secret = "", string Build = "", string Log = "", bool IncludeArea = true, bool IncludeCharacter = true, string Pinned = "", Dictionary<string, BuildData>? Builds = null, bool ShareBuild = true, Preferences? Options = null)
+public record Profile(string Model = "openrouter/free", string Secret = "", string Build = "", string Log = "", bool IncludeArea = true, bool IncludeCharacter = true, string Pinned = "", Dictionary<string, BuildData>? Builds = null, bool ShareBuild = true, Preferences? Options = null, List<RegexPreset>? RegexPresets = null)
 {
     [System.Text.Json.Serialization.JsonIgnore] public Preferences Prefs => Options ?? new();
     static string DefaultFolder() =>
@@ -51,7 +51,7 @@ public static class Context
     }
 }
 
-public record Preferences(bool Research = true, bool SaveChats = true, string Style = "Friendly coach", string Length = "Balanced", string League = "", double Opacity = 1, bool Compact = false, bool Floating = true, string Toggle = "Q", string Capture = "S", string Analyze = "D", string Pass = "P", string Price = "W", string[]? Favorites = null, bool ShareTools = true, bool Onboarded = false, double? WindowLeft = null, double? WindowTop = null, double? WindowWidth = null, double? WindowHeight = null, bool? WindowCompact = null);
+public record Preferences(bool Research = true, bool SaveChats = true, string Style = "Friendly coach", string Length = "Balanced", string League = "", double Opacity = 1, bool Compact = false, bool Floating = true, string Toggle = "Q", string Capture = "S", string Analyze = "D", string Pass = "P", string Price = "W", string[]? Favorites = null, bool ShareTools = true, bool Onboarded = false, double? WindowLeft = null, double? WindowTop = null, double? WindowWidth = null, double? WindowHeight = null, bool? WindowCompact = null, bool WhisperToast = true);
 public record Message(string role, string content);
 public class Router(HttpClient http)
 {

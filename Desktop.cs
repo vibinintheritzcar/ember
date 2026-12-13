@@ -149,11 +149,11 @@ public partial class MainWindow
             .Select((r, i) => (r.Key, rank: i + 1)).ToDictionary(r => r.Key, r => r.rank);
     }
 
-    public record ProfileBundle(int Version, Dictionary<string, BuildData>? Builds, List<SavedSearch>? Searches, HashSet<string>? MutedHazards, HashSet<string>? CampaignDone);
+    public record ProfileBundle(int Version, Dictionary<string, BuildData>? Builds, List<SavedSearch>? Searches, HashSet<string>? MutedHazards, HashSet<string>? CampaignDone, List<RegexPreset>? RegexPresets = null);
     public string ExportBundleJson()
     {
         EnsureGear();
-        var bundle = new ProfileBundle(1, profile.Builds, vault.Searches, gearStore.MutedHazards, gearStore.CampaignDone);
+        var bundle = new ProfileBundle(1, profile.Builds, vault.Searches, gearStore.MutedHazards, gearStore.CampaignDone, profile.RegexPresets);
         return JsonSerializer.Serialize(bundle, new JsonSerializerOptions { WriteIndented = true });
     }
     public int ImportBundleJson(string json)
@@ -165,6 +165,20 @@ public partial class MainWindow
             var merged = profile.Builds == null ? new Dictionary<string, BuildData>() : new Dictionary<string, BuildData>(profile.Builds);
             foreach (var (k, v) in bundle.Builds) { merged[k] = v; count++; }
             profile = profile with { Builds = merged }; profile.Save();
+        }
+        if (bundle.RegexPresets != null)
+        {
+            var merged = profile.RegexPresets == null ? new List<RegexPreset>() : new List<RegexPreset>(profile.RegexPresets);
+            foreach (var preset in bundle.RegexPresets)
+            {
+                int i = merged.FindIndex(p => p.Name.Equals(preset.Name, StringComparison.OrdinalIgnoreCase));
+                if (i >= 0) merged[i] = preset;
+                else merged.Add(preset);
+                count++;
+            }
+            profile = profile with { RegexPresets = merged };
+            profile.Save();
+            DrawRegexPresets();
         }
         EnsureGear();
         if (bundle.MutedHazards != null) { foreach (var h in bundle.MutedHazards) { gearStore.MutedHazards.Add(h); count++; } Commit(gearStore, gearPath); }

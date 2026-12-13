@@ -100,6 +100,46 @@ public sealed partial class Knowledge(HttpClient http)
         var best = lines.OrderByDescending(s => words.Count(w => s.Contains(w, StringComparison.OrdinalIgnoreCase))).Take(6);
         return lines.Count == 0 ? null : new("Patch " + version[8..] + " · PoE2DB", Db + version, Cut(string.Join("\n", best), 2000));
     }
+    public static bool IsExchangeItem(Gear gear)
+    {
+        if (gear.Rarity is "Magic" or "Rare" or "Unique") return false;
+        if (gear.Rarity is "Currency" or "Stackable Currency") return true;
+        var cls = gear.Class;
+        if (cls.Contains("Currency", StringComparison.OrdinalIgnoreCase)
+            || cls.Contains("Map Fragment", StringComparison.OrdinalIgnoreCase)
+            || cls.Contains("Splinter", StringComparison.OrdinalIgnoreCase)
+            || cls.Contains("Vault Key", StringComparison.OrdinalIgnoreCase))
+            return true;
+        if (gear.Rarity == "Normal" && gear.Slot == "")
+        {
+            var t = gear.Title;
+            if (t.EndsWith(" Splinter", StringComparison.OrdinalIgnoreCase)
+                || t.StartsWith("Liquid ", StringComparison.OrdinalIgnoreCase)
+                || t.Contains(" Liquid ", StringComparison.OrdinalIgnoreCase)
+                || t.StartsWith("Distilled ", StringComparison.OrdinalIgnoreCase)
+                || t.Contains("Essence of ", StringComparison.OrdinalIgnoreCase)
+                || t.EndsWith(" Catalyst", StringComparison.OrdinalIgnoreCase)
+                || t.EndsWith(" Fragment", StringComparison.OrdinalIgnoreCase))
+                return true;
+        }
+        return false;
+    }
+    public static string[] ExchangeCategoriesFor(Gear gear)
+    {
+        var t = gear.Title;
+        if (t.Contains("Liquid ", StringComparison.OrdinalIgnoreCase) || t.StartsWith("Distilled ", StringComparison.OrdinalIgnoreCase))
+            return ["Delirium", "Currency"];
+        if (t.Contains("Essence of ", StringComparison.OrdinalIgnoreCase))
+            return ["Essences", "Currency"];
+        if (t.Contains("Breach", StringComparison.OrdinalIgnoreCase) || t.Contains("Catalyst", StringComparison.OrdinalIgnoreCase))
+            return ["Breach", "Fragments", "Currency"];
+        if (t.Contains("Simulacrum", StringComparison.OrdinalIgnoreCase)
+            || t.Contains("Splinter", StringComparison.OrdinalIgnoreCase)
+            || t.Contains("Fragment", StringComparison.OrdinalIgnoreCase)
+            || gear.Class.Contains("Map Fragment", StringComparison.OrdinalIgnoreCase))
+            return ["Fragments", "Breach", "Delirium", "Currency"];
+        return ["Currency", "Delirium", "Essences", "Breach", "Fragments"];
+    }
     public static string Category(string raw)
     {
         if (!raw.Contains("Rarity: Unique")) return "Currency";

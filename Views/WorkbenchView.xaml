@@ -115,11 +115,24 @@
       <StackPanel>
        <ComboBox x:Name="RegexMode" SelectedValuePath="id" Margin="0,6,0,4" AutomationProperties.Name="Search filter preset"/>
        <StackPanel x:Name="RegexOptions" Margin="0,2,0,6"/>
+       <TextBlock Style="{StaticResource Field}" Text="Custom filter term (optional)" Margin="0,4,0,2"/>
+       <Grid Margin="0,2,0,4">
+        <TextBox x:Name="RegexCustom" MaxLength="120" TextWrapping="NoWrap" AutomationProperties.Name="Custom search filter"/>
+        <TextBlock x:Name="RegexCustomHint" Text="e.g. chaos res or !corrupted" Margin="10,2,0,0" VerticalAlignment="Center" IsHitTestVisible="False" Foreground="{x:Static e:Palette.Faint}"/>
+       </Grid>
        <DockPanel Margin="0,2,0,0">
         <Button x:Name="CopyRegex" DockPanel.Dock="Right" Style="{StaticResource Small}" Content="Copy filter" Margin="8,6,0,4"/>
         <TextBox x:Name="RegexOutput" IsReadOnly="True" TextWrapping="NoWrap" AutomationProperties.Name="Generated search filter"/>
        </DockPanel>
-       <TextBlock x:Name="RegexCount" Style="{StaticResource Hint}" Margin="0,2,0,0"/>
+       <TextBlock x:Name="RegexCount" Style="{StaticResource Hint}" Margin="0,2,0,6"/>
+       <DockPanel Margin="0,2,0,4">
+        <Button x:Name="SaveRegexPreset" DockPanel.Dock="Right" Style="{StaticResource Small}" Content="Save" Margin="8,6,0,4"/>
+        <Grid>
+         <TextBox x:Name="RegexPresetName" MaxLength="60" TextWrapping="NoWrap" AutomationProperties.Name="Regex preset name"/>
+         <TextBlock x:Name="RegexPresetNameHint" Text="Preset name" Margin="10,2,0,0" VerticalAlignment="Center" IsHitTestVisible="False" Foreground="{x:Static e:Palette.Faint}"/>
+        </Grid>
+       </DockPanel>
+       <StackPanel x:Name="RegexPresetRows"/>
       </StackPanel>
      </Expander>
      <Expander x:Name="AnointExpander" Header="Amulet anoints &amp; Spirit" Margin="0,10,0,0">

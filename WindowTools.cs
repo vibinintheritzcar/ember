@@ -414,7 +414,7 @@ public partial class MainWindow
         DetailChoice.ItemsSource = new[] { "Brief", "Balanced", "Detailed" }.Select(x => new Option(x, x));
         StyleChoice.SelectedValue = p.Style; DetailChoice.SelectedValue = p.Length;
         SaveHistory.IsChecked = p.SaveChats; Live.IsChecked = p.Research; League.Text = p.League; ShareTools.IsChecked = p.ShareTools;
-        Alpha.Value = p.Opacity; Small.IsChecked = p.Compact; Float.IsChecked = p.Floating; StartWithWindows.IsChecked = SafeStartupIsEnabled();
+        Alpha.Value = p.Opacity; Small.IsChecked = p.Compact; Float.IsChecked = p.Floating; StartWithWindows.IsChecked = SafeStartupIsEnabled(); WhisperToast.IsChecked = p.WhisperToast;
         ToggleKey.Text = p.Toggle; CaptureKey.Text = p.Capture; ItemKey.Text = p.Analyze; PassKey.Text = p.Pass; PriceKey.Text = p.Price;
         UpdateHotkeyStatus();
     }
@@ -443,7 +443,8 @@ public partial class MainWindow
             Pass = keys[3],
             Price = keys[4],
             Favorites = [.. starred],
-            ShareTools = ShareTools.IsChecked == true
+            ShareTools = ShareTools.IsChecked == true,
+            WhisperToast = WhisperToast.IsChecked == true
         };
     }
 }

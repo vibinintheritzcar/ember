@@ -106,9 +106,15 @@ public partial class MainWindow
     Expander RegexExpander => Toolkit.RegexExpander;
     ComboBox RegexMode => Toolkit.RegexMode;
     StackPanel RegexOptions => Toolkit.RegexOptions;
+    TextBox RegexCustom => Toolkit.RegexCustom;
+    TextBlock RegexCustomHint => Toolkit.RegexCustomHint;
     Button CopyRegex => Toolkit.CopyRegex;
     TextBox RegexOutput => Toolkit.RegexOutput;
     TextBlock RegexCount => Toolkit.RegexCount;
+    Button SaveRegexPreset => Toolkit.SaveRegexPreset;
+    TextBox RegexPresetName => Toolkit.RegexPresetName;
+    TextBlock RegexPresetNameHint => Toolkit.RegexPresetNameHint;
+    StackPanel RegexPresetRows => Toolkit.RegexPresetRows;
     Expander AnointExpander => Toolkit.AnointExpander;
     TextBox AnointSearch => Toolkit.AnointSearch;
     TextBlock AnointSearchHint => Toolkit.AnointSearchHint;
@@ -249,6 +255,7 @@ public partial class MainWindow
     TextBlock KeyHint => Options.KeyHint;
     CheckBox ShareCharacter => Options.ShareCharacter;
     CheckBox Include => Options.Include;
+    CheckBox WhisperToast => Options.WhisperToast;
     Button BrowseButton => Options.BrowseButton;
     TextBox Log => Options.Log;
     Button ExportProfile => Options.ExportProfile;

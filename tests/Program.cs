@@ -320,11 +320,69 @@ class Check : HttpMessageHandler
             if (winReg.IsEnabled()) throw new Exception("WindowsStartupRegistration should no-op under Check.exe");
 
             var oldPrefs = System.Text.Json.JsonSerializer.Deserialize<Preferences>("{\"Research\":false,\"Compact\":true}")!;
-            if (oldPrefs.Research || !oldPrefs.Compact || oldPrefs.WindowLeft != null || oldPrefs.WindowTop != null || oldPrefs.WindowWidth != null || oldPrefs.WindowHeight != null || oldPrefs.WindowCompact != null)
+            if (oldPrefs.Research || !oldPrefs.Compact || oldPrefs.WindowLeft != null || oldPrefs.WindowTop != null || oldPrefs.WindowWidth != null || oldPrefs.WindowHeight != null || oldPrefs.WindowCompact != null || !oldPrefs.WhisperToast)
                 throw new Exception("Preferences backwards compat failed");
+            if (!new Preferences().WhisperToast)
+                throw new Exception("Preferences.WhisperToast should default true");
             var oldProfile = System.Text.Json.JsonSerializer.Deserialize<Profile>("{\"Model\":\"openrouter/free\",\"Options\":{\"Compact\":true}}")!;
-            if (!oldProfile.Prefs.Compact || oldProfile.Prefs.WindowLeft != null || oldProfile.Prefs.WindowCompact != null)
+            if (!oldProfile.Prefs.Compact || oldProfile.Prefs.WindowLeft != null || oldProfile.Prefs.WindowCompact != null || !oldProfile.Prefs.WhisperToast || oldProfile.RegexPresets != null)
                 throw new Exception("Profile Preferences backwards compat failed");
+        }
+        // Track 2: Exchange item classification, category routing, Inventory.FromItem, RegexBuilder custom tokens, ProfileBundle compat.
+        {
+            var exalted = Gear.Read("Item Class: Stackable Currency\nRarity: Currency\nExalted Orb\n--------\nStack Size: 15/20");
+            var liquid = Gear.Read("Item Class: Stackable Currency\nRarity: Currency\nLiquid Despair\n--------\nStack Size: 12/20");
+            var distilled = Gear.Read("Item Class: Stackable Currency\nRarity: Currency\nDistilled Envy\n--------\nStack Size: 4/20");
+            var essence = Gear.Read("Item Class: Stackable Currency\nRarity: Currency\nEssence of Ruin\n--------\nStack Size: 3/20");
+            var breachSplinter = Gear.Read("Item Class: Stackable Currency\nRarity: Normal\nBreach Splinter\n--------\nStack Size: 45/300");
+            var simSplinter = Gear.Read("Item Class: Stackable Currency\nRarity: Normal\nSimulacrum Splinter\n--------\nStack Size: 30/300");
+            var mapFragment = Gear.Read("Item Class: Map Fragments\nRarity: Normal\nAn Audience with the King\n--------\nAccess the King in the Mists");
+            var rareBreach = Gear.Read("Item Class: Rings\nRarity: Rare\nBreach Loop\nBreach Ring\n--------\n+50 to maximum Life");
+            var rareEssence = Gear.Read("Item Class: Rings\nRarity: Rare\nEssence Band\nGold Ring\n--------\n+20% to Fire Resistance");
+            var magicBoots = Gear.Read("Item Class: Boots\nRarity: Magic\nQuick Boots\nLeather Boots\n--------\n+15% increased Movement Speed");
+            var uniqueBelt = Gear.Read("Item Class: Belts\nRarity: Unique\nIngenuity\nUtility Belt\n--------\n+70% increased bonuses gained from Equipped Rings");
+
+            if (!Knowledge.IsExchangeItem(exalted) || !Knowledge.IsExchangeItem(liquid) || !Knowledge.IsExchangeItem(distilled)
+                || !Knowledge.IsExchangeItem(essence) || !Knowledge.IsExchangeItem(breachSplinter)
+                || !Knowledge.IsExchangeItem(simSplinter) || !Knowledge.IsExchangeItem(mapFragment))
+                throw new Exception("IsExchangeItem failed on valid exchange item");
+            if (Knowledge.IsExchangeItem(rareBreach) || Knowledge.IsExchangeItem(rareEssence)
+                || Knowledge.IsExchangeItem(magicBoots) || Knowledge.IsExchangeItem(uniqueBelt))
+                throw new Exception("IsExchangeItem misclassified Magic/Rare/Unique gear");
+
+            if (Knowledge.ExchangeCategoriesFor(exalted)[0] != "Currency"
+                || Knowledge.ExchangeCategoriesFor(liquid)[0] != "Delirium"
+                || Knowledge.ExchangeCategoriesFor(distilled)[0] != "Delirium"
+                || Knowledge.ExchangeCategoriesFor(essence)[0] != "Essences"
+                || Knowledge.ExchangeCategoriesFor(breachSplinter)[0] != "Breach"
+                || Knowledge.ExchangeCategoriesFor(simSplinter)[0] != "Fragments"
+                || Knowledge.ExchangeCategoriesFor(mapFragment)[0] != "Fragments")
+                throw new Exception("ExchangeCategoriesFor category order mismatch");
+
+            if (Inventory.FromItem(liquid).Category != "Delirium"
+                || Inventory.FromItem(essence).Category != "Essences"
+                || Inventory.FromItem(breachSplinter).Category != "Breach"
+                || Inventory.FromItem(simSplinter).Category != "Fragments"
+                || Inventory.FromItem(mapFragment).Category != "Fragments"
+                || Inventory.FromItem(exalted).Category != "Currency")
+                throw new Exception("Inventory.FromItem exchange category routing failed");
+
+            var customRx = RegexBuilder.Build(["movement speed"], ["maximum.*res"], "  \"chaos\r\n  res\"  ");
+            if (customRx != "\"movement speed\" \"!maximum.*res\" \"chaos res\"" || customRx.Length > RegexBuilder.MaxLength)
+                throw new Exception("RegexBuilder custom token failed: " + customRx);
+
+            var preset = new RegexPreset("p1", "Map & Chaos", "waystone", ["maxres", "noregen"], "chaos res");
+            var presetRoundTrip = System.Text.Json.JsonSerializer.Deserialize<RegexPreset>(System.Text.Json.JsonSerializer.Serialize(preset))!;
+            if (presetRoundTrip.Name != "Map & Chaos" || presetRoundTrip.SelectedIds.Length != 2 || presetRoundTrip.CustomFilter != "chaos res")
+                throw new Exception("RegexPreset round-trip failed");
+
+            var legacyBundle = System.Text.Json.JsonSerializer.Deserialize<MainWindow.ProfileBundle>("{\"Version\":1}")!;
+            if (legacyBundle.Version != 1 || legacyBundle.RegexPresets != null)
+                throw new Exception("ProfileBundle legacy backwards compat failed");
+            var bundleWithPresets = new MainWindow.ProfileBundle(1, null, null, null, null, [preset]);
+            var bundleRoundTrip = System.Text.Json.JsonSerializer.Deserialize<MainWindow.ProfileBundle>(System.Text.Json.JsonSerializer.Serialize(bundleWithPresets))!;
+            if (bundleRoundTrip.RegexPresets?.Single().Id != "p1")
+                throw new Exception("ProfileBundle RegexPresets round-trip failed");
         }
         app.Shutdown();
         Console.WriteLine("PASS");
