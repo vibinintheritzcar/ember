@@ -32,7 +32,7 @@ public partial class MainWindow
         character = game.Characters.GetValueOrDefault(active)?.ToString() ?? "";
         area = game.Area;
         Player.Text = !profile.IncludeCharacter ? "Character sharing off" : character == "" ? (active == "" ? "No level-up recorded" : active + " · Manual") : character + (profile.Pinned == "" ? "" : " · Pinned");
-        LeagueLine.Text = currentLeague == "" ? "" : "League: " + currentLeague;
+        LeagueLine.Text = currentLeague == "" ? "" : "· " + currentLeague;
         Player.ToolTip = active == "" ? "Choose a character in My build" : active + " • Last known level";
         Zone.Text = !profile.IncludeArea ? "Area sharing off" : area == "" ? "No logged area" : area;
         Zone.ToolTip = game.Act + "  " + Zone.Text;
@@ -48,12 +48,14 @@ public partial class MainWindow
     void RenderInspector()
     {
         var known = game.Characters.GetValueOrDefault(active);
-        Identity.Text = ((active == "" ? "Default character" : active) + (known == null ? "" : " · " + known.Class)).ToUpperInvariant();
-        LevelFigure.Text = known?.Level.ToString() ?? "—"; LevelUnit.Text = known == null ? "NO LEVEL-UP LOGGED" : "LEVEL";
+        Identity.Text = (active == "" ? "Default character" : active) + (known == null ? "" : " · " + known.Class);
+        LevelBlock.Visibility = Shown(known != null);
+        LevelFigure.Text = known?.Level.ToString() ?? ""; LevelUnit.Text = "LVL";
         LocationLine.Text = (game.Act == "" ? "" : game.Act + " · ") + (area == "" ? "No logged area" : area.Replace("Area level ", "Area\u00A0level\u00A0"));
-        EventTime.Text = (profile.Pinned == "" ? "Auto · last level-up" : "Pinned profile") + (game.LastEvent == "" ? "" : "\nLast game event  " + (DateTime.TryParse(game.LastEvent, System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var when) ? Theme.Ago(when) : game.LastEvent));
+        EventTime.Text = (profile.Pinned == "" ? "Auto · last level-up" : "Pinned profile") + (game.LastEvent == "" ? "" : " · " + (DateTime.TryParse(game.LastEvent, System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var when) ? Theme.Ago(when) : game.LastEvent));
         Stats.Text = $"{game.Visits} area {(game.Visits == 1 ? "load" : "loads")} · {game.Levels} {(game.Levels == 1 ? "level-up" : "level-ups")}";
         Route.Text = game.Trail.Count == 0 ? "No visits recorded" : string.Join("\n", game.Trail.TakeLast(6).Reverse());
+        DrawCampaign();
         var fields = new List<string>();
         if (profile.IncludeCharacter && character != "") fields.Add("Class and level");
         if (profile.IncludeArea && (area != "" || game.Visits > 0)) fields.Add("Area and campaign context");
@@ -64,13 +66,81 @@ public partial class MainWindow
         if (profile.Prefs.Research) fields.Add("Live references added on send");
         fields.Add($"{Math.Min(12, history.Count)} prior messages");
         Shared.Text = string.Join(" · ", fields);
-        TogglePayload.Content = Payload.IsVisible ? "Hide message preview" : "Preview base messages";
-        if (Payload.IsVisible) Payload.Text = string.Join("\n\n", Preview(Input.Text.Trim()).Select(m => m.role.ToUpperInvariant() + "\n" + m.content));
+        TogglePayload.Content = Payload.Visibility == Visibility.Visible ? "Hide message preview" : "Preview base messages";
+        if (Payload.Visibility == Visibility.Visible) Payload.Text = string.Join("\n\n", Preview(Input.Text.Trim()).Select(m => m.role.ToUpperInvariant() + "\n" + m.content));
+    }
+    int? chosenAct;
+    bool syncingAct;
+    void CampaignActChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (syncingAct || CampaignActBox.SelectedValue is not string val || !int.TryParse(val, out int act)) return;
+        chosenAct = act;
+        DrawCampaign();
+    }
+    void DrawCampaign()
+    {
+        EnsureGear();
+        if (CampaignActBox.Items.Count == 0)
+        {
+            syncingAct = true;
+            CampaignActBox.ItemsSource = Campaign.Acts.Select(a => new Option(a.act.ToString(), $"Act {a.act} · {a.town}")).ToList();
+            syncingAct = false;
+        }
+        int actNum = chosenAct ?? Campaign.MatchAct(game);
+        syncingAct = true;
+        CampaignActBox.SelectedValue = actNum.ToString();
+        syncingAct = false;
+        var act = Campaign.Acts.FirstOrDefault(a => a.act == actNum) ?? Campaign.Acts[0];
+        bool onlyPerm = PermanentOnly.IsChecked == true;
+        var (done, total) = Campaign.Progress(act.act, gearStore.CampaignDone, onlyPerm);
+        var (pDone, pTotal) = Campaign.Progress(act.act, gearStore.CampaignDone, true);
+        CampaignSummary.Text = onlyPerm
+            ? $"{pDone} of {pTotal} permanent rewards checked · Act {act.act}"
+            : $"{done} of {total} steps checked · {pDone} of {pTotal} permanent rewards · Act {act.act}";
+        CampaignSteps.Children.Clear();
+        foreach (var step in act.steps.Where(s => !onlyPerm || s.permanent))
+        {
+            bool isDone = gearStore.CampaignDone.Contains(step.id);
+            bool visited = Campaign.ZoneVisited(step, game);
+            var row = new DockPanel { Margin = new Thickness(0, 4, 0, 4) };
+            var reward = Theme.Sized(new TextBlock
+            {
+                Text = step.reward,
+                Foreground = isDone ? Palette.Faint : step.permanent ? Palette.Text : Palette.Muted,
+                FontWeight = step.permanent && !isDone ? FontWeights.SemiBold : FontWeights.Normal,
+                TextAlignment = TextAlignment.Right,
+                VerticalAlignment = VerticalAlignment.Top,
+                Margin = new Thickness(10, 2, 0, 0)
+            }, "SmallSize");
+            System.Windows.Documents.Typography.SetNumeralAlignment(reward, FontNumeralAlignment.Tabular);
+            DockPanel.SetDock(reward, Dock.Right); row.Children.Add(reward);
+
+            var body = new StackPanel();
+            var title = Theme.Sized(new TextBlock
+            {
+                Text = step.title,
+                Foreground = isDone ? Palette.Faint : Palette.Text,
+                FontWeight = FontWeights.Medium,
+                TextWrapping = TextWrapping.Wrap
+            }, "BodySize");
+            if (isDone) title.TextDecorations = TextDecorations.Strikethrough;
+            body.Children.Add(title);
+            var meta = step.zone + (visited ? " · Visited" : "");
+            body.Children.Add(Theme.Sized(new TextBlock { Text = meta, Foreground = visited && !isDone ? Palette.Text : Palette.Muted, TextWrapping = TextWrapping.Wrap }, "SmallSize"));
+            var note = new TextBlock { Text = step.note, Style = (Style)FindResource("Roomy"), Margin = new Thickness(0, 1, 0, 0) };
+            body.Children.Add(note);
+
+            var check = new CheckBox { IsChecked = isDone, Content = body, Margin = new Thickness(0), VerticalAlignment = VerticalAlignment.Top };
+            check.Checked += (_, _) => { gearStore.CampaignDone.Add(step.id); Commit(gearStore, gearPath); DrawCampaign(); };
+            check.Unchecked += (_, _) => { gearStore.CampaignDone.Remove(step.id); Commit(gearStore, gearPath); DrawCampaign(); };
+            row.Children.Add(check);
+            CampaignSteps.Children.Add(row);
+        }
     }
     void ShowPayload(object s, RoutedEventArgs e)
     {
-        Payload.Visibility = Payload.IsVisible ? Visibility.Collapsed : Visibility.Visible;
-        RenderInspector(); if (Payload.IsVisible) Payload.BringIntoView();
+        Payload.Visibility = Payload.Visibility == Visibility.Visible ? Visibility.Collapsed : Visibility.Visible;
+        RenderInspector(); if (Payload.Visibility == Visibility.Visible) Payload.BringIntoView();
     }
     void EditBuild(object s, RoutedEventArgs e)
     {

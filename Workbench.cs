@@ -128,7 +128,7 @@ public partial class MainWindow
         leagueRates = null; ratesLeague = ""; selectedRate = ""; itemQuote = null;
         RateRows.Children.Clear(); RateHistory.Children.Clear(); RateHistory.Visibility = Visibility.Collapsed;
         vaultPath = Inventory.Location("@stash", currentLeague);
-        LeagueLine.Text = "League: " + currentLeague;
+        LeagueLine.Text = "· " + currentLeague;
         try { vault = Inventory.Read(vaultPath); stashReady = true; }
         catch { vault = new(); stashReady = false; Warn("Could not load this league’s stash. Changes disabled."); }
         DrawEstimate(); DrawStash(); DrawSavedSearches();

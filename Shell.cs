@@ -58,6 +58,8 @@ public partial class MainWindow
 
         // Context
         EditBuildButton.Click += EditBuild; TogglePayload.Click += ShowPayload;
+        CampaignActBox.SelectionChanged += CampaignActChanged;
+        PermanentOnly.Checked += (_, _) => DrawCampaign(); PermanentOnly.Unchecked += (_, _) => DrawCampaign();
 
         // Build
         Discard.Click += Cancel; SaveProfile.Click += SaveBuild; AddProfileButton.Click += AddProfile; Profiles.SelectionChanged += SwitchDraft;

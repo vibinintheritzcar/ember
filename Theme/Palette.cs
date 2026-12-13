@@ -6,32 +6,34 @@ using System.Windows.Shapes;
 
 namespace Ember;
 
-/// Single source of truth for Ember's colors and type. XAML reads these through x:Static.
-/// Dispensary Label world: dark bottle glass, one light paper label, amber only for the active thing.
+/// Obsidian Ember design tokens: sleek neutral obsidian surfaces, warm ember accent, emerald gains, coral warnings.
 public static class Palette
 {
     static SolidColorBrush B(uint rgb) { var b = new SolidColorBrush(Color.FromRgb((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb)); b.Freeze(); return b; }
-    // Glass
-    public static readonly SolidColorBrush Rail = B(0x0B1411);
-    public static readonly SolidColorBrush Ground = B(0x0F1A17);
-    public static readonly SolidColorBrush Raised = B(0x16241F);
-    public static readonly SolidColorBrush Hover = B(0x1C2E28);
-    public static readonly SolidColorBrush Field = B(0x122019);
-    public static readonly SolidColorBrush Seam = B(0x24362F);
-    public static readonly SolidColorBrush Edge = B(0x37504A);
-    public static readonly SolidColorBrush Text = B(0xE7E4DA);
-    public static readonly SolidColorBrush Muted = B(0xA3B3AC);
-    public static readonly SolidColorBrush Faint = B(0x83968F);
-    // Label
-    public static readonly SolidColorBrush Paper = B(0xEADFC8);
-    public static readonly SolidColorBrush Ink = B(0x1E1A16);
-    public static readonly SolidColorBrush InkSoft = B(0x5A5045);
-    public static readonly SolidColorBrush InkRule = B(0xB9AD95);
-    // Signals
-    public static readonly SolidColorBrush Amber = B(0xC98A35);
-    public static readonly SolidColorBrush AmberTint = B(0x2E2413);
-    public static readonly SolidColorBrush Oxblood = B(0x8A2E25);
-    public static readonly SolidColorBrush Warn = B(0xE58A78);
+    // Surfaces
+    public static readonly SolidColorBrush Rail = B(0x0B0D10);
+    public static readonly SolidColorBrush Ground = B(0x0F1216);
+    public static readonly SolidColorBrush Raised = B(0x161B22);
+    public static readonly SolidColorBrush Hover = B(0x1E2530);
+    public static readonly SolidColorBrush Field = B(0x12161C);
+    public static readonly SolidColorBrush Seam = B(0x1F2630);
+    public static readonly SolidColorBrush Edge = B(0x2B3442);
+    // Typography
+    public static readonly SolidColorBrush Text = B(0xF2F4F8);
+    public static readonly SolidColorBrush Muted = B(0x96A0B0);
+    public static readonly SolidColorBrush Faint = B(0x636E7E);
+    // Card aliases (unified dark surface, zero clashing light blocks)
+    public static readonly SolidColorBrush Paper = B(0x161B22);
+    public static readonly SolidColorBrush Ink = B(0xF2F4F8);
+    public static readonly SolidColorBrush InkSoft = B(0x96A0B0);
+    public static readonly SolidColorBrush InkRule = B(0x232B36);
+    // Accents & semantic signals
+    public static readonly SolidColorBrush Amber = B(0xE88B38);
+    public static readonly SolidColorBrush AmberTint = B(0x281D13);
+    public static readonly SolidColorBrush Gain = B(0x4CC38A);
+    public static readonly SolidColorBrush Oxblood = B(0xF06A6A);
+    public static readonly SolidColorBrush Warn = B(0xF06A6A);
+    public static readonly SolidColorBrush WarnTint = B(0x261518);
     public static readonly SolidColorBrush Clear = Brushes.Transparent;
 
     static readonly Uri Base = new("pack://application:,,,/Ember;component/");
@@ -71,8 +73,8 @@ public class Icon : Viewbox
         if (!Cache.TryGetValue(kind, out var g)) { g = Geometry.Parse(Paths[kind]); g.Freeze(); Cache[kind] = g; }
         return g;
     }
-    public Icon() { Width = Height = 18; Stretch = Stretch.Uniform; SnapsToDevicePixels = true; }
-    public Icon(string kind, double size = 18) : this() { Kind = kind; Width = Height = size; }
+    public Icon() { Width = Height = 17; Stretch = Stretch.Uniform; SnapsToDevicePixels = true; }
+    public Icon(string kind, double size = 17) : this() { Kind = kind; Width = Height = size; }
     string kind = "";
     public string Kind
     {
@@ -80,7 +82,7 @@ public class Icon : Viewbox
         set
         {
             kind = value;
-            var path = new Path { Data = Shape(value), StrokeThickness = 1.8, StrokeLineJoin = PenLineJoin.Round, StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round };
+            var path = new Path { Data = Shape(value), StrokeThickness = 1.75, StrokeLineJoin = PenLineJoin.Round, StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round };
             path.SetBinding(System.Windows.Shapes.Shape.StrokeProperty, new Binding("(TextElement.Foreground)") { RelativeSource = new RelativeSource(RelativeSourceMode.Self) });
             Child = new Canvas { Width = 24, Height = 24, Children = { path } };
         }
@@ -89,7 +91,6 @@ public class Icon : Viewbox
 
 public static class Theme
 {
-    /// Merge the theme into application resources once, before any window or view parses its XAML.
     public static void Install()
     {
         var app = Application.Current ?? new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
@@ -97,25 +98,21 @@ public static class Theme
         if (app.Resources.MergedDictionaries.Any(d => d.Source == uri)) return;
         app.Resources.MergedDictionaries.Add(new ResourceDictionary { Source = uri });
     }
-    /// Comfortable and compact densities share one grid; compact steps everything down by whole cells.
-    /// One date style app-wide: "Dec 13, 2:42 AM"; recent moments read as "5 min ago".
     public static string Stamp(DateTime at) => at.ToString("MMM d, h:mm tt", System.Globalization.CultureInfo.CurrentCulture);
     public static string Ago(DateTime at)
     {
         var span = DateTime.Now - at;
         return span.TotalSeconds < 60 ? "just now" : span.TotalMinutes < 60 ? $"{(int)span.TotalMinutes} min ago" : span.TotalHours < 24 ? $"{(int)span.TotalHours} h ago" : Stamp(at);
     }
-    /// Binds a runtime element's font size to a density key, so compact mode reaches it.
     public static T Sized<T>(T element, string key) where T : FrameworkElement { element.SetResourceReference(TextBlock.FontSizeProperty, key); return element; }
-    /// Flat 1.5 px polyline sparkline (no shadow, no gradient); handles sparse early-league nulls cleanly.
-    public static Canvas Sparkline(double?[]? values, bool down, bool onPaper = false, double width = 48, double height = 16)
+    public static Canvas Sparkline(double?[]? values, bool down, bool onPaper = false, double width = 46, double height = 16)
     {
         var canvas = new Canvas { Width = width, Height = height, VerticalAlignment = VerticalAlignment.Center, SnapsToDevicePixels = true };
-        var stroke = onPaper ? (down ? Palette.Oxblood : Palette.Ink) : (down ? Palette.Warn : Palette.Muted);
+        var stroke = down ? Palette.Warn : Palette.Gain;
         var valid = values == null ? [] : values.Select((v, i) => (v, i)).Where(x => x.v.HasValue).Select(x => (v: x.v!.Value, x.i)).ToList();
         if (valid.Count < 2)
         {
-            canvas.Children.Add(new Line { X1 = 2, X2 = width - 2, Y1 = height / 2, Y2 = height / 2, Stroke = onPaper ? Palette.InkRule : Palette.Edge, StrokeThickness = 1, StrokeDashArray = [2, 2] });
+            canvas.Children.Add(new Line { X1 = 2, X2 = width - 2, Y1 = height / 2, Y2 = height / 2, Stroke = Palette.Edge, StrokeThickness = 1, StrokeDashArray = [2, 2] });
             return canvas;
         }
         double min = valid.Min(x => x.v), max = valid.Max(x => x.v), span = max - min;
@@ -127,23 +124,22 @@ public static class Theme
             double y = span < 1e-6 ? height / 2 : height - 2 - (v - min) / span * (height - 4);
             pts.Add(new Point(x, y));
         }
-        canvas.Children.Add(new Polyline { Points = pts, Stroke = stroke, StrokeThickness = 1.5, StrokeLineJoin = PenLineJoin.Round, StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round });
+        canvas.Children.Add(new Polyline { Points = pts, Stroke = stroke, StrokeThickness = 1.6, StrokeLineJoin = PenLineJoin.Round, StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round });
         return canvas;
     }
-    /// Drawn trend badge: 12 px up/down triangle paired with tabular % change (Marked Loss rule).
     public static StackPanel Trend(decimal change, bool onPaper = false)
     {
         bool down = change < 0;
         bool flat = Math.Abs(change) < 0.05m;
-        var color = onPaper ? (down ? Palette.Oxblood : Palette.Ink) : (down ? Palette.Warn : Palette.Muted);
+        var color = flat ? Palette.Faint : down ? Palette.Warn : Palette.Gain;
         var panel = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Right };
         if (!flat)
         {
-            var arrow = new Icon(down ? "down" : "up", 10) { Margin = new Thickness(0, 0, 4, 0), VerticalAlignment = VerticalAlignment.Center };
+            var arrow = new Icon(down ? "down" : "up", 9) { Margin = new Thickness(0, 0, 4, 0), VerticalAlignment = VerticalAlignment.Center };
             System.Windows.Documents.TextElement.SetForeground(arrow, color);
             panel.Children.Add(arrow);
         }
-        var text = Sized(new TextBlock { Text = flat ? "0%" : $"{change:+0.#;-0.#;0}%", Foreground = flat ? (onPaper ? Palette.InkSoft : Palette.Faint) : color, VerticalAlignment = VerticalAlignment.Center, TextAlignment = TextAlignment.Right }, "SmallSize");
+        var text = Sized(new TextBlock { Text = flat ? "0%" : $"{change:+0.#;-0.#;0}%", Foreground = color, VerticalAlignment = VerticalAlignment.Center, TextAlignment = TextAlignment.Right }, "SmallSize");
         System.Windows.Documents.Typography.SetNumeralAlignment(text, FontNumeralAlignment.Tabular);
         panel.Children.Add(text);
         return panel;
@@ -151,17 +147,17 @@ public static class Theme
     public static void Density(bool compact)
     {
         var r = Application.Current.Resources;
-        r["BodySize"] = compact ? 13.5 : 14.5;
-        r["SmallSize"] = compact ? 12.0 : 12.5;
-        r["HeadSize"] = compact ? 18.0 : 22.0;
-        r["VerdictSize"] = compact ? 18.0 : 22.0;
-        r["SectionSize"] = compact ? 15.0 : 17.0;
-        r["CellSize"] = compact ? 12.5 : 13.5;
-        r["CardWidth"] = compact ? 270.0 : 310.0;
-        r["FigureSize"] = compact ? 44.0 : 60.0;
-        r["RailSize"] = compact ? 44.0 : 56.0;
-        r["PanelPad"] = compact ? new Thickness(12, 10, 12, 10) : new Thickness(20, 16, 20, 16);
-        r["LabelPad"] = compact ? new Thickness(12, 4, 12, 8) : new Thickness(16, 6, 16, 10);
+        r["BodySize"] = compact ? 13.0 : 14.0;
+        r["SmallSize"] = compact ? 11.5 : 12.0;
+        r["HeadSize"] = compact ? 17.0 : 19.0;
+        r["VerdictSize"] = compact ? 16.0 : 18.0;
+        r["SectionSize"] = compact ? 13.5 : 14.5;
+        r["CellSize"] = compact ? 12.0 : 13.0;
+        r["CardWidth"] = compact ? 268.0 : 304.0;
+        r["FigureSize"] = compact ? 28.0 : 36.0;
+        r["RailSize"] = compact ? 42.0 : 50.0;
+        r["PanelPad"] = compact ? new Thickness(12, 10, 12, 10) : new Thickness(18, 14, 18, 16);
+        r["LabelPad"] = compact ? new Thickness(12, 10, 12, 10) : new Thickness(14, 12, 14, 12);
         r["RoomyVis"] = compact ? Visibility.Collapsed : Visibility.Visible;
     }
 }

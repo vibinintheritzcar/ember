@@ -1,19 +1,17 @@
-<Window x:Class="Ember.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:e="clr-namespace:Ember" xmlns:v="clr-namespace:Ember.Views"
+ <Window x:Class="Ember.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:e="clr-namespace:Ember" xmlns:v="clr-namespace:Ember.Views"
  Title="Ember • PoE 2" Width="440" Height="720" MinHeight="460" MinWidth="340" WindowStyle="None" AllowsTransparency="True" Topmost="True"
- Background="{x:Static e:Palette.Ground}" Foreground="{x:Static e:Palette.Text}" FontFamily="{x:Static e:Palette.Body}" FontSize="{DynamicResource BodySize}" UseLayoutRounding="True" TextOptions.TextFormattingMode="Ideal" PreviewKeyDown="Keys">
+ Background="Transparent" Foreground="{x:Static e:Palette.Text}" FontFamily="{x:Static e:Palette.Body}" FontSize="{DynamicResource BodySize}" UseLayoutRounding="True" TextOptions.TextFormattingMode="Ideal" PreviewKeyDown="Keys">
  <WindowChrome.WindowChrome><WindowChrome CaptionHeight="0" ResizeBorderThickness="5" GlassFrameThickness="0" CornerRadius="0"/></WindowChrome.WindowChrome>
 
- <Border BorderBrush="{x:Static e:Palette.Edge}" BorderThickness="1">
+ <Border Background="{x:Static e:Palette.Ground}" BorderBrush="{x:Static e:Palette.Edge}" BorderThickness="1" CornerRadius="10" ClipToBounds="True">
   <Grid>
    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/></Grid.ColumnDefinitions>
    <!-- Rail: monogram (drag handle), one icon per panel, window controls at the foot. -->
-   <Border Background="{x:Static e:Palette.Rail}" BorderBrush="{x:Static e:Palette.Seam}" BorderThickness="0,0,1,0">
+   <Border Background="{x:Static e:Palette.Rail}" BorderBrush="{x:Static e:Palette.Seam}" BorderThickness="0,0,1,0" CornerRadius="9,0,0,9">
     <DockPanel Width="{DynamicResource RailSize}">
-     <Border DockPanel.Dock="Top" Height="58" Background="Transparent" MouseLeftButtonDown="MoveWindow" ToolTip="Drag to move">
-      <Border Width="32" Height="32" CornerRadius="2" Background="{x:Static e:Palette.Paper}" BorderBrush="{x:Static e:Palette.Ink}" BorderThickness="1" HorizontalAlignment="Center" VerticalAlignment="Center">
-       <Border Margin="2" BorderBrush="{x:Static e:Palette.Ink}" BorderThickness="0.75">
-        <TextBlock Text="E" FontFamily="{x:Static e:Palette.Label}" FontWeight="Bold" FontSize="18" Foreground="{x:Static e:Palette.Ink}" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,0,0,1"/>
-       </Border>
+     <Border DockPanel.Dock="Top" Height="50" Background="Transparent" MouseLeftButtonDown="MoveWindow" ToolTip="Drag to move">
+      <Border Width="32" Height="32" CornerRadius="8" BorderBrush="{x:Static e:Palette.Edge}" BorderThickness="1" HorizontalAlignment="Center" VerticalAlignment="Center" ClipToBounds="True">
+       <Image Source="pack://application:,,,/Ember;component/Assets/ember-emblem.jpg" Stretch="UniformToFill" RenderOptions.BitmapScalingMode="HighQuality"/>
       </Border>
      </Border>
      <StackPanel DockPanel.Dock="Bottom" Margin="0,0,0,8">
@@ -32,13 +30,18 @@
    </Border>
    <DockPanel Grid.Column="1">
     <!-- Header: who and where. Drag anywhere on it. -->
-    <Border x:Name="Header" DockPanel.Dock="Top" BorderBrush="{x:Static e:Palette.Seam}" BorderThickness="0,0,0,1" Background="Transparent" MouseLeftButtonDown="MoveWindow">
-     <DockPanel Margin="18,12,8,12">
-      <Button x:Name="HideButton" DockPanel.Dock="Right" Style="{StaticResource Ghost}" VerticalAlignment="Top" ToolTip="Hide in system tray" AutomationProperties.Name="Hide in system tray"><e:Icon Kind="close"/></Button>
+    <Border x:Name="Header" DockPanel.Dock="Top" BorderBrush="{x:Static e:Palette.Seam}" BorderThickness="0,0,0,1" MouseLeftButtonDown="MoveWindow">
+     <Border.Background>
+      <ImageBrush ImageSource="pack://application:,,,/Ember;component/Assets/ember-banner.jpg" Stretch="UniformToFill" AlignmentX="Right" AlignmentY="Top" Opacity="0.55"/>
+     </Border.Background>
+     <DockPanel Margin="18,10,8,10">
+      <Button x:Name="HideButton" DockPanel.Dock="Right" Style="{StaticResource Ghost}" VerticalAlignment="Center" ToolTip="Hide in system tray" AutomationProperties.Name="Hide in system tray"><e:Icon Kind="close"/></Button>
       <StackPanel VerticalAlignment="Center">
-       <TextBlock x:Name="Player" FontWeight="SemiBold" FontSize="15" TextTrimming="CharacterEllipsis" ToolTip="Last level-up in Client.txt. May belong to a previous character."/>
-       <TextBlock x:Name="Zone" Foreground="{x:Static e:Palette.Muted}" TextTrimming="CharacterEllipsis" Margin="0,2,0,0" Visibility="{DynamicResource RoomyVis}"/>
-       <TextBlock x:Name="LeagueLine" Foreground="{x:Static e:Palette.Muted}" TextTrimming="CharacterEllipsis" Margin="0,1,0,0" Visibility="{DynamicResource RoomyVis}"/>
+       <TextBlock x:Name="Player" FontWeight="SemiBold" FontSize="14.5" TextTrimming="CharacterEllipsis" ToolTip="Last level-up in Client.txt. May belong to a previous character."/>
+       <StackPanel Orientation="Horizontal" Margin="0,2,0,0" Visibility="{DynamicResource RoomyVis}">
+        <TextBlock x:Name="Zone" Foreground="{x:Static e:Palette.Muted}" FontSize="{DynamicResource SmallSize}" TextTrimming="CharacterEllipsis"/>
+        <TextBlock x:Name="LeagueLine" Foreground="{x:Static e:Palette.Faint}" FontSize="{DynamicResource SmallSize}" TextTrimming="CharacterEllipsis" Margin="6,0,0,0"/>
+       </StackPanel>
       </StackPanel>
      </DockPanel>
     </Border>

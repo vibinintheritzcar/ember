@@ -40,11 +40,11 @@ Requires the Windows .NET 10 SDK.
 5. **Milestone check-ins**: at the end of a milestone, show screenshots (`obj/*.png`) and wait for user sign-off before committing and pushing to `main` (one commit per milestone).
 6. **PoE 2 1.0**: PoE 2 1.0 launched 2026-12-11; verify leagues, acts, and item classes reflect 1.0, not early access.
 
-## Design System ("Dispensary Label" — `DESIGN.md`)
+## Design System ("Obsidian Ember" — `DESIGN.md`)
 
-- **Paper is only a fill** on labels (and the rail monogram)—never text on glass, buttons, banners, or secondary cards.
-- **One Amber rule**: amber marks only selection, focus, and the single primary action per panel.
-- **Marked Loss rule**: Oxblood/Warn appear only for warnings, losses, and destructive actions, always paired with a drawn icon (alert triangle, down triangle, or trash).
-- **No kicker labels**: panel titles and section headings are sentence-case Barlow Condensed SemiBold; capitals belong only inside paper labels.
-- **Tabular right-aligned figures**: numeric table columns and figures/units are tabular and right-aligned.
-- **Separators & polish**: use `" · "` separators; bind runtime font sizes via `Theme.Sized(...)` (no hardcoded sizes); review empty, loading, error, and rate-limited states, edge alignment, and both compact (360 px) and comfortable (440 px) modes before sign-off.
+- **Unified dark obsidian surfaces**: `#0B0D10` rail, `#0F1216` ground, `#161B22` elevated cards (`10px` radius, 1 px `#2B3442` border), `#1E2530` hover — never use clashing bright/beige cards.
+- **Custom brand artwork**: faceted obsidian-and-gold Ember emblem (`Assets/ember-emblem.jpg`) and matte obsidian-amber atmospheric backdrop (`Assets/ember-banner.jpg`).
+- **One Amber rule**: Ember `#E88B38` marks only selection, focus, and the single primary action per panel.
+- **Semantic signals**: Emerald `#4CC38A` for gains/upgrades/high rolls; Coral `#F06A6A` (with `#261518` danger pill tint) for warnings, losses, and destructive actions, always paired with a drawn icon (`alert`, `down`, or `trash`).
+- **Progressive disclosure**: single-row header, segmented pill tabs, tuck secondary panels/hints into expanders or tooltips so every view scans in under a second.
+- **Tabular right-aligned figures**: numeric columns and figures/units are tabular and right-aligned; bind runtime font sizes via `Theme.Sized(...)` and verify both compact (360 px) and comfortable (440 px) modes before sign-off.

@@ -131,8 +131,8 @@ public partial class MainWindow
             cardView = new PriceCardView();
             card = new Window
             {
-                Content = cardView, WindowStyle = WindowStyle.None, ResizeMode = ResizeMode.NoResize, SizeToContent = SizeToContent.WidthAndHeight,
-                Topmost = true, ShowActivated = false, ShowInTaskbar = false, Background = Palette.Ground, Title = "Ember price check"
+                Content = cardView, WindowStyle = WindowStyle.None, AllowsTransparency = true, ResizeMode = ResizeMode.NoResize, SizeToContent = SizeToContent.WidthAndHeight,
+                Topmost = true, ShowActivated = false, ShowInTaskbar = false, Background = Brushes.Transparent, Title = "Ember price check"
             };
             cardView.CardClose.Click += (_, _) => CloseCard();
             cardView.CardOpen.Click += (_, _) => OpenPriced();

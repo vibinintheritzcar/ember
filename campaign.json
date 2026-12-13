@@ -1,0 +1,68 @@
+[
+  {
+    "act": 1,
+    "town": "Clearfell Encampment",
+    "steps": [
+      { "id": "a1-beira", "zone": "Clearfell", "title": "Beira of the Rotten Pack", "reward": "+10% Cold Res", "note": "Defeat Beira in Clearfell and use the Head of the Winter Wolf.", "permanent": true },
+      { "id": "a1-crowbell", "zone": "Hunting Grounds", "title": "The Crowbell", "reward": "+2 Passive Points", "note": "Clear the pit arena in Hunting Grounds for a Book of Specialisation.", "permanent": true },
+      { "id": "a1-king", "zone": "Freythorn", "title": "The King in the Mists", "reward": "+30 Spirit", "note": "Activate all three Ritual Altars in Freythorn and use the Gembloom Skull.", "permanent": true },
+      { "id": "a1-lute", "zone": "Ogham Farmlands", "title": "Una's Lute", "reward": "+2 Passive Points", "note": "Find Una's Lute in the ruined shack and return it to Una in camp.", "permanent": true },
+      { "id": "a1-candlemass", "zone": "Ogham Manor", "title": "Candlemass, the Living Rite", "reward": "+20 Max Life", "note": "Interact with the first-floor altar in Ogham Manor and defeat Candlemass.", "permanent": true },
+      { "id": "a1-boss", "zone": "Ogham Manor", "title": "Count Geonor", "reward": "Act 1 Boss", "note": "Defeat Count Geonor at the top of Ogham Manor to reach Act 2.", "permanent": false }
+    ]
+  },
+  {
+    "act": 2,
+    "town": "Ardura Caravan",
+    "steps": [
+      { "id": "a2-kabala", "zone": "Keth", "title": "Kabala, Constrictor Queen", "reward": "+2 Passive Points", "note": "Defeat Kabala in Keth for a Book of Specialisation.", "permanent": true },
+      { "id": "a2-vows", "zone": "Valley of the Titans", "title": "Ancient Vows", "reward": "Charm / Relic choice", "note": "Place the Sun and Kabala relics on the medallion for Charm Charges or Charm Duration.", "permanent": true },
+      { "id": "a2-letter", "zone": "Deshar", "title": "Final Letter", "reward": "+2 Passive Points", "note": "Find the fallen courier in Deshar and return the Final Letter to Shambrin.", "permanent": true },
+      { "id": "a2-sisters", "zone": "The Spires of Deshar", "title": "Sisters of Garukhan", "reward": "+10% Lightning Res", "note": "Inspect the shrine in The Spires of Deshar for permanent Lightning Resistance.", "permanent": true },
+      { "id": "a2-boss", "zone": "The Dreadnought", "title": "Jamanra, the Abomination", "reward": "Act 2 Boss", "note": "Board the Dreadnought and defeat Jamanra to advance to Act 3.", "permanent": false }
+    ]
+  },
+  {
+    "act": 3,
+    "town": "Ziggurat Encampment",
+    "steps": [
+      { "id": "a3-silverfist", "zone": "Jungle Ruins", "title": "Mighty Silverfist", "reward": "+2 Passive Points", "note": "Defeat Mighty Silverfist in Jungle Ruins for a Book of Specialisation.", "permanent": true },
+      { "id": "a3-ignagduk", "zone": "The Azak Bog", "title": "Ignagduk, the Bog Witch", "reward": "+30 Spirit", "note": "Defeat Ignagduk in The Azak Bog and use the Gembloom Skull.", "permanent": true },
+      { "id": "a3-venom", "zone": "The Venom Crypts", "title": "Venom Draught", "reward": "Threshold / Mana choice", "note": "Deliver the Corpsewade venom to Servi for Stun Threshold, Ailment Threshold, or Mana Regen.", "permanent": true },
+      { "id": "a3-blackjaw", "zone": "Jiquani's Machinarium", "title": "Blackjaw, the Remnant", "reward": "+10% Fire Res", "note": "Defeat Blackjaw in Jiquani's Machinarium and use the Flame Core.", "permanent": true },
+      { "id": "a3-heart", "zone": "Aggorat", "title": "Sacrificial Heart", "reward": "+2 Passive Points", "note": "Sacrifice the heart at the altar in Aggorat for a Book of Specialisation.", "permanent": true },
+      { "id": "a3-boss", "zone": "The Black Chambers", "title": "Doryani, Royal Thaumaturge", "reward": "Act 3 Boss", "note": "Defeat Doryani in The Black Chambers to sail for Act 4.", "permanent": false }
+    ]
+  },
+  {
+    "act": 4,
+    "town": "Kingsmarch",
+    "steps": [
+      { "id": "a4-mana", "zone": "Karui Archipelago", "title": "Tidal Shrine", "reward": "+5% Max Mana", "note": "Complete the maritime shrine encounter on the Karui islands for permanent Mana.", "permanent": true },
+      { "id": "a4-tattoos", "zone": "Karui Islands", "title": "Karui Lessons & Tattoos", "reward": "Stat / Flask choice", "note": "Choose your permanent attribute, resistance, or flask recovery bonus on the islands.", "permanent": true },
+      { "id": "a4-passives-1", "zone": "Karui Islands", "title": "Island Side Boss I", "reward": "+2 Passive Points", "note": "Check world-map skull markers across the archipelago for the first Act 4 Book of Specialisation.", "permanent": true },
+      { "id": "a4-passives-2", "zone": "Karui Islands", "title": "Island Side Boss II", "reward": "+2 Passive Points", "note": "Complete the second Act 4 permanent-reward side encounter for +2 Weapon Set Passive Points.", "permanent": true },
+      { "id": "a4-boss", "zone": "Kingsmarch Finale", "title": "Act 4 Finale", "reward": "Act 4 Boss", "note": "Finish the Kingsmarch archipelago storyline to travel to Oriath in Act 5.", "permanent": false }
+    ]
+  },
+  {
+    "act": 5,
+    "town": "The Hideaway (Oriath)",
+    "steps": [
+      { "id": "a5-spirit", "zone": "Twilight Order", "title": "Twilight Order Encounter", "reward": "+40 Spirit", "note": "Clear the Twilight Order side area in Oriath for the final +40 Maximum Spirit.", "permanent": true },
+      { "id": "a5-life", "zone": "Oriath", "title": "Oriath Side Area", "reward": "+5% Max Life", "note": "Complete the Oriath permanent-bonus side encounter for +5% Increased Maximum Life.", "permanent": true },
+      { "id": "a5-passives-1", "zone": "Oriath", "title": "Oriath Side Quest I", "reward": "+2 Passive Points", "note": "Follow map reward markers in Oriath for +2 Weapon Set Passive Points.", "permanent": true },
+      { "id": "a5-passives-2", "zone": "Oriath", "title": "Oriath Side Quest II", "reward": "+2 Passive Points", "note": "Complete the second Oriath permanent-reward side quest for +2 Weapon Set Passive Points.", "permanent": true },
+      { "id": "a5-boss", "zone": "Oriath Finale", "title": "Act 5 Finale", "reward": "Act 5 Boss", "note": "Complete Oriath's climax to enter Act 6.", "permanent": false }
+    ]
+  },
+  {
+    "act": 6,
+    "town": "All That Remains",
+    "steps": [
+      { "id": "a6-dreams-1", "zone": "Dream Sequence I", "title": "First & Second Dreams", "reward": "+2 Passive Points", "note": "Complete the early dream sequences in Act 6 for +2 Weapon Set Passive Points.", "permanent": true },
+      { "id": "a6-dreams-2", "zone": "Dream Sequence III", "title": "Final Dream Sequence", "reward": "+2 Passive Points", "note": "Complete the third dream sequence for the final +2 Weapon Set Passive Points (24 total).", "permanent": true },
+      { "id": "a6-boss", "zone": "The Beast", "title": "Confront the Beast", "reward": "Endgame Atlas", "note": "Defeat the Beast to finish the PoE 2 1.0 campaign and unlock the Atlas of Worlds.", "permanent": false }
+    ]
+  }
+]

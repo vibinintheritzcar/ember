@@ -5,12 +5,14 @@
     <Button x:Name="WorkbenchShot" DockPanel.Dock="Right" Style="{StaticResource Small}" Content="Screenshot…" ToolTip="Attach a saved screenshot for AI price or stack review"/>
     <TextBlock Style="{StaticResource Head}" Text="Item workbench"/>
    </DockPanel>
-   <UniformGrid Columns="4" Margin="0,0,0,12">
-    <Button x:Name="Tab0" Style="{StaticResource Tab}" Content="Compare" Tag="on"/>
-    <Button x:Name="Tab1" Style="{StaticResource Tab}" Content="Craft"/>
-    <Button x:Name="Tab2" Style="{StaticResource Tab}" Content="Trade"/>
-    <Button x:Name="Tab3" Style="{StaticResource Tab}" Content="Stash"/>
-   </UniformGrid>
+   <Border Background="{x:Static e:Palette.Field}" BorderBrush="{x:Static e:Palette.Seam}" BorderThickness="1" CornerRadius="8" Padding="3" Margin="0,0,0,12">
+    <UniformGrid Columns="4">
+     <Button x:Name="Tab0" Style="{StaticResource Tab}" Content="Compare" Tag="on"/>
+     <Button x:Name="Tab1" Style="{StaticResource Tab}" Content="Craft"/>
+     <Button x:Name="Tab2" Style="{StaticResource Tab}" Content="Trade"/>
+     <Button x:Name="Tab3" Style="{StaticResource Tab}" Content="Stash"/>
+    </UniformGrid>
+   </Border>
   </StackPanel>
   <ScrollViewer x:Name="ToolScroll" Style="{StaticResource Overlay}">
    <StackPanel>
@@ -34,17 +36,22 @@
      </ContentControl>
      <ContentControl x:Name="HazardCard" Style="{StaticResource Label}" Margin="0,0,0,12" Visibility="Collapsed">
       <StackPanel>
-       <TextBlock x:Name="HazardHeading" TextWrapping="Wrap" Margin="0,4,0,0"/>
-       <StackPanel Orientation="Horizontal" Margin="0,2,0,6"><TextBlock x:Name="HazardFigure" Style="{StaticResource Figure}"/><TextBlock x:Name="HazardUnit" Style="{StaticResource Unit}"/></StackPanel>
+       <DockPanel Margin="0,0,0,8">
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+         <TextBlock x:Name="HazardFigure" FontFamily="{x:Static e:Palette.Label}" FontWeight="Bold" FontSize="22" Foreground="{x:Static e:Palette.Warn}" VerticalAlignment="Center"/>
+         <TextBlock x:Name="HazardUnit" FontFamily="{x:Static e:Palette.Body}" FontWeight="SemiBold" FontSize="11.5" Foreground="{x:Static e:Palette.Warn}" VerticalAlignment="Center" Margin="5,1,0,0"/>
+        </StackPanel>
+        <TextBlock x:Name="HazardHeading" FontWeight="SemiBold" Foreground="{x:Static e:Palette.Text}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+       </DockPanel>
        <StackPanel x:Name="HazardRows"/>
       </StackPanel>
      </ContentControl>
-     <Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="12"/><ColumnDefinition/></Grid.ColumnDefinitions>
+     <Grid x:Name="CompareColumns"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition x:Name="CompareGutter" Width="12"/><ColumnDefinition x:Name="CompareColB"/></Grid.ColumnDefinitions>
       <StackPanel>
        <Button x:Name="PasteLeft" Content="Paste item A"/>
        <StackPanel x:Name="FirstItem" Margin="2,10"/>
       </StackPanel>
-      <StackPanel Grid.Column="2">
+      <StackPanel x:Name="SecondColumn" Grid.Column="2">
        <DockPanel><Button DockPanel.Dock="Right" x:Name="ClearSecond" Style="{StaticResource Ghost}" Padding="6" Margin="4,0,0,0" ToolTip="Remove item B" AutomationProperties.Name="Remove item B"><e:Icon Kind="close" Width="16" Height="16"/></Button><Button x:Name="PasteRight" Content="Paste item B"/></DockPanel>
        <StackPanel x:Name="SecondItem" Margin="2,10"/>
       </StackPanel>
@@ -54,13 +61,16 @@
       <Button x:Name="CompareAction" Content="Ask about upgrade" Margin="0,0,4,0"/>
       <Button x:Name="ModAction" Content="Explain modifiers" Margin="4,0,0,0"/>
      </UniformGrid>
-     <TextBlock Style="{StaticResource Section}" Margin="0,16,0,4" Text="Equipped gear"/>
-     <TextBlock x:Name="SlotInfo" Style="{StaticResource Roomy}"/>
-     <UniformGrid x:Name="SaveActions" Columns="2" Margin="0,8">
-      <Button x:Name="SaveA" Style="{StaticResource Small}" Content="Save A as equipped" Margin="0,0,4,0"/>
-      <Button x:Name="SaveRing" Style="{StaticResource Small}" Content="Save second ring" Margin="4,0,0,0"/>
-     </UniformGrid>
-     <StackPanel x:Name="EquippedList"/>
+     <Expander x:Name="EquippedExpander" Header="Equipped gear" Margin="0,14,0,0">
+      <StackPanel>
+       <TextBlock x:Name="SlotInfo" Style="{StaticResource Roomy}"/>
+       <UniformGrid x:Name="SaveActions" Columns="2" Margin="0,8">
+        <Button x:Name="SaveA" Style="{StaticResource Small}" Content="Save A as equipped" Margin="0,0,4,0"/>
+        <Button x:Name="SaveRing" Style="{StaticResource Small}" Content="Save second ring" Margin="4,0,0,0"/>
+       </UniformGrid>
+       <StackPanel x:Name="EquippedList"/>
+      </StackPanel>
+     </Expander>
      <TextBlock x:Name="ToolsHint" Style="{StaticResource Roomy}" Margin="0,10"/>
     </StackPanel>
 

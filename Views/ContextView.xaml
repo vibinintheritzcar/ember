@@ -9,22 +9,41 @@
    <StackPanel>
     <ContentControl Style="{StaticResource Label}">
      <StackPanel>
-      <TextBlock x:Name="Identity" TextWrapping="Wrap" Margin="0,4,0,0"/>
-      <StackPanel x:Name="LevelBlock" Orientation="Horizontal" Margin="0,2,0,6"><TextBlock x:Name="LevelFigure" Style="{StaticResource Figure}"/><TextBlock x:Name="LevelUnit" Style="{StaticResource Unit}" Text="LEVEL"/></StackPanel>
-      <ContentControl Style="{StaticResource Line}"><TextBlock x:Name="LocationLine" TextWrapping="Wrap"/></ContentControl>
-      <ContentControl Style="{StaticResource Line}"><TextBlock x:Name="EventTime" TextWrapping="Wrap" Foreground="{x:Static e:Palette.InkSoft}"/></ContentControl>
+      <DockPanel>
+       <StackPanel x:Name="LevelBlock" DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="10,0,0,0">
+        <TextBlock x:Name="LevelFigure" FontFamily="{x:Static e:Palette.Label}" FontWeight="Bold" FontSize="24" Foreground="{x:Static e:Palette.Amber}" VerticalAlignment="Center"/>
+        <TextBlock x:Name="LevelUnit" FontFamily="{x:Static e:Palette.Body}" FontWeight="SemiBold" FontSize="11" Foreground="{x:Static e:Palette.Muted}" VerticalAlignment="Center" Margin="5,2,0,0" Text="LVL"/>
+       </StackPanel>
+       <StackPanel VerticalAlignment="Center">
+        <TextBlock x:Name="Identity" FontWeight="SemiBold" Foreground="{x:Static e:Palette.Text}" TextWrapping="Wrap"/>
+        <TextBlock x:Name="LocationLine" Foreground="{x:Static e:Palette.Muted}" FontSize="{DynamicResource SmallSize}" TextWrapping="Wrap" Margin="0,2,0,0"/>
+       </StackPanel>
+      </DockPanel>
+      <TextBlock x:Name="EventTime" Foreground="{x:Static e:Palette.Faint}" FontSize="{DynamicResource SmallSize}" TextWrapping="Wrap" Margin="0,6,0,0"/>
      </StackPanel>
     </ContentControl>
-    <TextBlock Style="{StaticResource Section}" Text="Latest recorded session"/>
-    <TextBlock x:Name="Stats" TextWrapping="Wrap" LineHeight="21"/>
-    <TextBlock Style="{StaticResource Section}" Text="Recent areas"/>
-    <TextBlock x:Name="Route" TextWrapping="Wrap" LineHeight="22" Foreground="{x:Static e:Palette.Muted}"/>
-    <TextBlock Style="{StaticResource Hint}" Margin="0,5,0,0" Text="Visits can span characters and do not confirm quest completion."/>
-    <TextBlock Style="{StaticResource Section}" Text="Sent with your next question"/>
-    <TextBlock x:Name="Shared" TextWrapping="Wrap" LineHeight="21"/>
-    <Button x:Name="TogglePayload" Content="Preview base messages" HorizontalAlignment="Left" Margin="0,12,0,4"/>
-    <TextBox x:Name="Payload" Visibility="Collapsed" IsReadOnly="True" FontSize="12" MaxHeight="280" VerticalScrollBarVisibility="Auto"/>
-    <TextBlock Style="{StaticResource Hint}" Margin="0,8,0,0" Text="Profile names stay on this PC unless you type them into a message or build field. The log is read every four seconds."/>
+    <TextBlock Style="{StaticResource Section}" Text="Campaign guide"/>
+    <DockPanel Margin="0,2,0,2">
+     <CheckBox x:Name="PermanentOnly" DockPanel.Dock="Right" Content="Rewards only" VerticalAlignment="Center" Margin="10,2,0,0"/>
+     <ComboBox x:Name="CampaignActBox" SelectedValuePath="id" AutomationProperties.Name="Campaign act"/>
+    </DockPanel>
+    <TextBlock x:Name="CampaignSummary" Style="{StaticResource Hint}" Margin="0,2,0,6"/>
+    <StackPanel x:Name="CampaignSteps"/>
+    <Expander Header="Session &amp; recent areas" Margin="0,14,0,0">
+     <StackPanel>
+      <TextBlock x:Name="Stats" TextWrapping="Wrap" LineHeight="20" Margin="0,4,0,6"/>
+      <TextBlock x:Name="Route" TextWrapping="Wrap" LineHeight="20" Foreground="{x:Static e:Palette.Muted}"/>
+      <TextBlock Style="{StaticResource Hint}" Margin="0,5,0,0" Text="Visits can span characters and do not confirm quest completion."/>
+     </StackPanel>
+    </Expander>
+    <Expander Header="AI context &amp; preview" Margin="0,8,0,0">
+     <StackPanel>
+      <TextBlock x:Name="Shared" TextWrapping="Wrap" LineHeight="20" Margin="0,4,0,0"/>
+      <Button x:Name="TogglePayload" Style="{StaticResource Small}" Content="Preview base messages" HorizontalAlignment="Left" Margin="0,8,0,4"/>
+      <TextBox x:Name="Payload" Visibility="Collapsed" IsReadOnly="True" FontSize="12" MaxHeight="240" VerticalScrollBarVisibility="Auto"/>
+      <TextBlock Style="{StaticResource Hint}" Margin="0,6,0,0" Text="Profile names stay on this PC unless typed into a message or build field. Client.txt is checked every 4 seconds."/>
+     </StackPanel>
+    </Expander>
    </StackPanel>
   </ScrollViewer>
  </DockPanel>

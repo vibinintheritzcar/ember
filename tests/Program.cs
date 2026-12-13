@@ -215,6 +215,12 @@ class Check : HttpMessageHandler
             throw new Exception("SavedSearch store failed");
         if (!histStore.RemoveSearch("s1") || histStore.Searches.Count != 0)
             throw new Exception("SavedSearch remove failed");
+        // M5: Bundled PoE 2 1.0 6-Act campaign guide
+        if (Campaign.Acts.Count != 6 || Campaign.Acts.Sum(a => a.steps.Count(s => s.permanent)) < 20)
+            throw new Exception($"Campaign data: {Campaign.Acts.Count} acts");
+        var campDone = new HashSet<string> { "a1-beira", "a1-king" };
+        var (cDone, cTotal) = Campaign.Progress(1, campDone, permanentOnly: true);
+        if (cDone != 2 || cTotal != 5) throw new Exception($"Campaign progress: {cDone}/{cTotal}");
         app.Shutdown();
         Console.WriteLine("PASS");
     }

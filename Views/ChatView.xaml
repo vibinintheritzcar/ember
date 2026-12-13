@@ -21,7 +21,7 @@
     <Button x:Name="ShotButton" Style="{StaticResource Small}" Content="Screenshot" Margin="6,0,0,0" ToolTip="Attach a saved screenshot"/>
     <TextBlock x:Name="ModelBadge" Style="{StaticResource Hint}" Visibility="{DynamicResource RoomyVis}" TextAlignment="Right" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="10,0,2,0"/>
    </DockPanel>
-   <Border x:Name="Composer" BorderBrush="{x:Static e:Palette.Edge}" BorderThickness="1" CornerRadius="5" Background="{x:Static e:Palette.Field}">
+   <Border x:Name="Composer" BorderBrush="{x:Static e:Palette.Edge}" BorderThickness="1" CornerRadius="8" Background="{x:Static e:Palette.Field}">
     <DockPanel Margin="4">
      <Button DockPanel.Dock="Right" x:Name="Send" Style="{StaticResource Primary}" Width="36" Height="36" Padding="0" VerticalAlignment="Bottom" ToolTip="Send question" AutomationProperties.Name="Send"><e:Icon Kind="send"/></Button>
      <Grid>
@@ -35,13 +35,27 @@
   <ScrollViewer x:Name="Scroll" Style="{StaticResource Overlay}">
    <StackPanel Margin="{DynamicResource PanelPad}">
     <StackPanel x:Name="Welcome">
-     <ContentControl Style="{StaticResource Label}">
-      <StackPanel>
-       <HeaderedContentControl Style="{StaticResource Row}" Header="01"><TextBlock TextWrapping="Wrap" Text="HOVER AN ITEM IN GAME"/></HeaderedContentControl>
-       <HeaderedContentControl Style="{StaticResource Row}" Header="02"><TextBlock x:Name="StepAnalyze" TextWrapping="Wrap" Text="PRESS ALT+D"/></HeaderedContentControl>
-       <HeaderedContentControl Style="{StaticResource LastRow}" Header="03"><TextBlock TextWrapping="Wrap" Text="COMPARE, CRAFT OR PRICE IT IN THE WORKBENCH"/></HeaderedContentControl>
+     <Border BorderBrush="{x:Static e:Palette.Edge}" BorderThickness="1" CornerRadius="10" ClipToBounds="True">
+      <Border.Background>
+       <ImageBrush ImageSource="pack://application:,,,/Ember;component/Assets/ember-banner.jpg" Stretch="UniformToFill" AlignmentX="Right" AlignmentY="Top" Opacity="0.72"/>
+      </Border.Background>
+      <StackPanel Margin="16,14,16,14">
+       <DockPanel Margin="0,0,0,12">
+        <Border DockPanel.Dock="Left" Width="36" Height="36" CornerRadius="8" BorderBrush="{x:Static e:Palette.Edge}" BorderThickness="1" Margin="0,0,12,0" ClipToBounds="True">
+         <Image Source="pack://application:,,,/Ember;component/Assets/ember-emblem.jpg" Stretch="UniformToFill" RenderOptions.BitmapScalingMode="HighQuality"/>
+        </Border>
+        <StackPanel VerticalAlignment="Center">
+         <TextBlock Text="Ember" FontWeight="SemiBold" FontSize="17" Foreground="{x:Static e:Palette.Text}"/>
+         <TextBlock Text="Path of Exile 2 companion" FontSize="{DynamicResource SmallSize}" Foreground="{x:Static e:Palette.Muted}"/>
+        </StackPanel>
+       </DockPanel>
+       <StackPanel Margin="0,2,0,0">
+        <TextBlock Text="Hover an item in game" Foreground="{x:Static e:Palette.Muted}" FontSize="{DynamicResource SmallSize}" Margin="0,2,0,2"/>
+        <TextBlock x:Name="StepAnalyze" Text="Press Alt+D" Foreground="{x:Static e:Palette.Text}" FontWeight="Medium" FontSize="{DynamicResource SmallSize}" Margin="0,2,0,2"/>
+        <TextBlock Text="Compare, craft, or price it in the workbench" Foreground="{x:Static e:Palette.Muted}" FontSize="{DynamicResource SmallSize}" Margin="0,2,0,0"/>
+       </StackPanel>
       </StackPanel>
-     </ContentControl>
+     </Border>
      <StackPanel x:Name="Prompts" Margin="0,14,0,0" Visibility="{DynamicResource RoomyVis}">
       <Button x:Name="PromptMods" Style="{StaticResource Prompt}" Content="Which modifiers matter on this item?"/>
       <Button x:Name="PromptBuild" Style="{StaticResource Prompt}" Content="How can I improve my build?"/>

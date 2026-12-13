@@ -143,6 +143,14 @@ class DesktopCheck : HttpMessageHandler
             Private("DrawItems"); Tick();
             if (!Find<FrameworkElement>("HazardCard").IsVisible || Find<TextBlock>("HazardFigure").Text != "3" || Find<TextBlock>("HazardUnit").Text != "WARNINGS") throw new Exception("Hazard card " + Find<TextBlock>("HazardFigure").Text);
             Render("waystone-warnings");
+            // M5: Campaign guide in Game context
+            Click("Inspect"); Tick();
+            if (Find<ComboBox>("CampaignActBox").Items.Count != 6 || Find<StackPanel>("CampaignSteps").Children.Count < 5) throw new Exception("Campaign guide steps");
+            var firstCheck = ((DockPanel)Find<StackPanel>("CampaignSteps").Children[0]).Children.OfType<CheckBox>().Single();
+            firstCheck.IsChecked = true; Tick();
+            if (!Find<TextBlock>("CampaignSummary").Text.StartsWith("1 of ")) throw new Exception("Campaign summary " + Find<TextBlock>("CampaignSummary").Text);
+            Render("campaign-guide");
+            Click("ToolsButton"); Click("Tab0");
             // Restore original rare ring for remaining checks
             Private("SetItem", "Item Class: Rings\nRarity: Rare\nTest Ring\nGold Ring\n--------\n+50 to maximum Life\n+10% to Fire Resistance");
             Private("DrawItems"); Tick();
@@ -206,6 +214,8 @@ class DesktopCheck : HttpMessageHandler
             Click("Tab0");
             Private("SetItem", "Item Class: Waystones\nRarity: Rare\nDoom Passage\nWaystone (Tier 15)\n--------\nItem Level: 80\n--------\nPlayers have -12% to all maximum Resistances\nPlayers cannot Regenerate Life, Mana or Energy Shield");
             Private("DrawItems"); Tick(); Render("waystone-warnings-compact");
+            // Compact campaign guide check
+            Click("Inspect"); Tick(); Render("campaign-guide-compact");
             SendMessage(hwnd, 0x312, 1, 0); Tick();
             var orb = (Window)typeof(MainWindow).GetField("orb", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(win);
             if (win.IsVisible || orb == null || !orb.IsVisible) throw new Exception("Floating button");
