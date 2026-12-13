@@ -267,15 +267,22 @@ public partial class MainWindow
         choices.AddRange(drafts.Keys.Where(k => k != "").Order().Select(k => new Option(k, k + (game.Characters.TryGetValue(k, out var c) ? " · " + c : ""))));
         Profiles.ItemsSource = choices; Profiles.SelectedValue = selected;
     }
-    void StoreDraft() => drafts[draftKey] = new(Skills.Text.Trim(), Equipment.Text.Trim(), Passives.Text.Trim(), Build.Text.Trim());
+    void StoreDraft() => drafts[draftKey] = new(Skills.Text.Trim(), Equipment.Text.Trim(), Passives.Text.Trim(), Build.Text.Trim(), GuideUrl.Text.Trim());
     void SwitchDraft(object sender, SelectionChangedEventArgs e)
     {
         if (Profiles.SelectedItem is not Option option) return;
         if (e.RemovedItems.Count > 0) StoreDraft();
         draftKey = option.id == "" ? autoKey : option.id;
         var d = drafts.GetValueOrDefault(draftKey) ?? new();
-        Skills.Text = d.Skills; Equipment.Text = d.Equipment; Passives.Text = d.Passives; Build.Text = d.Goals;
+        Skills.Text = d.Skills; Equipment.Text = d.Equipment; Passives.Text = d.Passives; Build.Text = d.Goals; GuideUrl.Text = d.GuideUrl;
         ProfileHint.Text = (option.id == "" ? "Auto follows the last level-up." : "Pinned until you select Auto.");
+    }
+    void OpenBuildGuide(object s, RoutedEventArgs e)
+    {
+        var url = GuideUrl.Text.Trim();
+        if (!Uri.TryCreate(url, UriKind.Absolute, out var u) || u.Scheme != "https") { Warn("Enter a valid https:// build guide link first."); return; }
+        try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(url) { UseShellExecute = true }); }
+        catch { Warn("Could not open link in your browser."); }
     }
     void AddProfile(object s, RoutedEventArgs e)
     {

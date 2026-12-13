@@ -166,7 +166,21 @@ class DesktopCheck : HttpMessageHandler
             Click("HelpButton"); Tick();
             if (!Find<FrameworkElement>("HotkeySheet").IsVisible || Find<StackPanel>("HotkeyRows").Children.Count < 6) throw new Exception("Hotkey cheat-sheet");
             Render("hotkey-sheet");
-            Click("CloseHelp"); Tick();
+            // Guided tour: replay from Help sheet, step through all 4 steps, save Mobalytics build link
+            Click("StartTourButton"); Tick();
+            if (!Find<FrameworkElement>("TourSheet").IsVisible || Find<TextBlock>("TourStepLabel").Text != "Step 1 of 4") throw new Exception("Tour step 1");
+            Render("tour-step1");
+            Click("TourNext"); Tick();
+            if (Find<TextBlock>("TourStepLabel").Text != "Step 2 of 4") throw new Exception("Tour step 2");
+            Click("TourNext"); Tick();
+            Find<TextBox>("TourGuideUrl").Text = "https://mobalytics.gg/poe-2/builds/lightning-arrow-deadeye";
+            Find<TextBox>("TourGoals").Text = "Push T15 waystones safely";
+            Tick(); Render("tour-step3");
+            Click("TourNext"); Tick();
+            if (Find<TextBlock>("TourStepLabel").Text != "Step 4 of 4") throw new Exception("Tour step 4");
+            Render("tour-step4");
+            Click("TourSkip"); Tick();
+            if (Find<FrameworkElement>("TourSheet").IsVisible) throw new Exception("Tour close");
             // M5 & M6: Campaign guide & Atlas reference in Game context
             Click("Inspect"); Tick();
             if (Find<ComboBox>("CampaignActBox").Items.Count != 6 || Find<StackPanel>("CampaignSteps").Children.Count < 5) throw new Exception("Campaign guide steps");

@@ -196,7 +196,7 @@ public partial class MainWindow
         {
             Warn("Choose five different shortcut letters from A to Z."); return null;
         }
-        return new(Live.IsChecked == true, SaveHistory.IsChecked == true, StyleChoice.SelectedValue as string ?? "Friendly coach", DetailChoice.SelectedValue as string ?? "Balanced", League.Text.Trim(), Alpha.Value, Small.IsChecked == true, Float.IsChecked == true, keys[0], keys[1], keys[2], keys[3], keys[4], [.. starred], ShareTools.IsChecked == true);
+        return new(Live.IsChecked == true, SaveHistory.IsChecked == true, StyleChoice.SelectedValue as string ?? "Friendly coach", DetailChoice.SelectedValue as string ?? "Balanced", League.Text.Trim(), Alpha.Value, Small.IsChecked == true, Float.IsChecked == true, keys[0], keys[1], keys[2], keys[3], keys[4], [.. starred], ShareTools.IsChecked == true, profile.Prefs.Onboarded);
     }
 }
 public class GameInput

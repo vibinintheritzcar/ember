@@ -212,6 +212,8 @@ public partial class MainWindow
     TextBlock ProfileHint => Editor.ProfileHint;
     Button AddProfileButton => Editor.AddProfileButton;
     TextBox NewName => Editor.NewName;
+    Button OpenGuideButton => Editor.OpenGuideButton;
+    TextBox GuideUrl => Editor.GuideUrl;
     TextBox Skills => Editor.Skills;
     TextBox Equipment => Editor.Equipment;
     TextBox Passives => Editor.Passives;

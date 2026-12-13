@@ -30,7 +30,7 @@ public partial class MainWindow
         Refresh();
         timer.Tick += (_, _) => ReadArea();
         timer.Start();
-        Loaded += (_, _) => Input.Focus();
+        Loaded += (_, _) => { Input.Focus(); if (!profile.Prefs.Onboarded && ShowActivated) StartTour(); };
     }
     protected override void OnSourceInitialized(EventArgs e)
     {
@@ -128,6 +128,7 @@ public partial class MainWindow
         if (RailKey(e)) return;
         if (e.Key == Key.Escape)
         {
+            if (TourSheet.Visibility == Visibility.Visible) { TourDismiss(s, e); return; }
             if (HotkeySheet.Visibility == Visibility.Visible) { HotkeySheet.Visibility = Visibility.Collapsed; return; }
             if (!Chat.IsVisible) Cancel(s, e); else WindowState = WindowState.Minimized;
         }

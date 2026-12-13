@@ -3,7 +3,7 @@ using System.Text.RegularExpressions;
 
 namespace Ember;
 
-public record BuildData(string Skills = "", string Equipment = "", string Passives = "", string Goals = "");
+public record BuildData(string Skills = "", string Equipment = "", string Passives = "", string Goals = "", string GuideUrl = "");
 public record TradeWhisper(DateTime At, bool Incoming, string Player, string Item, decimal Amount, string Currency, string Id);
 public record GameCharacter(string Class, int Level)
 {

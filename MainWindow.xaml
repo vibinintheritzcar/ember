@@ -68,6 +68,53 @@
          <TextBlock Text="Keyboard shortcuts" FontWeight="SemiBold" FontSize="16" Foreground="{x:Static e:Palette.Text}" VerticalAlignment="Center"/>
         </DockPanel>
         <StackPanel x:Name="HotkeyRows"/>
+        <Button x:Name="StartTourButton" Style="{StaticResource Small}" Content="Replay guided tour" HorizontalAlignment="Left" Margin="0,12,0,0"/>
+       </StackPanel>
+      </Border>
+     </Border>
+     <Border x:Name="TourSheet" Visibility="Collapsed" Background="#E60B0D10" Padding="16">
+      <Border Background="{x:Static e:Palette.Raised}" BorderBrush="{x:Static e:Palette.Edge}" BorderThickness="1" CornerRadius="10" Padding="18,16" VerticalAlignment="Center">
+       <StackPanel>
+        <DockPanel Margin="0,0,0,10">
+         <Button x:Name="TourSkip" DockPanel.Dock="Right" Style="{StaticResource Ghost}" Padding="4,2" Content="Skip" FontSize="{DynamicResource SmallSize}" AutomationProperties.Name="Skip guided tour"/>
+         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+          <Border Width="24" Height="24" CornerRadius="6" BorderBrush="{x:Static e:Palette.Edge}" BorderThickness="1" Margin="0,0,8,0" ClipToBounds="True">
+           <Image Source="pack://application:,,,/Ember;component/Assets/ember-emblem.jpg" Stretch="UniformToFill" RenderOptions.BitmapScalingMode="HighQuality"/>
+          </Border>
+          <TextBlock x:Name="TourStepLabel" Text="Step 1 of 4" Foreground="{x:Static e:Palette.Amber}" FontWeight="SemiBold" FontSize="{DynamicResource SmallSize}" VerticalAlignment="Center"/>
+         </StackPanel>
+        </DockPanel>
+        <UniformGrid x:Name="TourDots" Columns="4" Margin="0,0,0,12" Height="3"/>
+        <TextBlock x:Name="TourTitle" FontWeight="SemiBold" FontSize="17" Foreground="{x:Static e:Palette.Text}" TextWrapping="Wrap" Margin="0,0,0,6"/>
+        <TextBlock x:Name="TourBody" Foreground="{x:Static e:Palette.Muted}" FontSize="{DynamicResource SmallSize}" TextWrapping="Wrap" LineHeight="19" Margin="0,0,0,12"/>
+        <StackPanel x:Name="TourStep1">
+         <Border Background="{x:Static e:Palette.Field}" BorderBrush="{x:Static e:Palette.Seam}" BorderThickness="1" CornerRadius="6" Padding="10,8" Margin="0,0,0,8">
+          <StackPanel>
+           <TextBlock x:Name="TourLogStatus" FontWeight="Medium" FontSize="{DynamicResource SmallSize}" TextWrapping="Wrap"/>
+           <TextBlock x:Name="TourLogPath" Foreground="{x:Static e:Palette.Faint}" FontSize="11.5" TextTrimming="CharacterEllipsis" Margin="0,2,0,0"/>
+          </StackPanel>
+         </Border>
+         <Button x:Name="TourBrowseLog" Style="{StaticResource Small}" Content="Browse for Client.txt" HorizontalAlignment="Left"/>
+        </StackPanel>
+        <StackPanel x:Name="TourStep2" Visibility="Collapsed">
+         <TextBlock Style="{StaticResource Field}" Text="Character name (optional)" Margin="0,0,0,4"/>
+         <TextBox x:Name="TourCharName" MaxLength="64" TextWrapping="NoWrap" ToolTip="Enter your PoE 2 character name, or leave blank to auto-detect on your next level-up" AutomationProperties.Name="Tour character name"/>
+         <TextBlock Style="{StaticResource Hint}" Margin="0,4,0,0" Text="Leave blank to auto-detect automatically on your next level-up in game."/>
+        </StackPanel>
+        <StackPanel x:Name="TourStep3" Visibility="Collapsed">
+         <TextBlock Style="{StaticResource Field}" Text="Build guide link (Mobalytics, Maxroll, etc.)" Margin="0,0,0,4"/>
+         <TextBox x:Name="TourGuideUrl" MaxLength="300" TextWrapping="NoWrap" ToolTip="Paste a Mobalytics, Maxroll, or PoE 2 build guide URL" AutomationProperties.Name="Tour build guide URL"/>
+         <TextBlock Style="{StaticResource Field}" Text="Build goal or notes (optional)" Margin="0,8,0,4"/>
+         <TextBox x:Name="TourGoals" Height="48" AcceptsReturn="True" MaxLength="500" VerticalScrollBarVisibility="Auto" ToolTip="e.g. Lightning Arrow Deadeye — need boss DPS and cold res" AutomationProperties.Name="Tour build goals"/>
+         <TextBlock Style="{StaticResource Hint}" Margin="0,4,0,0" Text="Saved to My build (Ctrl+6), where you can open your guide anytime or share it with AI."/>
+        </StackPanel>
+        <StackPanel x:Name="TourStep4" Visibility="Collapsed">
+         <StackPanel x:Name="TourKeySummary"/>
+        </StackPanel>
+        <DockPanel Margin="0,16,0,0">
+         <Button x:Name="TourBack" DockPanel.Dock="Left" Content="Back" Margin="0,0,8,0"/>
+         <Button x:Name="TourNext" Style="{StaticResource Primary}" Content="Next"/>
+        </DockPanel>
        </StackPanel>
       </Border>
      </Border>

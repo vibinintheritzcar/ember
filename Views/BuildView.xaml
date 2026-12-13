@@ -14,6 +14,11 @@
      <Button DockPanel.Dock="Right" x:Name="AddProfileButton" Content="Add character" Margin="8,6,0,4"/>
      <TextBox x:Name="NewName" MaxLength="64" TextWrapping="NoWrap" ToolTip="Character name, as shown in game" AutomationProperties.Name="Character name"/>
     </DockPanel>
+    <TextBlock Style="{StaticResource Field}" Text="Build guide link (Mobalytics, Maxroll, etc.)"/>
+    <DockPanel>
+     <Button DockPanel.Dock="Right" x:Name="OpenGuideButton" Style="{StaticResource Small}" Content="Open" Margin="8,6,0,4" ToolTip="Open this build guide in your browser"/>
+     <TextBox x:Name="GuideUrl" MaxLength="300" TextWrapping="NoWrap" ToolTip="Paste a Mobalytics, Maxroll, or PoE 2 build link to follow" AutomationProperties.Name="Build guide URL"/>
+    </DockPanel>
     <TextBlock Style="{StaticResource Field}" Text="Skills and supports"/>
     <TextBox x:Name="Skills" Height="52" AcceptsReturn="True" MaxLength="1500" VerticalScrollBarVisibility="Auto" AutomationProperties.Name="Skills and supports"/>
     <TextBlock Style="{StaticResource Field}" Text="Equipment and important modifiers"/>

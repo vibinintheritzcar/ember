@@ -21,7 +21,8 @@ public partial class MainWindow
         Inspect.Click += (s, e) => Go(InspectContext);
         BuildBadge.Click += EditBuild;
         NavSettings.Click += Settings;
-        HelpButton.Click += ToggleHelp; CloseHelp.Click += ToggleHelp;
+        HelpButton.Click += ToggleHelp; CloseHelp.Click += ToggleHelp; StartTourButton.Click += (_, _) => StartTour();
+        TourNext.Click += TourAdvance; TourBack.Click += TourPrevious; TourSkip.Click += TourDismiss; TourBrowseLog.Click += TourBrowse;
         MinimizeButton.Click += Minimize;
         HideButton.Click += Quit;
         Plus.Click += NewChat; ChatHistoryButton.Click += ShowHistory;
@@ -75,7 +76,7 @@ public partial class MainWindow
         WhispersExpander.Expanded += (_, _) => DrawWhispers();
 
         // Build
-        Discard.Click += Cancel; SaveProfile.Click += SaveBuild; AddProfileButton.Click += AddProfile; Profiles.SelectionChanged += SwitchDraft;
+        Discard.Click += Cancel; SaveProfile.Click += SaveBuild; AddProfileButton.Click += AddProfile; Profiles.SelectionChanged += SwitchDraft; OpenGuideButton.Click += OpenBuildGuide;
 
         // Settings
         CloseSettings.Click += Cancel; SaveSettings.Click += Save; KeyLink.Click += GetKey; BrowseButton.Click += Browse;

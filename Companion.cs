@@ -47,7 +47,7 @@ public static class Context
     }
 }
 
-public record Preferences(bool Research = true, bool SaveChats = true, string Style = "Friendly coach", string Length = "Balanced", string League = "", double Opacity = 1, bool Compact = false, bool Floating = true, string Toggle = "Q", string Capture = "S", string Analyze = "D", string Pass = "P", string Price = "W", string[]? Favorites = null, bool ShareTools = true);
+public record Preferences(bool Research = true, bool SaveChats = true, string Style = "Friendly coach", string Length = "Balanced", string League = "", double Opacity = 1, bool Compact = false, bool Floating = true, string Toggle = "Q", string Capture = "S", string Analyze = "D", string Pass = "P", string Price = "W", string[]? Favorites = null, bool ShareTools = true, bool Onboarded = false);
 public record Message(string role, string content);
 public class Router(HttpClient http)
 {
