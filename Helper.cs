@@ -39,7 +39,7 @@ public partial class MainWindow
             var drivers = candidate.Rolls.Select(r => (r, d: Worth.Of(candidate, r))).Where(x => x.d != Worth.Demand.None)
                 .Select(x => Roll.Plain(x.r.Text) + (x.r.Tier is int t ? $" (T{t})" : "") + (x.d == Worth.Demand.Prized ? " · top tier" : ""));
             var grade = candidate.Grade();
-            var hazards = Hazards.Scan(candidate);
+            var hazards = Hazards.Scan(candidate, gearStore.MutedHazards);
             var history = vault.PriceHistory.TryGetValue(id, out var hist) && hist.Count > 1
                 ? hist.TakeLast(5).Select(b => $"{Theme.Stamp(b.At)}: {b.Median:0.##} {b.Currency} ({b.Samples} asks)").ToArray()
                 : null;

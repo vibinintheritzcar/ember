@@ -126,7 +126,7 @@ public partial class MainWindow
             target.Children.Add(new TextBlock { Text = (target == SecondItem && savedSlot != null ? "Equipped " + savedSlot.ToLowerInvariant() + " · " : "") + data.Rarity + (data.Title == data.Base ? "" : " · " + data.Base) + (data.Level > 0 ? " · iLvl " + data.Level : ""), Style = (Style)FindResource("Hint") });
             foreach (var property in data.Properties()) target.Children.Add(Line($"{property.Value:0.##} {property.Key}", true));
             var graded = data.Grade()?.Rolls.ToDictionary(g => g.Roll, g => g);
-            var hazards = Hazards.Scan(data).ToDictionary(h => h.Roll, h => h);
+            var hazards = Hazards.Scan(data, gearStore.MutedHazards).ToDictionary(h => h.Roll, h => h);
             foreach (var roll in data.Rolls.Take(30))
             {
                 var rollLine = Line(Roll.Plain(roll.Text));
@@ -183,7 +183,7 @@ public partial class MainWindow
         else GradeCard.Visibility = Visibility.Collapsed;
         if (candidate != null && Hazards.Applies(candidate) && DeltaCard.Visibility != Visibility.Visible && GradeCard.Visibility != Visibility.Visible)
         {
-            var hits = Hazards.Scan(candidate);
+            var hits = Hazards.Scan(candidate, gearStore.MutedHazards);
             HazardHeading.Text = candidate.Title;
             HazardFigure.Text = hits.Count.ToString();
             HazardUnit.Text = hits.Count == 0 ? "CLEAR" : hits.Count == 1 ? "WARNING" : "WARNINGS";
@@ -191,7 +191,7 @@ public partial class MainWindow
             HazardRows.Children.Clear();
             if (hits.Count == 0)
             {
-                HazardRows.Children.Add(Theme.Sized(new TextBlock { Text = "No dangerous modifiers detected.", Foreground = Palette.Muted }, "SmallSize"));
+                HazardRows.Children.Add(Theme.Sized(new TextBlock { Text = "No active warnings for this character.", Foreground = Palette.Muted }, "SmallSize"));
             }
             else foreach (var hit in hits)
             {
@@ -201,20 +201,35 @@ public partial class MainWindow
                     BorderBrush = hit.Severe ? Palette.Warn : Palette.Seam,
                     BorderThickness = new Thickness(1),
                     CornerRadius = new CornerRadius(6),
-                    Padding = new Thickness(9, 6, 9, 6),
+                    Padding = new Thickness(9, 5, 6, 5),
                     Margin = new Thickness(0, 3, 0, 3)
                 };
                 var row = new DockPanel();
+                var mute = new Button
+                {
+                    Style = (Style)FindResource("Ghost"),
+                    Padding = new Thickness(4),
+                    VerticalAlignment = VerticalAlignment.Center,
+                    ToolTip = $"Mute \"{hit.Tag}\" warnings for this character",
+                    Content = new Icon("close", 11)
+                };
+                System.Windows.Automation.AutomationProperties.SetName(mute, "Mute " + hit.Tag);
+                var tag = hit.Tag;
+                mute.Click += (_, _) => { gearStore.MutedHazards.Add(tag); Commit(gearStore, gearPath); DrawItems(); };
+                DockPanel.SetDock(mute, Dock.Right); row.Children.Add(mute);
                 var icon = new Icon("alert", 13) { Margin = new Thickness(0, 1, 8, 0), VerticalAlignment = VerticalAlignment.Center };
                 TextElement.SetForeground(icon, hit.Severe ? Palette.Warn : Palette.Amber);
                 DockPanel.SetDock(icon, Dock.Left); row.Children.Add(icon);
-                var body = Theme.Sized(new TextBlock { TextWrapping = TextWrapping.Wrap }, "SmallSize");
+                var body = Theme.Sized(new TextBlock { TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center }, "SmallSize");
                 body.Inlines.Add(new Run(hit.Tag) { FontWeight = FontWeights.SemiBold, Foreground = hit.Severe ? Palette.Warn : Palette.Text });
                 body.Inlines.Add(new Run(" · " + hit.Reason) { Foreground = Palette.Muted });
                 row.Children.Add(body);
                 pill.Child = row;
                 HazardRows.Children.Add(pill);
             }
+            int mutedCount = gearStore.MutedHazards.Count;
+            HazardMutedBar.Visibility = Shown(mutedCount > 0);
+            HazardMutedText.Text = $"{mutedCount} {(mutedCount == 1 ? "warning" : "warnings")} muted for this character";
             HazardCard.Visibility = Visibility.Visible;
         }
         else HazardCard.Visibility = Visibility.Collapsed;

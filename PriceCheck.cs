@@ -73,7 +73,8 @@ public partial class MainWindow
             if (band is { Samples: >= 5 }) cardLines.Add($"Middle half {band.Low:0.##}–{band.High:0.##} {band.Currency}");
             if (Hazards.Applies(gear))
             {
-                var hits = Hazards.Scan(gear);
+                EnsureGear();
+                var hits = Hazards.Scan(gear, gearStore.MutedHazards);
                 if (hits.Count > 0)
                 {
                     var warnRow = new DockPanel();

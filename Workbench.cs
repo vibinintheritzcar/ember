@@ -711,4 +711,38 @@ public partial class MainWindow
         if (selectedStats.Count == 0) TradeRows.Children.Add(Line("No explicit stat filters in this saved search. Use the base, rarity and price controls above."));
         if (run) CheckLive(LiveButton, new RoutedEventArgs());
     }
+
+    readonly List<(CheckBox box, RegexOption opt)> regexChecks = [];
+    void DrawRegexOptions()
+    {
+        RegexOptions.Children.Clear(); regexChecks.Clear();
+        bool waystone = (RegexMode.SelectedValue as string ?? "waystone") == "waystone";
+        var source = waystone ? RegexBuilder.WaystoneAvoid : RegexBuilder.VendorWant;
+        foreach (var opt in source)
+        {
+            var cb = new CheckBox { Content = opt.Label, IsChecked = opt.DefaultOn, Margin = new Thickness(0, 4, 0, 0) };
+            cb.Checked += (_, _) => UpdateRegexOutput();
+            cb.Unchecked += (_, _) => UpdateRegexOutput();
+            RegexOptions.Children.Add(cb);
+            regexChecks.Add((cb, opt));
+        }
+        UpdateRegexOutput();
+    }
+    void UpdateRegexOutput()
+    {
+        bool waystone = (RegexMode.SelectedValue as string ?? "waystone") == "waystone";
+        var picked = regexChecks.Where(x => x.box.IsChecked == true).Select(x => x.opt.Token).ToArray();
+        var result = waystone ? RegexBuilder.Build([], picked) : RegexBuilder.Build(picked, []);
+        RegexOutput.Text = result;
+        RegexCount.Text = result == ""
+            ? "Select one or more modifiers above."
+            : $"{result.Length} / {RegexBuilder.MaxLength} chars · paste into PoE 2 stash or vendor search" + (result.Length > RegexBuilder.MaxLength ? " (over limit)" : "");
+        RegexCount.Foreground = result.Length > RegexBuilder.MaxLength ? Palette.Warn : Palette.Muted;
+    }
+    void CopyGeneratedRegex(object sender, RoutedEventArgs e)
+    {
+        if (string.IsNullOrWhiteSpace(RegexOutput.Text)) { Warn("Select at least one modifier first."); return; }
+        try { Clipboard.SetText(RegexOutput.Text); CopyRegex.Content = "Copied"; Dispatcher.BeginInvoke(async () => { await Task.Delay(1200); CopyRegex.Content = "Copy"; }); }
+        catch { Warn("Could not copy to clipboard."); }
+    }
 }

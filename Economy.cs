@@ -222,6 +222,7 @@ public class Inventory
     public Dictionary<string, List<Band>> PriceHistory { get; set; } = [];
     public List<SavedSearch> Searches { get; set; } = [];
     public HashSet<string> CampaignDone { get; set; } = [];
+    public HashSet<string> MutedHazards { get; set; } = [];
     public void SaveSearch(SavedSearch search)
     {
         int i = Searches.FindIndex(s => s.Name.Equals(search.Name, StringComparison.OrdinalIgnoreCase));

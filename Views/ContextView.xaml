@@ -29,7 +29,13 @@
     </DockPanel>
     <TextBlock x:Name="CampaignSummary" Style="{StaticResource Hint}" Margin="0,2,0,6"/>
     <StackPanel x:Name="CampaignSteps"/>
-    <Expander Header="Session &amp; recent areas" Margin="0,14,0,0">
+    <Expander x:Name="AtlasExpander" Header="Endgame &amp; Atlas reference" Margin="0,14,0,0">
+     <StackPanel>
+      <ComboBox x:Name="AtlasGroupBox" SelectedValuePath="id" Margin="0,6,0,6" AutomationProperties.Name="Atlas reference category"/>
+      <StackPanel x:Name="AtlasEntries"/>
+     </StackPanel>
+    </Expander>
+    <Expander Header="Session &amp; recent areas" Margin="0,10,0,0">
      <StackPanel>
       <TextBlock x:Name="Stats" TextWrapping="Wrap" LineHeight="20" Margin="0,4,0,6"/>
       <TextBlock x:Name="Route" TextWrapping="Wrap" LineHeight="20" Foreground="{x:Static e:Palette.Muted}"/>

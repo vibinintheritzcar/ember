@@ -137,6 +137,36 @@ public partial class MainWindow
             CampaignSteps.Children.Add(row);
         }
     }
+    void DrawAtlas()
+    {
+        if (AtlasGroupBox.Items.Count == 0)
+        {
+            AtlasGroupBox.ItemsSource = Atlas.Groups.Select(g => new Option(g.group, g.group)).ToList();
+            AtlasGroupBox.SelectedIndex = 0;
+        }
+        var selected = AtlasGroupBox.SelectedValue as string ?? Atlas.Groups.FirstOrDefault()?.group ?? "";
+        var group = Atlas.Groups.FirstOrDefault(g => g.group == selected) ?? Atlas.Groups.FirstOrDefault();
+        AtlasEntries.Children.Clear();
+        if (group == null) return;
+        foreach (var entry in group.entries)
+        {
+            var card = new Border
+            {
+                Background = Palette.Field,
+                BorderBrush = Palette.Seam,
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(7),
+                Padding = new Thickness(10, 7, 10, 8),
+                Margin = new Thickness(0, 3, 0, 3)
+            };
+            var stack = new StackPanel();
+            stack.Children.Add(Theme.Sized(new TextBlock { Text = entry.name, FontWeight = FontWeights.SemiBold, Foreground = Palette.Text }, "BodySize"));
+            stack.Children.Add(Theme.Sized(new TextBlock { Text = entry.access, Foreground = Palette.Muted, FontWeight = FontWeights.Medium, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 1, 0, 3) }, "SmallSize"));
+            stack.Children.Add(Theme.Sized(new TextBlock { Text = entry.tip, Foreground = Palette.Muted, TextWrapping = TextWrapping.Wrap, LineHeight = 18 }, "SmallSize"));
+            card.Child = stack;
+            AtlasEntries.Children.Add(card);
+        }
+    }
     void ShowPayload(object s, RoutedEventArgs e)
     {
         Payload.Visibility = Payload.Visibility == Visibility.Visible ? Visibility.Collapsed : Visibility.Visible;

@@ -221,6 +221,16 @@ class Check : HttpMessageHandler
         var campDone = new HashSet<string> { "a1-beira", "a1-king" };
         var (cDone, cTotal) = Campaign.Progress(1, campDone, permanentOnly: true);
         if (cDone != 2 || cTotal != 5) throw new Exception($"Campaign progress: {cDone}/{cTotal}");
+        // M6: Per-character hazard muting, RegexBuilder, and offline Atlas reference
+        var mutedHits = Hazards.Scan(waystone, new HashSet<string> { "No regen" });
+        if (mutedHits.Count != 2 || mutedHits.Any(h => h.Tag == "No regen"))
+            throw new Exception("Muted hazards filter failed");
+        var rxExclude = RegexBuilder.Build([], ["maximum.*res", "regenerat"]);
+        var rxInclude = RegexBuilder.Build(["movement speed", "maximum life"], []);
+        if (rxExclude != "\"!maximum.*res|regenerat\"" || rxInclude != "\"movement speed|maximum life\"" || rxExclude.Length > RegexBuilder.MaxLength)
+            throw new Exception($"RegexBuilder failed: {rxExclude} | {rxInclude}");
+        if (Atlas.Groups.Count < 2 || Atlas.Groups.Sum(g => g.entries.Count) < 10)
+            throw new Exception("Atlas reference missing");
         app.Shutdown();
         Console.WriteLine("PASS");
     }

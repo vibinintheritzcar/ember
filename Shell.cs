@@ -50,6 +50,12 @@ public partial class MainWindow
         PriceButton.Click += Price; TradeLeague.SelectionChanged += TradeChanged; OpenSearch.Click += OpenTrade; LiveButton.Click += CheckLive; BaseButton.Click += FindBases;
         RateSearch.TextChanged += FilterRates; RatesExpander.Expanded += (_, _) => EnsureRates();
         SaveSearchButton.Click += SaveCurrentSearch; SearchName.TextChanged += (_, _) => SearchNameHint.Visibility = Shown(SearchName.Text == "");
+        ResetHazards.Click += (_, _) => { gearStore.MutedHazards.Clear(); Commit(gearStore, gearPath); DrawItems(); };
+        RegexMode.ItemsSource = new[] { new Option("waystone", "Waystone safety (exclude)"), new Option("vendor", "Vendor gear (highlight)") };
+        RegexMode.SelectedIndex = 0;
+        RegexMode.SelectionChanged += (_, _) => DrawRegexOptions();
+        RegexExpander.Expanded += (_, _) => { if (RegexOptions.Children.Count == 0) DrawRegexOptions(); };
+        CopyRegex.Click += CopyGeneratedRegex;
         BaseRarity.ItemsSource = new[] { "Normal", "Magic", "Either" }.Select(x => new Option(x, x)); BaseRarity.SelectedIndex = 0;
         ReviewPrice.Click += ReadImage; ReviewStacks.Click += ReadImage;
         EstimateButton.Click += EstimateRare;
@@ -60,6 +66,8 @@ public partial class MainWindow
         EditBuildButton.Click += EditBuild; TogglePayload.Click += ShowPayload;
         CampaignActBox.SelectionChanged += CampaignActChanged;
         PermanentOnly.Checked += (_, _) => DrawCampaign(); PermanentOnly.Unchecked += (_, _) => DrawCampaign();
+        AtlasGroupBox.SelectionChanged += (_, _) => DrawAtlas();
+        AtlasExpander.Expanded += (_, _) => DrawAtlas();
 
         // Build
         Discard.Click += Cancel; SaveProfile.Click += SaveBuild; AddProfileButton.Click += AddProfile; Profiles.SelectionChanged += SwitchDraft;

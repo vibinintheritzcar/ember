@@ -55,6 +55,9 @@ public partial class MainWindow
     TextBlock HazardUnit => Toolkit.HazardUnit;
     TextBlock HazardHeading => Toolkit.HazardHeading;
     StackPanel HazardRows => Toolkit.HazardRows;
+    DockPanel HazardMutedBar => Toolkit.HazardMutedBar;
+    Button ResetHazards => Toolkit.ResetHazards;
+    TextBlock HazardMutedText => Toolkit.HazardMutedText;
     Grid CompareColumns => Toolkit.CompareColumns;
     ColumnDefinition CompareGutter => Toolkit.CompareGutter;
     ColumnDefinition CompareColB => Toolkit.CompareColB;
@@ -97,6 +100,12 @@ public partial class MainWindow
     Button BaseButton => Toolkit.BaseButton;
     TextBlock BaseBasis => Toolkit.BaseBasis;
     StackPanel BaseRows => Toolkit.BaseRows;
+    Expander RegexExpander => Toolkit.RegexExpander;
+    ComboBox RegexMode => Toolkit.RegexMode;
+    StackPanel RegexOptions => Toolkit.RegexOptions;
+    Button CopyRegex => Toolkit.CopyRegex;
+    TextBox RegexOutput => Toolkit.RegexOutput;
+    TextBlock RegexCount => Toolkit.RegexCount;
     StackPanel TradePage => Toolkit.TradePage;
     TextBlock TradeEmpty => Toolkit.TradeEmpty;
     ContentControl TradeCard => Toolkit.TradeCard;
@@ -177,6 +186,9 @@ public partial class MainWindow
     ComboBox CampaignActBox => Inspector.CampaignActBox;
     TextBlock CampaignSummary => Inspector.CampaignSummary;
     StackPanel CampaignSteps => Inspector.CampaignSteps;
+    Expander AtlasExpander => Inspector.AtlasExpander;
+    ComboBox AtlasGroupBox => Inspector.AtlasGroupBox;
+    StackPanel AtlasEntries => Inspector.AtlasEntries;
     TextBlock Stats => Inspector.Stats;
     TextBlock Route => Inspector.Route;
     TextBlock Shared => Inspector.Shared;

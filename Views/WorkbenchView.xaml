@@ -44,6 +44,10 @@
         <TextBlock x:Name="HazardHeading" FontWeight="SemiBold" Foreground="{x:Static e:Palette.Text}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
        </DockPanel>
        <StackPanel x:Name="HazardRows"/>
+       <DockPanel x:Name="HazardMutedBar" Visibility="Collapsed" Margin="0,6,0,0">
+        <Button x:Name="ResetHazards" DockPanel.Dock="Right" Style="{StaticResource Small}" Content="Reset muted"/>
+        <TextBlock x:Name="HazardMutedText" Style="{StaticResource Hint}" VerticalAlignment="Center"/>
+       </DockPanel>
       </StackPanel>
      </ContentControl>
      <Grid x:Name="CompareColumns"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition x:Name="CompareGutter" Width="12"/><ColumnDefinition x:Name="CompareColB"/></Grid.ColumnDefinitions>
@@ -103,6 +107,17 @@
        <Button x:Name="BaseButton" Content="Find bases" HorizontalAlignment="Left" Margin="0,10,0,6"/>
        <TextBlock x:Name="BaseBasis" Style="{StaticResource Hint}" Visibility="Collapsed"/>
        <StackPanel x:Name="BaseRows"/>
+      </StackPanel>
+     </Expander>
+     <Expander x:Name="RegexExpander" Header="Stash &amp; vendor regex" Margin="0,10,0,0">
+      <StackPanel>
+       <ComboBox x:Name="RegexMode" SelectedValuePath="id" Margin="0,6,0,4" AutomationProperties.Name="Regex preset mode"/>
+       <StackPanel x:Name="RegexOptions" Margin="0,2,0,6"/>
+       <DockPanel Margin="0,2,0,0">
+        <Button x:Name="CopyRegex" DockPanel.Dock="Right" Style="{StaticResource Small}" Content="Copy" Margin="8,6,0,4"/>
+        <TextBox x:Name="RegexOutput" IsReadOnly="True" TextWrapping="NoWrap" AutomationProperties.Name="Generated search regex"/>
+       </DockPanel>
+       <TextBlock x:Name="RegexCount" Style="{StaticResource Hint}" Margin="0,2,0,0"/>
       </StackPanel>
      </Expander>
     </StackPanel>

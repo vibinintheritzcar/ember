@@ -1,0 +1,24 @@
+[
+  {
+    "group": "Pinnacle bosses",
+    "entries": [
+      { "name": "The Arbiter of Ash", "access": "3 Crisis Fragments (Iron, Copper, Stone Citadels)", "tip": "Find Citadels in the fog of the Atlas, defeat each Citadel boss for its fragment, then open The Burning Monolith." },
+      { "name": "Xesht, We That Are One", "access": "Breachstone (300 Breach Splinters)", "tip": "Stack Breach Precursor Tablets on overlapping towers to farm splinters quickly. Bring high clear speed and chaos resistance." },
+      { "name": "The King in the Mists", "access": "An Audience with the King (Ritual)", "tip": "Appears as a Ritual tribute reward. Defer it immediately if you lack tribute—never reroll past it without deferring." },
+      { "name": "Olroth, Origin of the Fall", "access": "Expedition Logbooks (level 79+)", "tip": "Look for boss skull icons inside Knights of the Sun / Druids logbooks. Watch for remnant immunities before detonating." },
+      { "name": "Simulacrum", "access": "300 Delirium Splinters", "tip": "15 waves of escalating Delirium monsters. Strong defensive recovery and stun/ailment mitigation matter more than raw DPS." },
+      { "name": "The Trialmaster", "access": "3 Fate Fragments (Trial of Chaos)", "tip": "Complete 10-room Inscribed Ultimatums to earn Victorious, Cowardly, and Deadly Fate fragments for the final encounter." }
+    ]
+  },
+  {
+    "group": "Atlas mechanics",
+    "entries": [
+      { "name": "Precursor Tablets", "access": "Insert into completed Lost Towers", "tip": "Roll tablets for Quantity, Rarity, or Pack Size before slotting them into towers that overlap dense clusters of maps." },
+      { "name": "Breach", "access": "Breach Precursor Tablets", "tip": "Best currency & splinter density per map. Open clasped hands and stay inside the expanding ring to extend duration." },
+      { "name": "Ritual", "access": "Ritual Precursor Tablets", "tip": "Kill monsters inside the altar circle, clear all altars before spending tribute, and defer high-value Omens and Invitations." },
+      { "name": "Delirium", "access": "Delirium Precursor Tablets", "tip": "Drops Distilled Emotions for amulet anointing and waystone instilling. Instill maps for extra pack size and splinter drops." },
+      { "name": "Expedition", "access": "Expedition Precursor Tablets", "tip": "Always read yellow immunity lines on remnants first (e.g. Immune to Cold/Fire/Lightning/Physical) before placing explosives." },
+      { "name": "Irradiated & Boss Maps", "access": "Overseer & Irradiated Tablets", "tip": "Irradiated raises area level by +1 (crucial for iLvl 82+ bases). Pair with Map Boss nodes for higher Waystone sustain." }
+    ]
+  }
+]

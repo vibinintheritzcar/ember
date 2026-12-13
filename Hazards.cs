@@ -45,7 +45,7 @@ public static class Hazards
         || g.Base.Contains("Waystone", StringComparison.OrdinalIgnoreCase)
         || g.Base.Contains("Tablet", StringComparison.OrdinalIgnoreCase);
 
-    public static List<HazardHit> Scan(Gear g)
+    public static List<HazardHit> Scan(Gear g, ISet<string>? muted = null)
     {
         if (!Applies(g)) return [];
         var hits = new List<HazardHit>();
@@ -56,7 +56,7 @@ public static class Hazards
             {
                 if (pattern.IsMatch(plain))
                 {
-                    hits.Add(new(r, tag, reason, severe));
+                    if (muted == null || !muted.Contains(tag)) hits.Add(new(r, tag, reason, severe));
                     break;
                 }
             }

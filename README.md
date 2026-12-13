@@ -13,7 +13,7 @@ The icon rail on the left switches panels: Chat, Item workbench, Stash value, Ch
    - Each row shows the price per million input tokens and whether the model accepts images. **Vision only** hides the rest.
    - The bundled catalog works offline. It refreshes from OpenRouter, rankings included, without sending a key.
 2. Open **My build** (person icon). Auto follows the latest English level-up entry. Pin a detected character or enter a name and select **Add character**. Enter skills, equipment, passives and goals manually. Save applies all edited profiles. Selecting a different character clears current chat and attachments. Saved chats remain accessible under their original profile.
-3. Use **Game context** (pin icon) to review the last logged class, level, location, inferred campaign act, session counts, six recent areas, and the offline **Campaign guide** (Acts 1–6 permanent rewards and bosses, auto-following your logged act with per-character checkboxes saved locally). Preview shows base messages, including the system prompt, recent exchanges and draft. Live references are added on send. The screenshot thumbnail identifies an image that will be sent once.
+3. Use **Game context** (pin icon) to review the last logged class, level, location, inferred campaign act, session counts, six recent areas, the offline **Campaign guide** (Acts 1–6 permanent rewards and bosses, auto-following your logged act with per-character checkboxes saved locally), and the offline **Endgame & Atlas reference** (Pinnacle bosses and Atlas mechanics). Preview shows base messages, including the system prompt, recent exchanges and draft. Live references are added on send. The screenshot thumbnail identifies an image that will be sent once.
 4. **Enter** sends and **Shift+Enter** adds a line break. Stop cancels and restores your question. Open **Settings** to adjust tone and reply length. Answers stream, then render as Markdown. Right-click an answer to copy it. Select numbered references to open the retrieved pages.
 5. **+** in the header starts a new conversation. Use **Chat history** (clock icon) to search previous questions and answers for the active character, resume a conversation or delete it. History totals reflect the matching saved conversations. Per-answer tokens and cost in USD come from OpenRouter when available. Approximate values use the model catalog and text length. Missing image costs are marked unavailable. Failed, cancelled and unsaved requests can still count toward provider billing.
 
@@ -53,13 +53,15 @@ Press **Alt+D** over an item in the focused game or open the **Item workbench** 
 3. Differences show A minus B for matching single-value rolls and listed defenses. Listed hit DPS uses average displayed damage times attacks per second. It excludes critical strikes, reload time, skills and passive effects. A higher number is not always better.
 4. The game’s advanced tier takes precedence. With reference lookup enabled, PoE2DB supplies normal affix families for supported item classes. Only unambiguous numeric matches are inferred. T1 denotes the highest normal bracket. Special bases, hybrid, quality-scaled or exceptional rolls may be unmatched.
 5. For unique items copied with **Ctrl+Alt+C**, Ember grades each variable roll locally against its displayed `(min–max)` range and shows the overall roll grade on the label. Downside modifiers (such as increased damage taken or cost) are scored with lower rolls higher.
-6. For Waystones and Precursor Tablets, Ember scans modifiers locally for build-breaking and high-danger rolls (such as −maximum resistances, no regeneration, cannot leech, penetration, curses, and extra damage) and flags them on the label and beside each roll with an alert icon.
+6. For Waystones and Precursor Tablets, Ember scans modifiers locally for build-breaking and high-danger rolls (such as −maximum resistances, no regeneration, cannot leech, penetration, curses, and extra damage) and flags them on the card and beside each roll with an alert icon. Click **×** on any warning pill to mute that hazard for the active character, or **Reset muted** to restore all warnings.
 
 ### Craft
 
 Inspect known affixes, possible additions at the item level and stop conditions. The suggested families depend on which sides are open. Check the game for base-specific restrictions. The AI button prepares a draft using these checks. You choose whether to send it. No game currency is spent automatically.
 
 **Find a base to craft on** searches online listings for one base type at or above an item level, as Normal, Magic or either, cheapest first. It fills in from the attached item.
+
+**Stash & vendor regex** builds copy-pasteable Path of Exile 2 search regexes (within the 250-character in-game limit) to exclude dangerous Waystone modifiers or highlight vendor gear with movement speed, life, resistances, skill levels, or Spirit.
 
 ### Trade
 

@@ -143,13 +143,26 @@ class DesktopCheck : HttpMessageHandler
             Private("DrawItems"); Tick();
             if (!Find<FrameworkElement>("HazardCard").IsVisible || Find<TextBlock>("HazardFigure").Text != "3" || Find<TextBlock>("HazardUnit").Text != "WARNINGS") throw new Exception("Hazard card " + Find<TextBlock>("HazardFigure").Text);
             Render("waystone-warnings");
-            // M5: Campaign guide in Game context
+            // M6: Mute one hazard pill, verify count drops and reset bar appears, then reset
+            var muteBtn = ((DockPanel)((Border)Find<StackPanel>("HazardRows").Children[0]).Child).Children.OfType<Button>().First();
+            muteBtn.RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); Tick();
+            if (Find<TextBlock>("HazardFigure").Text != "2" || !Find<FrameworkElement>("HazardMutedBar").IsVisible) throw new Exception("Hazard mute failed");
+            Click("ResetHazards"); Tick();
+            if (Find<TextBlock>("HazardFigure").Text != "3" || Find<FrameworkElement>("HazardMutedBar").IsVisible) throw new Exception("Hazard reset failed");
+            // M6: Stash & vendor regex generator in Craft
+            Click("Tab1"); Find<Expander>("BaseSearchExpander").IsExpanded = false; Find<Expander>("RegexExpander").IsExpanded = true; Tick();
+            if (!Find<TextBox>("RegexOutput").Text.StartsWith("\"!")) throw new Exception("Regex output " + Find<TextBox>("RegexOutput").Text);
+            Find<FrameworkElement>("RegexExpander").BringIntoView(); Tick(); Render("regex-builder");
+            // M5 & M6: Campaign guide & Atlas reference in Game context
             Click("Inspect"); Tick();
             if (Find<ComboBox>("CampaignActBox").Items.Count != 6 || Find<StackPanel>("CampaignSteps").Children.Count < 5) throw new Exception("Campaign guide steps");
             var firstCheck = ((DockPanel)Find<StackPanel>("CampaignSteps").Children[0]).Children.OfType<CheckBox>().Single();
             firstCheck.IsChecked = true; Tick();
             if (!Find<TextBlock>("CampaignSummary").Text.StartsWith("1 of ")) throw new Exception("Campaign summary " + Find<TextBlock>("CampaignSummary").Text);
             Render("campaign-guide");
+            Find<Expander>("AtlasExpander").IsExpanded = true; Tick();
+            if (Find<StackPanel>("AtlasEntries").Children.Count < 5) throw new Exception("Atlas entries");
+            Find<FrameworkElement>("AtlasExpander").BringIntoView(); Tick(); Render("atlas-reference");
             Click("ToolsButton"); Click("Tab0");
             // Restore original rare ring for remaining checks
             Private("SetItem", "Item Class: Rings\nRarity: Rare\nTest Ring\nGold Ring\n--------\n+50 to maximum Life\n+10% to Fire Resistance");
