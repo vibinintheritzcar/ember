@@ -2,7 +2,13 @@
 
 Homepage & browser tools: https://ember.ritzcar.dev
 
-Open [Ember.exe](dist/Ember.exe) on Windows with the .NET 10 Desktop Runtime. Keep the files in dist together. Use windowed or borderless mode. Drag the header or the Ember emblem at the top of the rail to move the panel and resize from its edges; Ember remembers your window position and size across restarts (clamped safely to connected displays).
+Open [Ember.exe](dist/Ember.exe) on Windows with the [.NET 10 Desktop Runtime (Windows x64)](https://dotnet.microsoft.com/en-us/download/dotnet/10.0). Keep the files in `dist` (or extracted from `Ember-win-x64.zip`) together. Use windowed or borderless mode. Drag the header or the Ember emblem at the top of the rail to move the panel and resize from its edges; Ember remembers your window position and size across restarts (clamped safely to connected displays).
+
+### Portable friend-ready installation (`Ember-win-x64.zip`)
+
+1. Install the [.NET 10 Desktop Runtime (Windows x64)](https://dotnet.microsoft.com/en-us/download/dotnet/10.0) if not already installed.
+2. Extract all files from `Ember-win-x64.zip` together into any folder (for example `C:\Games\Ember`).
+3. Run `Ember.exe`, or double-click `Create-Desktop-Shortcut.cmd` (or run `Create-Shortcut.ps1 -StartMenu` in PowerShell for a Start Menu shortcut). See `QUICKSTART.txt` inside the archive for hotkeys and privacy notes.
 
 The icon rail on the left switches panels: Chat, Item workbench, Stash value, Chat history, Game context, My build and Settings. **Ctrl+1** to **Ctrl+7** select them from the keyboard, and **Tab** moves between controls. Click the **?** icon at the foot of the rail anytime to view your active keyboard shortcuts. The minimize icon at the foot hides Ember to the taskbar or Windows tray. Left-click the tray icon to restore, or right-click and select **Exit Ember** to quit.
 
@@ -128,6 +134,7 @@ Run with the Windows .NET 10 SDK.
 - `dotnet run --project tests/Check.csproj -- --live` checks public reference and market services.
 - `dotnet run --project tests/Check.csproj -- --model` and `--desktop --live` use the saved Muse Ember 1.1 Free key for synthetic vision and desktop requests. These consume API quota.
 - `dotnet publish Ember.csproj -c Release -o dist --self-contained false` builds the distributable folder.
+- `powershell -ExecutionPolicy Bypass -File tools/package.ps1` publishes the framework-dependent Release build to `dist/` and packages a clean portable `Ember-win-x64.zip` (excluding `.pdb` symbols, bundling `QUICKSTART.txt`, `Create-Desktop-Shortcut.cmd`, and `Create-Shortcut.ps1`; supports `-SkipPublish`, `-Configuration`, and `-OutputZip`).
 
 
 - UI layout: `MainWindow.xaml` is the shell (rail, header, notice). Each panel is a UserControl in `Views/`. Colors, fonts, icons and densities live in `Theme/Palette.cs`, and styles in `Theme/Theme.xaml`. After adding or renaming named controls in a view, run `python tools/accessors.py`. The Barlow fonts in `Fonts/` are under the SIL Open Font License (`Fonts/OFL.txt`).

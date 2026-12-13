@@ -1153,6 +1153,77 @@ class Check : HttpMessageHandler
             }
             finally { throwDir.Delete(true); }
         }
+        // Track 8: Packaging scripts syntax, missing-exe shortcut failure, and portable zip verification.
+        {
+            string FindRepoRoot()
+            {
+                foreach (var seed in new[] { Directory.GetCurrentDirectory(), AppContext.BaseDirectory })
+                {
+                    var dir = new DirectoryInfo(seed);
+                    while (dir != null)
+                    {
+                        if (File.Exists(Path.Combine(dir.FullName, "Ember.csproj")) && File.Exists(Path.Combine(dir.FullName, "tools", "package.ps1")))
+                            return dir.FullName;
+                        dir = dir.Parent;
+                    }
+                }
+                return null;
+            }
+            static (int Exit, string Output) RunPs(params string[] args)
+            {
+                var psi = new System.Diagnostics.ProcessStartInfo("powershell.exe")
+                {
+                    UseShellExecute = false,
+                    RedirectStandardOutput = true,
+                    RedirectStandardError = true,
+                    CreateNoWindow = true
+                };
+                foreach (var a in args) psi.ArgumentList.Add(a);
+                using var proc = System.Diagnostics.Process.Start(psi)!;
+                string stdout = proc.StandardOutput.ReadToEnd();
+                string stderr = proc.StandardError.ReadToEnd();
+                proc.WaitForExit();
+                return (proc.ExitCode, stdout + stderr);
+            }
+
+            var repoRoot = FindRepoRoot() ?? throw new Exception("Could not locate repo root with tools/package.ps1");
+            var pkgScript = Path.Combine(repoRoot, "tools", "package.ps1");
+            var shortcutScript = Path.Combine(repoRoot, "tools", "Create-Shortcut.ps1");
+            if (!File.Exists(pkgScript) || !File.Exists(shortcutScript))
+                throw new Exception("Packaging scripts missing from tools/");
+
+            foreach (var script in new[] { pkgScript, shortcutScript })
+            {
+                var (ec, outText) = RunPs("-NoProfile", "-Command",
+                    $"$errs = $null; $null = [System.Management.Automation.Language.Parser]::ParseFile('{script.Replace("'", "''")}', [ref]$null, [ref]$errs); if ($errs.Count -gt 0) {{ $errs | ForEach-Object {{ Write-Error $_.Message }}; exit 1 }}");
+                if (ec != 0) throw new Exception($"PowerShell AST parse failed for {script}: {outText}");
+            }
+
+            var pkgTmp = Directory.CreateTempSubdirectory("EmberPkgTest");
+            try
+            {
+                var emptyInner = Directory.CreateDirectory(Path.Combine(pkgTmp.FullName, "empty", "inner")).FullName;
+                var (scExit, scOut) = RunPs("-NoProfile", "-ExecutionPolicy", "Bypass", "-File", shortcutScript, "-TargetDir", emptyInner);
+                if (scExit == 0)
+                    throw new Exception($"Create-Shortcut.ps1 should fail cleanly when Ember.exe is missing: {scOut}");
+
+                if (File.Exists(Path.Combine(repoRoot, "dist", "Ember.exe")))
+                {
+                    var tempZip = Path.Combine(pkgTmp.FullName, "ember-test.zip");
+                    var (pkExit, pkOut) = RunPs("-NoProfile", "-ExecutionPolicy", "Bypass", "-File", pkgScript, "-SkipPublish", "-OutputZip", tempZip);
+                    if (pkExit != 0 || !File.Exists(tempZip))
+                        throw new Exception($"package.ps1 -SkipPublish failed ({pkExit}): {pkOut}");
+
+                    using var zip = System.IO.Compression.ZipFile.OpenRead(tempZip);
+                    var names = zip.Entries.Select(e => e.FullName).ToHashSet(StringComparer.OrdinalIgnoreCase);
+                    foreach (var required in new[] { "Ember.exe", "Ember.runtimeconfig.json", "Create-Shortcut.ps1", "Create-Desktop-Shortcut.cmd", "QUICKSTART.txt" })
+                        if (!names.Contains(required)) throw new Exception($"Packaged zip missing root entry: {required}");
+                    if (names.Any(n => n.EndsWith(".pdb", StringComparison.OrdinalIgnoreCase)))
+                        throw new Exception("Packaged zip must not contain .pdb files");
+                }
+            }
+            finally { pkgTmp.Delete(true); }
+        }
         app.Shutdown();
         Console.WriteLine("PASS");
     }

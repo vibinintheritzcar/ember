@@ -8,6 +8,9 @@
     <UseWPF>true</UseWPF>
     <UseWindowsForms>true</UseWindowsForms>
     <ApplicationIcon>Ember.ico</ApplicationIcon>
+    <Version>1.0.0</Version>
+    <AssemblyTitle>Ember</AssemblyTitle>
+    <Product>Ember · Path of Exile 2 Companion</Product>
   </PropertyGroup>
 
   <ItemGroup><Using Remove="System.Windows.Forms;System.Drawing" /><EmbeddedResource Include="models.json" /><EmbeddedResource Include="campaign.json" /><EmbeddedResource Include="atlas.json" /><EmbeddedResource Include="anoints.json" /><EmbeddedResource Include="runes.json" /><Resource Include="Fonts\*.ttf" /><Resource Include="Assets\*.jpg" /><Compile Remove="tests/**/*.cs" /></ItemGroup>
