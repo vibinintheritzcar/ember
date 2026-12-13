@@ -262,11 +262,23 @@ class DesktopCheck : HttpMessageHandler
             card.Left = -3000; Tick();
             var view = (FrameworkElement)card.Content; T Part<T>(string n) => (T)view.FindName(n);
             if (Part<TextBlock>("CardFigure").Text != "3" || Part<TextBlock>("CardUnit").Text != "EXALTED" || Part<StackPanel>("CardAsks").Children.Count != 3 || !((TextBlock)((ContentControl)Part<StackPanel>("CardLines").Children[0]).Content).Text.Contains("42 listed") || card.IsActive || card.ShowActivated) throw new Exception("Price card content " + Part<TextBlock>("CardUnit").Text + "|" + Part<StackPanel>("CardAsks").Children.Count + "|" + win.IsActive + "|" + Part<TextBlock>("CardFigure").Text + " " + ((TextBlock)((ContentControl)Part<StackPanel>("CardLines").Children[0]).Content).Text);
+            if (Part<Border>("CardHazardBanner").IsVisible) throw new Exception("Hazard banner should be collapsed on rings");
             if (trade.SentCookie || !trade.LastSearch.Contains("explicit.stat_3299347043")) throw new Exception("Price query");
             if (Part<StackPanel>("CardFilterRows").Children.Count != 2) throw new Exception("Price card interactive filters");
+            var figToggle = Part<Button>("CardFigureToggle");
+            if (!figToggle.IsEnabled || !figToggle.IsHitTestVisible) throw new Exception("Figure toggle should be enabled and clickable");
             card.UpdateLayout();
             var shot = new RenderTargetBitmap((int)card.ActualWidth, (int)card.ActualHeight, 96, 96, PixelFormats.Pbgra32); shot.Render(card);
             var cardPng = new PngBitmapEncoder(); cardPng.Frames.Add(BitmapFrame.Create(shot)); using (var cardFile = File.Create("obj/price-card.png")) cardPng.Save(cardFile);
+            figToggle.RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); Tick();
+            if (Part<TextBlock>("CardFigure").Text != "0.03" || Part<TextBlock>("CardUnit").Text != "DIVINE" || !Equals(figToggle.ToolTip, "Showing Divine · click for Exalted"))
+                throw new Exception($"Price card flip to Divine failed: {Part<TextBlock>("CardFigure").Text} {Part<TextBlock>("CardUnit").Text}");
+            card.UpdateLayout();
+            var flippedShot = new RenderTargetBitmap((int)card.ActualWidth, (int)card.ActualHeight, 96, 96, PixelFormats.Pbgra32); flippedShot.Render(card);
+            var flippedPng = new PngBitmapEncoder(); flippedPng.Frames.Add(BitmapFrame.Create(flippedShot)); using (var ff = File.Create("obj/price-card-flipped.png")) flippedPng.Save(ff);
+            figToggle.RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); Tick();
+            if (Part<TextBlock>("CardFigure").Text != "3" || Part<TextBlock>("CardUnit").Text != "EXALTED")
+                throw new Exception($"Price card flip back to Exalted failed: {Part<TextBlock>("CardFigure").Text} {Part<TextBlock>("CardUnit").Text}");
             Part<Button>("CardOpen").RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); Tick(); Thread.Sleep(50); Tick();
             if (cardField.GetValue(win) != null || !Find<FrameworkElement>("TradePage").IsVisible || Find<StackPanel>("LiveRows").Children.Count != 3 || Find<TextBlock>("EstimateFigure").Text != "3") throw new Exception("Card to workbench " + Find<StackPanel>("LiveRows").Children.Count);
             Find<FrameworkElement>("LiveSection").BringIntoView(); Tick(); Render("trade-live");
@@ -290,6 +302,62 @@ class DesktopCheck : HttpMessageHandler
             var stackShot = new RenderTargetBitmap((int)stackCard.ActualWidth, (int)stackCard.ActualHeight, 96, 96, PixelFormats.Pbgra32); stackShot.Render(stackCard);
             var stackPng = new PngBitmapEncoder(); stackPng.Frames.Add(BitmapFrame.Create(stackShot)); using (var sf = File.Create("obj/price-card-stack.png")) stackPng.Save(sf);
             Private("CloseCard"); Tick();
+            // Track 5: Non-flippable currency keeps IsEnabled == true (full contrast) and IsHitTestVisible == false.
+            trade.ChaosNonFlippable = true;
+            game.HoveredText = "Item Class: Rings\nRarity: Rare\nChaos Band\nAmethyst Ring\n--------\n+25% to Chaos Resistance";
+            SendMessage(hwnd, 0x312, 5, 0);
+            Window chaosCard = null; until = DateTime.UtcNow.AddSeconds(8);
+            while (DateTime.UtcNow < until) { Tick(); Thread.Sleep(20); chaosCard = (Window)cardField.GetValue(win); if (chaosCard != null && ((TextBlock)((FrameworkElement)chaosCard.Content).FindName("CardFigure")).Text != "") break; }
+            if (chaosCard == null) throw new Exception("Non-flippable chaos card missing");
+            chaosCard.Left = -3000; Tick();
+            var cView = (FrameworkElement)chaosCard.Content; T CPart<T>(string n) => (T)cView.FindName(n);
+            var cToggle = CPart<Button>("CardFigureToggle");
+            if (CPart<TextBlock>("CardFigure").Text != "5" || CPart<TextBlock>("CardUnit").Text != "CHAOS" || !cToggle.IsEnabled || cToggle.IsHitTestVisible || cToggle.Focusable)
+                throw new Exception($"Non-flippable currency state mismatch: {CPart<TextBlock>("CardFigure").Text} {CPart<TextBlock>("CardUnit").Text} enabled={cToggle.IsEnabled} hit={cToggle.IsHitTestVisible}");
+            Private("FlipCardDenomination"); Tick();
+            if (CPart<TextBlock>("CardFigure").Text != "5" || CPart<TextBlock>("CardUnit").Text != "CHAOS")
+                throw new Exception("Non-flippable currency should not flip");
+            Private("CloseCard"); Tick(); trade.ChaosNonFlippable = false;
+            // Track 5: Waystone Alt+W cursor card shows CardHazardBanner immediately (even with 0 listings) and hides when muted.
+            trade.EmptySearch = true;
+            game.HoveredText = "Item Class: Waystones\nRarity: Rare\nDoom Passage\nWaystone (Tier 15)\n--------\nItem Level: 80\n--------\nPlayers have -12% to all maximum Resistances\nPlayers cannot Regenerate Life, Mana or Energy Shield\nMonsters gain 28% of Damage as Extra Cold Damage\n+25% increased Waystone drop chance";
+            SendMessage(hwnd, 0x312, 5, 0);
+            var wsCard = (Window)cardField.GetValue(win);
+            if (wsCard == null || !((Border)((FrameworkElement)wsCard.Content).FindName("CardHazardBanner")).IsVisible)
+                throw new Exception("Waystone CardHazardBanner did not appear immediately");
+            until = DateTime.UtcNow.AddSeconds(8);
+            while (DateTime.UtcNow < until)
+            {
+                Tick(); Thread.Sleep(20);
+                wsCard = (Window)cardField.GetValue(win);
+                var lines = (StackPanel)((FrameworkElement)wsCard.Content).FindName("CardLines");
+                if (lines.Children.Count > 0 && ((TextBlock)((ContentControl)lines.Children[0]).Content).Text.Contains("No online listings match")) break;
+            }
+            wsCard.Left = -3000; Tick();
+            var wView = (FrameworkElement)wsCard.Content; T WPart<T>(string n) => (T)wView.FindName(n);
+            var wBanner = WPart<Border>("CardHazardBanner");
+            if (!wBanner.IsVisible || wBanner.Background != Palette.WarnTint || wBanner.BorderBrush != Palette.Warn || !WPart<TextBlock>("CardHazardText").Text.Contains("3 hazards") || WPart<Button>("CardFigureToggle").Visibility == Visibility.Visible)
+                throw new Exception($"Waystone 0-listing card hazard banner mismatch: vis={wBanner.IsVisible} text={WPart<TextBlock>("CardHazardText").Text}");
+            wsCard.UpdateLayout();
+            var wsShot = new RenderTargetBitmap((int)wsCard.ActualWidth, (int)wsCard.ActualHeight, 96, 96, PixelFormats.Pbgra32); wsShot.Render(wsCard);
+            var wsPng = new PngBitmapEncoder(); wsPng.Frames.Add(BitmapFrame.Create(wsShot)); using (var wf = File.Create("obj/price-card-waystone.png")) wsPng.Save(wf);
+            var gearStoreField = typeof(MainWindow).GetField("gearStore", BindingFlags.Instance | BindingFlags.NonPublic)!;
+            var activeGearStore = (Inventory)gearStoreField.GetValue(win)!;
+            activeGearStore.MutedHazards.UnionWith(["-Max res", "No regen", "Extra damage"]);
+            Private("CloseCard"); Tick();
+            SendMessage(hwnd, 0x312, 5, 0);
+            until = DateTime.UtcNow.AddSeconds(8);
+            while (DateTime.UtcNow < until)
+            {
+                Tick(); Thread.Sleep(20);
+                wsCard = (Window)cardField.GetValue(win);
+                var lines = wsCard == null ? null : (StackPanel)((FrameworkElement)wsCard.Content).FindName("CardLines");
+                if (lines != null && lines.Children.Count > 0 && ((TextBlock)((ContentControl)lines.Children[0]).Content).Text.Contains("No online listings match")) break;
+            }
+            if (((Border)((FrameworkElement)wsCard!.Content).FindName("CardHazardBanner")).IsVisible)
+                throw new Exception("Waystone CardHazardBanner should hide when all hazards are muted for active character");
+            activeGearStore.MutedHazards.Clear();
+            Private("CloseCard"); Tick(); trade.EmptySearch = false;
             game.HoveredText = TestGame.DefaultItem;
             Find<TextBox>("BaseType").Text = "Gold Ring"; Find<TextBox>("BaseLevel").Text = "75";
             Click("BaseButton"); until = DateTime.UtcNow.AddSeconds(5);
@@ -309,7 +377,21 @@ class DesktopCheck : HttpMessageHandler
             while (Find<StackPanel>("RateHistory").Children.Count < 4 && DateTime.UtcNow < until) { Tick(); Thread.Sleep(20); }
             Tick();
             if (!Find<FrameworkElement>("RateHistory").IsVisible || Find<StackPanel>("RateHistory").Children.Count < 4) throw new Exception("Currency daily history");
+            // Track 5: Trade RatesExpander Divine <-> Exalted split calculator
+            Find<TextBox>("SplitInput").Text = "2.4 div"; Tick();
+            if (Find<TextBlock>("SplitResult").Text != "2 div + 40 ex" || !Find<TextBlock>("SplitMeta").Text.Contains("2.4 div · 240 ex") || !Find<Button>("CopySplitButton").IsEnabled)
+                throw new Exception($"Split calculator mismatch: '{Find<TextBlock>("SplitResult").Text}' | '{Find<TextBlock>("SplitMeta").Text}'");
+            Click("CopySplitButton"); Tick();
+            if (Equals(Find<Button>("CopySplitButton").Content, "✓"))
+            {
+                try { if (Clipboard.GetText() != "2 div + 40 ex") throw new Exception("CopySplitButton clipboard mismatch"); }
+                catch (COMException) { }
+            }
             Find<FrameworkElement>("RatesExpander").BringIntoView(); Tick(); Render("currency-rates");
+            Find<TextBox>("SplitInput").Text = "bad input"; Tick();
+            if (Find<TextBlock>("SplitResult").Text != "" || Find<Button>("CopySplitButton").IsEnabled || Find<TextBlock>("SplitMeta").Foreground != Palette.Muted || Find<TextBlock>("SplitMeta").Text == "")
+                throw new Exception($"Split invalid state mismatch: result='{Find<TextBlock>("SplitResult").Text}' meta='{Find<TextBlock>("SplitMeta").Text}'");
+            Find<TextBox>("SplitInput").Text = "2.4 div"; Tick();
             // M4: Saved trade searches (save, clear, reload)
             Find<Expander>("RatesExpander").IsExpanded = false;
             Find<Expander>("SavedSearchesExpander").IsExpanded = true;
@@ -593,7 +675,10 @@ class DesktopCheck : HttpMessageHandler
             ((Button)compactPresetActions.Children[0]).RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); Tick();
             Find<FrameworkElement>("RegexPresetRows").BringIntoView(); Tick(); Render("craft-compact");
             Click("Tab2"); Find<Expander>("RatesExpander").IsExpanded = false; Tick(); Render("trade-compact");
-            Find<Expander>("RatesExpander").IsExpanded = true; Tick(); Find<FrameworkElement>("RatesExpander").BringIntoView(); Tick(); Render("currency-rates-compact");
+            Find<Expander>("RatesExpander").IsExpanded = true; Tick();
+            if (Find<TextBlock>("SplitResult").Text != "2 div + 40 ex" || !Find<Button>("CopySplitButton").IsEnabled)
+                throw new Exception("Compact split calculator state mismatch: " + Find<TextBlock>("SplitResult").Text);
+            Find<FrameworkElement>("RatesExpander").BringIntoView(); Tick(); Render("currency-rates-compact");
             Click("Tab3"); Tick(); Render("stash-compact");
             // Compact context & campaign guide check
             Click("Inspect"); Tick(); Render("context-compact");

@@ -138,6 +138,11 @@ public partial class MainWindow
     Button PriceButton => Toolkit.PriceButton;
     ComboBox TradeLeague => Toolkit.TradeLeague;
     Expander RatesExpander => Toolkit.RatesExpander;
+    Button CopySplitButton => Toolkit.CopySplitButton;
+    TextBox SplitInput => Toolkit.SplitInput;
+    TextBlock SplitInputHint => Toolkit.SplitInputHint;
+    TextBlock SplitResult => Toolkit.SplitResult;
+    TextBlock SplitMeta => Toolkit.SplitMeta;
     TextBox RateSearch => Toolkit.RateSearch;
     TextBlock RateSearchHint => Toolkit.RateSearchHint;
     TextBlock RatesStatus => Toolkit.RatesStatus;

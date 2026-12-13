@@ -11,7 +11,15 @@
       </Button>
       <TextBlock x:Name="CardTitle" FontWeight="SemiBold" Foreground="{x:Static e:Palette.Text}" TextWrapping="Wrap" Margin="0,1,0,0"/>
      </DockPanel>
-     <StackPanel x:Name="CardFigureRow" Orientation="Horizontal" Margin="0,2,0,6"><TextBlock x:Name="CardFigure" Style="{StaticResource Figure}"/><TextBlock x:Name="CardUnit" Style="{StaticResource Unit}"/></StackPanel>
+     <Border x:Name="CardHazardBanner" Visibility="Collapsed" CornerRadius="6" BorderThickness="1" Padding="8,6" Margin="0,2,0,6">
+      <DockPanel>
+       <e:Icon x:Name="CardHazardIcon" Kind="alert" Width="13" Height="13" DockPanel.Dock="Left" VerticalAlignment="Top" Margin="0,2,7,0"/>
+       <TextBlock x:Name="CardHazardText" FontSize="{DynamicResource SmallSize}" FontWeight="SemiBold" TextWrapping="Wrap" LineHeight="17"/>
+      </DockPanel>
+     </Border>
+     <Button x:Name="CardFigureToggle" Style="{StaticResource Ghost}" Padding="0" Margin="0,2,0,6" HorizontalAlignment="Left" HorizontalContentAlignment="Left" Cursor="Hand" Visibility="Collapsed">
+      <StackPanel x:Name="CardFigureRow" Orientation="Horizontal"><TextBlock x:Name="CardFigure" Style="{StaticResource Figure}"/><TextBlock x:Name="CardUnit" Style="{StaticResource Unit}"/></StackPanel>
+     </Button>
      <StackPanel x:Name="CardLines"/>
      <StackPanel x:Name="CardAsks"/>
     </StackPanel>

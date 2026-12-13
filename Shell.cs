@@ -52,6 +52,7 @@ public partial class MainWindow
         SaveA.Click += SaveSlot; SaveRing.Click += SaveSlot;
         PriceButton.Click += Price; TradeLeague.SelectionChanged += TradeChanged; OpenSearch.Click += OpenTrade; LiveButton.Click += CheckLive; BaseButton.Click += FindBases;
         RateSearch.TextChanged += FilterRates; RatesExpander.Expanded += (_, _) => EnsureRates();
+        SplitInput.TextChanged += (_, _) => UpdateSplit(); CopySplitButton.Click += CopySplit;
         SaveSearchButton.Click += SaveCurrentSearch; SearchName.TextChanged += (_, _) => SearchNameHint.Visibility = Shown(SearchName.Text == "");
         ResetHazards.Click += (_, _) => { gearStore.MutedHazards.Clear(); Commit(gearStore, gearPath); DrawItems(); };
         RegexMode.ItemsSource = new[] { new Option("waystone", "Waystone safety (exclude)"), new Option("vendor", "Vendor gear (highlight)") };

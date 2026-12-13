@@ -6,6 +6,34 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 
+class ProbeGameInput : GameInput
+{
+    public string HoveredText = "";
+    public override nint GameWindow() => 1;
+    public override Task<string> CopyHovered(nint target) => Task.FromResult(HoveredText);
+}
+class ProbeTradeHandler : TradeFixture
+{
+    public TaskCompletionSource<bool> DelayUniqueOverview;
+    public TaskCompletionSource<bool> DelaySearch;
+    public bool UniqueOverviewStarted;
+    public bool SearchStarted;
+    protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage req, CancellationToken token)
+    {
+        var url = req.RequestUri!.ToString();
+        if (url.Contains("stash/current/item/overview") && DelayUniqueOverview is { } du)
+        {
+            UniqueOverviewStarted = true;
+            await du.Task.WaitAsync(token);
+        }
+        if (url.Contains("/api/trade2/search/") && DelaySearch is { } ds)
+        {
+            SearchStarted = true;
+            await ds.Task.WaitAsync(token);
+        }
+        return await base.SendAsync(req, token);
+    }
+}
 class FakeBuildHttp : HttpMessageHandler
 {
     protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage req, CancellationToken ct)
@@ -638,6 +666,193 @@ class Check : HttpMessageHandler
             var wPace = GameLog.SummarizeSession(whisperOnlyLog, whisperOnlyLog.Whispers.Select(w => w.Id).ToHashSet(), sessRates, new DateTime(2026, 12, 13, 7, 30, 0));
             if (wPace.SoldCount != 2 || wPace.SoldExalted != 110m || wPace.MapsPerHour != 0 || wPace.ExaltedPerHour != 220m)
                 throw new Exception($"Whisper-only SummarizeSession failed: {wPace}");
+        }
+        // Track 5: Trade.SplitCurrency parsing, carry-over rounding, bounds/overflow & invalid input validation.
+        {
+            var splitCases = new (string Input, decimal Rate, string Split, int WholeDiv, int RemEx, string EquivPart)[]
+            {
+                ("2.4 div", 100m, "2 div + 40 ex", 2, 40, "2.4 div · 240 ex (1 div = 100 ex)"),
+                ("2.4d", 100m, "2 div + 40 ex", 2, 40, "2.4 div · 240 ex"),
+                ("2.4 divine", 100m, "2 div + 40 ex", 2, 40, "2.4 div · 240 ex"),
+                ("240 ex", 100m, "2 div + 40 ex", 2, 40, "2.4 div · 240 ex"),
+                ("240 exalted", 100m, "2 div + 40 ex", 2, 40, "2.4 div · 240 ex"),
+                ("240e", 100m, "2 div + 40 ex", 2, 40, "2.4 div · 240 ex"),
+                ("2 div + 40 ex", 100m, "2 div + 40 ex", 2, 40, "2.4 div · 240 ex"),
+                ("2d 40e", 100m, "2 div + 40 ex", 2, 40, "2.4 div · 240 ex"),
+                ("  1.5  ", 100m, "1 div + 50 ex", 1, 50, "1.5 div · 150 ex"),
+                ("50 ex", 100m, "50 ex", 0, 50, "0.5 div · 50 ex"),
+                ("2 div", 100m, "2 div", 2, 0, "2 div · 200 ex"),
+                ("1.999 div", 100m, "2 div", 2, 0, "2 div · 199.9 ex"),
+                ("1.999 div", 99.6m, "2 div", 2, 0, "2 div · 199.1 ex"),
+                ("1.996 div", 99.6m, "1 div + 99 ex", 1, 99, "2 div · 198.8 ex"),
+            };
+            foreach (var (inp, rate, expSplit, expDiv, expEx, expEquiv) in splitCases)
+            {
+                var s = Trade.SplitCurrency(inp, rate);
+                if (s.SplitText != expSplit || s.WholeDivines != expDiv || s.RemainderExalted != expEx || !s.EquivalentText.Contains(expEquiv))
+                    throw new Exception($"SplitCurrency('{inp}', {rate}) failed: {s}");
+            }
+
+            foreach (var (badInput, badRate, label) in new (string, decimal, string)[]
+            {
+                (null, 100m, "null"),
+                ("2.4 div", 0m, "zero rate"),
+                ("2.4 div", -10m, "negative rate"),
+                ("", 100m, "empty"),
+                ("   ", 100m, "whitespace"),
+                ("0", 100m, "zero bare"),
+                ("0 div", 100m, "zero div"),
+                ("0 ex", 100m, "zero ex"),
+                ("-1 div", 100m, "negative div"),
+                ("-5", 100m, "negative bare"),
+                ("NaN", 100m, "NaN"),
+                ("2 div foo", 100m, "junk suffix"),
+                ("div", 100m, "unit without number"),
+                ("2 div + ", 100m, "trailing plus"),
+                ("2 div - 40 ex", 100m, "minus operator"),
+                ("1e2 div", 100m, "scientific notation div"),
+                ("1e2 ex", 100m, "scientific notation ex"),
+                ("1,000 ex", 100m, "comma separator"),
+                ("abc", 100m, "alphabetic junk"),
+                ("100000000 ex", 0.5m, "overflow totalDiv > 100M with small rate"),
+                ("100000000 div", 100m, "overflow totalEx > 100M"),
+                ("999999999999999999999999999999 div", 100m, "decimal overflow"),
+            })
+            {
+                bool threwArg = false;
+                try { Trade.SplitCurrency(badInput, badRate); }
+                catch (ArgumentException) { threwArg = true; }
+                if (!threwArg) throw new Exception($"SplitCurrency({label}: '{badInput}', {badRate}) did not throw ArgumentException");
+            }
+            // Additional SplitCurrency boundary cases
+            if (Trade.SplitCurrency("  2.5   div  +  10  ex ", 100m).SplitText != "2 div + 60 ex")
+                throw new Exception("SplitCurrency weird whitespace failed");
+            if (Trade.SplitCurrency("2 div + 3 div", 100m).SplitText != "5 div")
+                throw new Exception("SplitCurrency multiple div tokens failed");
+            var tinyEx = Trade.SplitCurrency("0.001 ex", 100m);
+            if (tinyEx.SplitText != "0 ex" || tinyEx.WholeDivines != 0 || tinyEx.RemainderExalted != 0)
+                throw new Exception($"SplitCurrency 0.001 ex failed: {tinyEx}");
+            if (Trade.SplitCurrency("1 ex", 0.01m).SplitText != "100 div")
+                throw new Exception("SplitCurrency exPerDivine=0.01m failed");
+            if (Trade.SplitCurrency("2.4 div", 1000m).SplitText != "2 div + 400 ex")
+                throw new Exception("SplitCurrency exPerDivine=1000m failed");
+        }
+        // Track 5 regression probes: cancellation safety, InGame(5) race, and stale filters on error card.
+        {
+            var probeSeed = TradeFixture.Seed();
+            var probeHttp = new ProbeTradeHandler();
+            var probeGame = new ProbeGameInput();
+            var probeWin = new MainWindow(
+                new Profile(Secret: Profile.Protect("dummy"), Options: new(League: "Standard")),
+                new Journal(Path.Combine(probeSeed, "journal")),
+                new Router(new HttpClient(new Check())))
+            {
+                Game = probeGame,
+                RefreshModels = false,
+                PersistBounds = false,
+                Startup = new NoopStartupRegistration(),
+                ShowActivated = false,
+                ShowInTaskbar = false,
+                Left = -5000,
+                Prices = new Market(new HttpClient(probeHttp), probeSeed),
+                Lookups = new Knowledge(new HttpClient(probeHttp))
+            };
+            Exception dispatcherCrash = null;
+            void OnUnhandled(object s, System.Windows.Threading.DispatcherUnhandledExceptionEventArgs e)
+            {
+                dispatcherCrash = e.Exception;
+                e.Handled = true;
+            }
+            app.Dispatcher.UnhandledException += OnUnhandled;
+            try
+            {
+                probeWin.Show();
+                void Pump() => probeWin.Dispatcher.Invoke(() => { }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+                void CallPrivate(string name, params object[] args) =>
+                    typeof(MainWindow).GetMethod(name, System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.Invoke(probeWin, args);
+                T GetField<T>(string name) =>
+                    (T)typeof(MainWindow).GetField(name, System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.GetValue(probeWin);
+
+                // 1. Async void RenderCardResult must not leak OperationCanceledException on rapid Alt+W / CloseCard while unique trend loads.
+                var uniqueRaw = "Item Class: Belts\nRarity: Unique\nIngenuity\nUtility Belt\n--------\n+70(40-80)% increased bonuses gained from Equipped Rings";
+                probeHttp.DelayUniqueOverview = new TaskCompletionSource<bool>();
+                CallPrivate("PriceHovered", uniqueRaw);
+                var waitUnique = DateTime.UtcNow.AddSeconds(3);
+                while (!probeHttp.UniqueOverviewStarted && DateTime.UtcNow < waitUnique) { Pump(); Thread.Sleep(15); }
+                if (!probeHttp.UniqueOverviewStarted) throw new Exception("Probe setup failed: unique overview did not start");
+                CallPrivate("CloseCard");
+                Pump();
+                Thread.Sleep(40);
+                Pump();
+                if (dispatcherCrash != null)
+                    throw new Exception($"Unhandled Dispatcher exception when cancelling unique price check: {dispatcherCrash.GetType().Name}: {dispatcherCrash.Message}");
+
+                // 2. Rapid FlipCardDenomination toggling + Waystone -> normal gear -> InGame(5) error state & cancellation race.
+                probeHttp.DelayUniqueOverview = null;
+                probeHttp.DelaySearch = null;
+                var waystoneRaw = "Item Class: Waystones\nRarity: Rare\nDoom Passage\nWaystone (Tier 15)\n--------\nPlayers have -12% to all maximum Resistances";
+                CallPrivate("PriceHovered", waystoneRaw);
+                var waitWs = DateTime.UtcNow.AddSeconds(3);
+                while (GetField<Window>("card") == null && DateTime.UtcNow < waitWs) { Pump(); Thread.Sleep(15); }
+                var cardWin = GetField<Window>("card") ?? throw new Exception("Waystone card did not open");
+                cardWin.Left = -5000;
+                var hazardBanner = (Border)((FrameworkElement)cardWin.Content).FindName("CardHazardBanner");
+                if (hazardBanner.Visibility != Visibility.Visible) throw new Exception("Waystone hazard banner did not appear");
+
+                var rareRing = "Item Class: Rings\nRarity: Rare\nTest Ring\nGold Ring\n--------\n+60 to maximum Life\n+20% to Fire Resistance";
+                CallPrivate("PriceHovered", rareRing);
+                var waitRare = DateTime.UtcNow.AddSeconds(3);
+                while (GetField<object>("cardDenom") == null && DateTime.UtcNow < waitRare) { Pump(); Thread.Sleep(15); }
+                if (hazardBanner.Visibility == Visibility.Visible) throw new Exception("Hazard banner stayed visible on normal gear");
+                var figToggle = (Button)((FrameworkElement)cardWin.Content).FindName("CardFigureToggle");
+                var figText = (TextBlock)((FrameworkElement)cardWin.Content).FindName("CardFigure");
+                var unitText = (TextBlock)((FrameworkElement)cardWin.Content).FindName("CardUnit");
+                for (int i = 0; i < 11; i++) figToggle.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Pump();
+                if (figText.Text != "0.03" || unitText.Text != "DIVINE")
+                    throw new Exception($"Rapid FlipCardDenomination (11x) mismatch: {figText.Text} {unitText.Text}");
+                figToggle.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Pump();
+                if (figText.Text != "3" || unitText.Text != "EXALTED")
+                    throw new Exception($"Rapid FlipCardDenomination (12x) mismatch: {figText.Text} {unitText.Text}");
+
+                var filtersExp = (Expander)((FrameworkElement)cardWin.Content).FindName("CardFiltersExpander");
+                if (filtersExp.Visibility != Visibility.Visible) throw new Exception("Probe setup failed: rare card filters not visible");
+
+                // Start a slow Waystone check, then immediately trigger InGame(5) copy failure before search completes.
+                probeHttp.DelaySearch = new TaskCompletionSource<bool>();
+                probeHttp.SearchStarted = false;
+                probeGame.HoveredText = waystoneRaw + "\n+10% increased Waystone drop chance";
+                CallPrivate("InGame", 5);
+                var waitSearch = DateTime.UtcNow.AddSeconds(3);
+                while (!probeHttp.SearchStarted && DateTime.UtcNow < waitSearch) { Pump(); Thread.Sleep(15); }
+                if (!probeHttp.SearchStarted) throw new Exception("Probe setup failed: waystone search did not start");
+
+                // Trigger InGame(5) error while waystone search is still in-flight
+                probeGame.HoveredText = "";
+                CallPrivate("InGame", 5);
+                Pump();
+                var cardTitle = (TextBlock)((FrameworkElement)cardWin.Content).FindName("CardTitle");
+                if (cardTitle.Text != "PRICE CHECK") throw new Exception("InGame(5) error did not show PRICE CHECK");
+                if (hazardBanner.Visibility == Visibility.Visible) throw new Exception("Hazard banner stayed visible on InGame(5) error card");
+                if (filtersExp.Visibility == Visibility.Visible)
+                    throw new Exception("Stale CardFiltersExpander remained visible on InGame(5) error card");
+
+                // Release delayed waystone search response; it must NOT overwrite the PRICE CHECK error card.
+                probeHttp.DelaySearch.TrySetResult(true);
+                Pump();
+                Thread.Sleep(50);
+                Pump();
+                if (cardTitle.Text != "PRICE CHECK")
+                    throw new Exception($"Stale in-flight PriceHovered overwrote InGame(5) error card with '{cardTitle.Text}'");
+
+                probeWin.Close();
+            }
+            finally
+            {
+                app.Dispatcher.UnhandledException -= OnUnhandled;
+                Directory.Delete(probeSeed, true);
+            }
         }
         app.Shutdown();
         Console.WriteLine("PASS");

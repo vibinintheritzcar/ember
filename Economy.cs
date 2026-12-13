@@ -94,6 +94,65 @@ public record Band(decimal Low, decimal Median, decimal High, int Samples, strin
 }
 public static class Trade
 {
+    public record CurrencySplit(decimal TotalDivines, decimal TotalExalted, int WholeDivines, int RemainderExalted, decimal ExPerDivine, string SplitText, string EquivalentText);
+    public static CurrencySplit SplitCurrency(string input, decimal exPerDivine)
+    {
+        if (exPerDivine <= 0) throw new ArgumentException("Live Exalted/Divine rate is unavailable.");
+        var trimmed = (input ?? "").Trim();
+        if (trimmed == "") throw new ArgumentException("Enter an amount, e.g. 2.4 div or 240 ex.");
+
+        decimal divSum = 0m, exSum = 0m;
+        bool hasDiv = false, hasEx = false;
+        if (Regex.IsMatch(trimmed, @"^\d+(?:\.\d+)?$"))
+        {
+            if (!decimal.TryParse(trimmed, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var d) || d < 0 || d > 100_000_000m)
+                throw new ArgumentException("Enter an amount up to 100,000,000, e.g. 2.4 div or 240 ex.");
+            divSum = d;
+            hasDiv = true;
+        }
+        else
+        {
+            if (!Regex.IsMatch(trimmed, @"^\s*\d+(?:\.\d+)?\s*(?:divine|div|d|exalted|ex|e)(?:(?:\s*\+\s*|\s+)\d+(?:\.\d+)?\s*(?:divine|div|d|exalted|ex|e))*\s*$", RegexOptions.IgnoreCase))
+                throw new ArgumentException("Use formats like 2.4 div, 240 ex, or 2 div + 40 ex.");
+            foreach (Match m in Regex.Matches(trimmed, @"(\d+(?:\.\d+)?)\s*(divine|div|d|exalted|ex|e)\b", RegexOptions.IgnoreCase))
+            {
+                if (!decimal.TryParse(m.Groups[1].Value, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var val) || val < 0 || val > 100_000_000m)
+                    throw new ArgumentException("Enter an amount up to 100,000,000.");
+                var unit = char.ToLowerInvariant(m.Groups[2].Value[0]);
+                if (unit == 'd') { divSum += val; hasDiv = true; }
+                else { exSum += val; hasEx = true; }
+                if (divSum > 100_000_000m || exSum > 100_000_000m)
+                    throw new ArgumentException("Amount must be 100,000,000 or less.");
+            }
+        }
+
+        try
+        {
+            decimal totalDiv = hasDiv && hasEx ? divSum + exSum / exPerDivine : hasDiv ? divSum : exSum / exPerDivine;
+            decimal totalEx = hasDiv && hasEx ? divSum * exPerDivine + exSum : hasDiv ? divSum * exPerDivine : exSum;
+            if (totalDiv <= 0 || totalEx <= 0) throw new ArgumentException("Enter a positive amount, e.g. 2.4 div or 240 ex.");
+            if (totalDiv > 100_000_000m || totalEx > 100_000_000m) throw new ArgumentException("Amount must be 100,000,000 or less.");
+
+            decimal wholeDivDec = Math.Floor(totalDiv);
+            decimal remExDec = Math.Round((totalDiv - wholeDivDec) * exPerDivine, MidpointRounding.AwayFromZero);
+            decimal roundedRate = Math.Round(exPerDivine, MidpointRounding.AwayFromZero);
+            if (roundedRate >= 1m && remExDec >= roundedRate)
+            {
+                wholeDivDec += Math.Floor(remExDec / roundedRate);
+                remExDec %= roundedRate;
+            }
+            if (wholeDivDec > int.MaxValue || remExDec > int.MaxValue) throw new ArgumentException("Amount is too large.");
+            int wholeDiv = (int)wholeDivDec;
+            int remEx = (int)remExDec;
+            string splitText = wholeDiv > 0 && remEx > 0 ? $"{wholeDiv} div + {remEx} ex" : wholeDiv > 0 ? $"{wholeDiv} div" : $"{remEx} ex";
+            string equivalentText = string.Create(CultureInfo.InvariantCulture, $"{totalDiv:0.##} div · {totalEx:0.#} ex (1 div = {exPerDivine:0.#} ex)");
+            return new CurrencySplit(totalDiv, totalEx, wholeDiv, remEx, exPerDivine, splitText, equivalentText);
+        }
+        catch (OverflowException)
+        {
+            throw new ArgumentException("Amount is too large.");
+        }
+    }
     static readonly Dictionary<string, string> Ids = new()
     {
         ["# to maximum life"] = "3299347043",

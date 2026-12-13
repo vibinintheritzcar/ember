@@ -133,6 +133,7 @@ public partial class MainWindow
         catch { vault = new(); stashReady = false; Warn("Could not load this league’s stash. Changes disabled."); }
         DrawEstimate(); DrawStash(); DrawSavedSearches();
         if (RatesExpander.IsExpanded) EnsureRates();
+        else UpdateSplit(fetchIfMissing: false);
     }
     void DrawEstimate()
     {
@@ -460,7 +461,7 @@ public partial class MainWindow
     }
 
     Dictionary<string, QuoteValue>? leagueRates;
-    string ratesLeague = "", selectedRate = "";
+    string ratesLeague = "", selectedRate = "", splitResultText = "";
     bool loadingRates;
     (string raw, string league, QuoteValue quote)? itemQuote;
 
@@ -480,7 +481,14 @@ public partial class MainWindow
             leagueRates = table; ratesLeague = league;
             DrawRates();
         }
-        catch { if (league == currentLeague) RatesStatus.Text = "Exchange rates unavailable right now. Re-open to retry."; }
+        catch
+        {
+            if (league == currentLeague)
+            {
+                RatesStatus.Text = "Exchange rates unavailable right now. Re-open to retry.";
+                UpdateSplit(fetchIfMissing: false);
+            }
+        }
         finally { loadingRates = false; }
     }
     void FilterRates(object sender, TextChangedEventArgs e)
@@ -494,6 +502,7 @@ public partial class MainWindow
         if (leagueRates == null || leagueRates.Count == 0)
         {
             if (!loadingRates) RatesStatus.Text = currentLeague == "" ? "Choose a league above to load exchange rates." : "No exchange rates available for this league.";
+            UpdateSplit(fetchIfMissing: false);
             return;
         }
         var filter = RateSearch.Text.Trim();
@@ -539,6 +548,78 @@ public partial class MainWindow
             btn.Click += (_, _) => SelectRate(name, q);
             RateRows.Children.Add(btn);
         }
+        UpdateSplit(fetchIfMissing: false);
+    }
+    void UpdateSplit(bool fetchIfMissing = true)
+    {
+        if (SplitInput == null) return;
+        SplitInputHint.Visibility = Shown(SplitInput.Text == "");
+        if (leagueRates == null)
+        {
+            splitResultText = "";
+            SplitResult.Text = "";
+            SplitMeta.Foreground = Palette.Muted;
+            CopySplitButton.IsEnabled = false;
+            if (currentLeague != "")
+            {
+                SplitMeta.Text = "Loading league rates…";
+                if (fetchIfMissing && !loadingRates) EnsureRates();
+            }
+            else
+            {
+                SplitMeta.Text = "Choose a league above to load exchange rates.";
+            }
+            return;
+        }
+        var exInDiv = leagueRates.TryGetValue("Exalted Orb", out var exQ) && exQ.Value > 0 ? exQ.Value : 0m;
+        var divInDiv = leagueRates.TryGetValue("Divine Orb", out var divQ) && divQ.Value > 0 ? divQ.Value : 1m;
+        var exPerDivine = exInDiv > 0 ? divInDiv / exInDiv : 0m;
+        if (exPerDivine <= 0)
+        {
+            splitResultText = "";
+            SplitResult.Text = "";
+            SplitMeta.Text = "Live Exalted/Divine rate is unavailable.";
+            SplitMeta.Foreground = Palette.Muted;
+            CopySplitButton.IsEnabled = false;
+            return;
+        }
+        if (string.IsNullOrWhiteSpace(SplitInput.Text))
+        {
+            splitResultText = "";
+            SplitResult.Text = "";
+            SplitMeta.Text = string.Create(CultureInfo.InvariantCulture, $"1 div = {exPerDivine:0.#} ex");
+            SplitMeta.Foreground = Palette.Muted;
+            CopySplitButton.IsEnabled = false;
+            return;
+        }
+        try
+        {
+            var split = Trade.SplitCurrency(SplitInput.Text, exPerDivine);
+            splitResultText = split.SplitText;
+            SplitResult.Text = split.SplitText;
+            SplitMeta.Text = split.EquivalentText;
+            SplitMeta.Foreground = Palette.Muted;
+            CopySplitButton.IsEnabled = true;
+        }
+        catch (ArgumentException ex)
+        {
+            splitResultText = "";
+            SplitResult.Text = "";
+            SplitMeta.Text = ex.Message;
+            SplitMeta.Foreground = Palette.Muted;
+            CopySplitButton.IsEnabled = false;
+        }
+    }
+    void CopySplit(object sender, RoutedEventArgs e)
+    {
+        if (string.IsNullOrEmpty(splitResultText)) return;
+        try
+        {
+            Clipboard.SetText(splitResultText);
+            CopySplitButton.Content = "✓";
+            Dispatcher.BeginInvoke(async () => { await Task.Delay(1200); CopySplitButton.Content = "Copy"; });
+        }
+        catch { Warn("Could not copy to clipboard."); }
     }
     static string FormatRate(decimal divines, decimal exaltedInDivine, string currencyName = "")
     {

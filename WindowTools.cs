@@ -97,9 +97,9 @@ public partial class MainWindow
                 RestoreOverlay(); Cancel(this, new()); SetItem(raw); ShowTools(this, new());
             }
         }
-        catch (ArgumentException ex) when (action == 5) { ShowCard("PRICE CHECK", "", "", [ex.Message], "", []); }
+        catch (ArgumentException ex) when (action == 5) { pricing?.Cancel(); pricing = null; cardGear = null; cardDenom = null; cardUrl = null; ClearCardFilters(); ShowCard("PRICE CHECK", "", "", [ex.Message], "", []); }
         catch (ArgumentException ex) { RestoreOverlay(); Warn(ex.Message); }
-        catch when (action == 5) { ShowCard("PRICE CHECK", "", "", ["Could not copy the item. Hover it in game and press the price key again."], "", []); }
+        catch when (action == 5) { pricing?.Cancel(); pricing = null; cardGear = null; cardDenom = null; cardUrl = null; ClearCardFilters(); ShowCard("PRICE CHECK", "", "", ["Could not copy the item. Hover it in game and press the price key again."], "", []); }
         catch { RestoreOverlay(); Warn(action == 2 ? "Game capture unavailable. Use Screenshot under the chat box to choose a saved image." : "Could not copy an item. Use Ctrl+Alt+C in game, then Attach item."); }
         finally{capturing=false;}
     }

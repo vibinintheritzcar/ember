@@ -170,6 +170,22 @@
      <ComboBox x:Name="TradeLeague" SelectedValuePath="id" AutomationProperties.Name="League"/>
      <Expander x:Name="RatesExpander" Header="Currency exchange rates" Margin="0,8,0,4">
       <StackPanel>
+       <Border Background="{x:Static e:Palette.Field}" BorderBrush="{x:Static e:Palette.Seam}" BorderThickness="1" CornerRadius="6" Padding="9,7" Margin="0,4,0,6">
+        <StackPanel>
+         <TextBlock Text="Divine ↔ Exalted split" FontSize="{DynamicResource SmallSize}" Foreground="{x:Static e:Palette.Muted}" Margin="0,0,0,4"/>
+         <DockPanel>
+          <Button x:Name="CopySplitButton" DockPanel.Dock="Right" Style="{StaticResource Small}" Content="Copy" Margin="8,0,0,0" IsEnabled="False" ToolTip="Copy exact Divine + Exalted trade split"/>
+          <Grid>
+           <TextBox x:Name="SplitInput" MaxLength="40" TextWrapping="NoWrap" Margin="0" AutomationProperties.Name="Divine or Exalted amount"/>
+           <TextBlock x:Name="SplitInputHint" Text="e.g. 2.4 div or 240 ex" Margin="10,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False" Foreground="{x:Static e:Palette.Faint}"/>
+          </Grid>
+         </DockPanel>
+         <DockPanel Margin="0,5,0,0">
+          <TextBlock x:Name="SplitResult" DockPanel.Dock="Right" FontWeight="SemiBold" Foreground="{x:Static e:Palette.Gain}" Typography.NumeralAlignment="Tabular" TextAlignment="Right" Margin="8,0,0,0"/>
+          <TextBlock x:Name="SplitMeta" Style="{StaticResource Hint}" TextTrimming="CharacterEllipsis"/>
+         </DockPanel>
+        </StackPanel>
+       </Border>
        <Grid Margin="0,4,0,4">
         <TextBox x:Name="RateSearch" Padding="32,7,9,7" TextWrapping="NoWrap" MaxLength="60" AutomationProperties.Name="Filter currencies"/>
         <e:Icon Kind="search" Width="16" Height="16" HorizontalAlignment="Left" Margin="11,0,0,0" IsHitTestVisible="False" TextElement.Foreground="{x:Static e:Palette.Faint}"/>

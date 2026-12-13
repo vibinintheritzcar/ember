@@ -9,6 +9,8 @@ class TradeFixture : HttpMessageHandler
     public readonly List<string> Requests = [];
     public string LastSearch = "";
     public bool Refuse;
+    public bool EmptySearch;
+    public bool ChaosNonFlippable;
     public bool SentCookie;
     public static string Seed()
     {
@@ -54,9 +56,15 @@ class TradeFixture : HttpMessageHandler
             }
             LastSearch = await req.Content!.ReadAsStringAsync(token);
             if (LastSearch.Contains("Not A Base")) return Json("""{"error":{"code":2,"message":"Unknown item base type: Not A Base"}}""", HttpStatusCode.BadRequest);
+            if (EmptySearch) return Json("""{"id":"Q0","complexity":1,"result":[],"total":0}""", policy: "5:10:60,15:60:300,30:300:1800");
             return Json("""{"id":"Q1","complexity":3,"result":["a","b","c"],"total":42}""", policy: "5:10:60,15:60:300,30:300:1800");
         }
-        if (url.Contains("/api/trade2/fetch/a,b,c")) return Json(Listings, policy: "12:4:10,16:12:300");
+        if (url.Contains("/api/trade2/fetch/a,b,c"))
+        {
+            if (ChaosNonFlippable)
+                return Json("""{"result":[{"id":"a","listing":{"indexed":"2026-12-13T01:00:00Z","account":{"name":"Seller#1"},"price":{"type":"~price","amount":5,"currency":"chaos"}},"item":{"name":"Chaos Band","typeLine":"Amethyst Ring","baseType":"Amethyst Ring","ilvl":70,"explicitMods":[]}},{"id":"b","listing":{"indexed":"2026-12-12T22:00:00Z","account":{"name":"Seller#2"},"price":{"type":"~price","amount":5,"currency":"chaos"}},"item":{"name":"","typeLine":"Amethyst Ring","baseType":"Amethyst Ring","ilvl":70,"explicitMods":[]}},{"id":"c","listing":{"indexed":"2026-12-12T10:00:00Z","account":{"name":"Seller#3"},"price":{"type":"~price","amount":1,"currency":"vaal"}},"item":{"name":"","typeLine":"Amethyst Ring","baseType":"Amethyst Ring","ilvl":70,"explicitMods":[]}}]}""", policy: "12:4:10,16:12:300");
+            return Json(Listings, policy: "12:4:10,16:12:300");
+        }
         if (url.Contains("exchange/current/overview") && url.Contains("type=Delirium")) return Json(DeliriumRates);
         if (url.Contains("exchange/current/overview") && url.Contains("type=Essences")) return Json(EssenceRates);
         if (url.Contains("exchange/current/overview") && url.Contains("type=Breach")) return Json(BreachRates);
