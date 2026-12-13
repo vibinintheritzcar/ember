@@ -38,7 +38,7 @@ Hover an item in game and press **Alt+W**. Ember copies the item and searches th
 - the three cheapest asks, with their age
 - how many listings match, and which filters were used
 
-Mixed currencies are converted with current poe.ninja rates. Without rates, only asks in the most common currency count. Currency items show poe.ninja's exchange rate instead. **Open in workbench** carries the listings into the Trade tab, where you can loosen or tighten the filters. **Trade site** opens the same search in your browser.
+Mixed currencies are converted with current poe.ninja rates. Without rates, only asks in the most common currency count. Currency items show poe.ninja's exchange rate and 7-day trend instead. Unique items copied with **Ctrl+Alt+C** also show their roll grade and 7-day poe.ninja trend when available. **Open in workbench** carries the listings into the Trade tab, where you can loosen or tighten the filters. **Trade site** opens the same search in your browser.
 
 The card does not take focus. It closes when you move the cursor well away from it, after a minute, or on ×. Results are cached for three minutes, so pressing the key again on the same item sends nothing. Searches use the trade site's public endpoints anonymously and follow its published rate limits. If the site asks Ember to wait, the card says how long and nothing is sent until then. Asking prices are not sales: check a few listings before you trade.
 
@@ -52,6 +52,7 @@ Press **Alt+D** over an item in the focused game or open the **Item workbench** 
 2. Hover a candidate and press **Alt+D**. Ember fills B from the active character’s matching saved slot. Use **Use B** to choose a different saved item, or paste B directly. Update saved slots after changing equipment. Slots use the copied English item class. This does not access private character data.
 3. Differences show A minus B for matching single-value rolls and listed defenses. Listed hit DPS uses average displayed damage times attacks per second. It excludes critical strikes, reload time, skills and passive effects. A higher number is not always better.
 4. The game’s advanced tier takes precedence. With reference lookup enabled, PoE2DB supplies normal affix families for supported item classes. Only unambiguous numeric matches are inferred. T1 denotes the highest normal bracket. Special bases, hybrid, quality-scaled or exceptional rolls may be unmatched.
+5. For unique items copied with **Ctrl+Alt+C**, Ember grades each variable roll locally against its displayed `(min–max)` range and shows the overall roll grade on the label. Downside modifiers (such as increased damage taken or cost) are scored with lower rolls higher.
 
 ### Craft
 
@@ -61,10 +62,11 @@ Inspect known affixes, possible additions at the item level and stop conditions.
 
 ### Trade
 
-- Choose the correct league. Adjust base, rarity, minimum item level, online status, currency, price ceiling and explicit stat minimums. Defaults use 80% of the displayed roll, rounded down. Every explicit modifier the trade site knows can be filtered. Modifiers marked with a triangle usually drive the price on that slot (a hand-picked list per slot, brighter for top tiers). Compare shows the same marker beside each roll.
-- **Check live listings** runs the search inside Ember and lists the cheapest online asks. Their median becomes the item's recorded estimate. **Trade site** opens the same filters in your browser. If asked to sign in there, reopen the search afterward. No credentials or session cookies are read by the app.
+- Choose the correct league. Expand **Currency exchange rates** to browse and filter league rates in Exalted or Divine Orbs with 7-day trends and sparklines from poe.ninja; click any currency row to load its daily rate history.
+- Adjust base, rarity, minimum item level, online status, currency, price ceiling and explicit stat minimums. Defaults use 80% of the displayed roll, rounded down. Every explicit modifier the trade site knows can be filtered. Modifiers marked with a triangle usually drive the price on that slot (a hand-picked list per slot, brighter for top tiers). Compare shows the same marker beside each roll.
+- **Check live listings** runs the search inside Ember and lists the cheapest online asks. Their median becomes the item's recorded estimate and is appended to **Price history**. **Trade site** opens the same filters in your browser. If asked to sign in there, reopen the search afterward. No credentials or session cookies are read by the app.
 - For rares, paste at least three comparable asking prices such as **5 ex, 8 ex, 12 ex** or paste complete English item blocks with **~price** or **~b/o** notes. Full blocks are checked against base, rarity, level, stat thresholds and price cap locally. Plain prices must already be comparable. Use a single league. Mixed units use current poe.ninja rates. The estimate shows the median, middle 50%, sample count and time. It represents listing asks, not completed sales. Small samples are flagged.
-- Use **Check price on poe.ninja** for supported unique and currency listings. Check exact variants and rolls before trading.
+- Use **Check price on poe.ninja** for supported unique and currency listings. **Price history** combines poe.ninja's 7-day trend with your locally recorded estimates for the attached item. Check exact variants and rolls before trading.
 
 ### Stash
 
@@ -98,7 +100,7 @@ Results older than three hours are left out. Raw listings, seller names and acco
 
 Settings control sharing of class, level, location and lookup terms. My build controls build sharing. The app checks the last 4 MiB of logs/Client.txt every four seconds. Turn off both log fields to stop reading it. Session counts use area loads and level-ups for the last recorded client process. Visits span characters and do not establish quest completion. The last known character may be stale after switching before a level-up.
 
-During lookup, reference sites receive requests for matched game pages, topics and league data. Explicit price checks work independently of automatic lookup. The price key, **Check live listings** and **Find bases** send the league, the base type or unique name, and the modifier filters to pathofexile.com without signing in. The trade site's modifier list is cached for three days under %LOCALAPPDATA%\EmberPoE2\Cache. OpenRouter and its selected provider receive your submitted question, up to six previous exchanges, enabled context, workbench results (if shared), reference excerpts, attached items and any selected screenshot. Model rankings are read from openrouter.ai's public rankings page without a key. Existing answers can mention earlier context. Use + to clear it. The app does not automatically include the local profile name.
+During lookup, reference sites receive requests for matched game pages, topics and league data. Explicit price checks work independently of automatic lookup. Viewing currency exchange rates or clicking a currency row for daily history sends the league (and that currency's id) to poe.ninja, cached in memory for five minutes. The price key, **Check live listings** and **Find bases** send the league, the base type or unique name, and the modifier filters to pathofexile.com without signing in. The trade site's modifier list is cached for three days under %LOCALAPPDATA%\EmberPoE2\Cache. OpenRouter and its selected provider receive your submitted question, up to six previous exchanges, enabled context, workbench results (if shared), reference excerpts, attached items and any selected screenshot. Model rankings are read from openrouter.ai's public rankings page without a key. Existing answers can mention earlier context. Use + to clear it. The app does not automatically include the local profile name.
 
 The key and saved conversation files are encrypted for your Windows account. Settings and build notes are plain JSON under %LOCALAPPDATA%\EmberPoE2. Clear the key and save to remove it. Turning off history stops saving new replies. Existing saved files remain until deleted. Raw screenshot files are never written to chat history. Answers may describe their contents.
 

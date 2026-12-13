@@ -34,10 +34,22 @@ public partial class MainWindow
         object? attached = null;
         if (item != "" && candidate != null && candidate.Raw == item)
         {
-            vault.Bands.TryGetValue(Inventory.Identity(candidate), out var saved);
+            var id = Inventory.Identity(candidate);
+            vault.Bands.TryGetValue(id, out var saved);
             var drivers = candidate.Rolls.Select(r => (r, d: Worth.Of(candidate, r))).Where(x => x.d != Worth.Demand.None)
                 .Select(x => Roll.Plain(x.r.Text) + (x.r.Tier is int t ? $" (T{t})" : "") + (x.d == Worth.Demand.Prized ? " · top tier" : ""));
-            attached = new { slot = candidate.Slot, savedEstimate = saved == null ? null : Price(saved), priceDrivers = drivers };
+            var grade = candidate.Grade();
+            var history = vault.PriceHistory.TryGetValue(id, out var hist) && hist.Count > 1
+                ? hist.TakeLast(5).Select(b => $"{Theme.Stamp(b.At)}: {b.Median:0.##} {b.Currency} ({b.Samples} asks)").ToArray()
+                : null;
+            attached = new
+            {
+                slot = candidate.Slot,
+                savedEstimate = saved == null ? null : Price(saved),
+                rollGrade = grade == null ? null : $"{grade.Score}% ({grade.Graded} variable rolls)",
+                priceHistory = history,
+                priceDrivers = drivers
+            };
         }
         var last = stashReady ? vault.History.LastOrDefault() : null;
         object? stash = last == null ? null : new { total = $"{last.Total:0.##} {last.Unit}", recorded = Theme.Stamp(last.At), unpriced = last.Missing, kinds = last.Contents.Count };

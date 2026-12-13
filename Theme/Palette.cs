@@ -107,6 +107,47 @@ public static class Theme
     }
     /// Binds a runtime element's font size to a density key, so compact mode reaches it.
     public static T Sized<T>(T element, string key) where T : FrameworkElement { element.SetResourceReference(TextBlock.FontSizeProperty, key); return element; }
+    /// Flat 1.5 px polyline sparkline (no shadow, no gradient); handles sparse early-league nulls cleanly.
+    public static Canvas Sparkline(double?[]? values, bool down, bool onPaper = false, double width = 48, double height = 16)
+    {
+        var canvas = new Canvas { Width = width, Height = height, VerticalAlignment = VerticalAlignment.Center, SnapsToDevicePixels = true };
+        var stroke = onPaper ? (down ? Palette.Oxblood : Palette.Ink) : (down ? Palette.Warn : Palette.Muted);
+        var valid = values == null ? [] : values.Select((v, i) => (v, i)).Where(x => x.v.HasValue).Select(x => (v: x.v!.Value, x.i)).ToList();
+        if (valid.Count < 2)
+        {
+            canvas.Children.Add(new Line { X1 = 2, X2 = width - 2, Y1 = height / 2, Y2 = height / 2, Stroke = onPaper ? Palette.InkRule : Palette.Edge, StrokeThickness = 1, StrokeDashArray = [2, 2] });
+            return canvas;
+        }
+        double min = valid.Min(x => x.v), max = valid.Max(x => x.v), span = max - min;
+        int first = valid[0].i, last = valid[^1].i, xSpan = Math.Max(1, last - first);
+        var pts = new PointCollection();
+        foreach (var (v, i) in valid)
+        {
+            double x = 2 + (i - first) / (double)xSpan * (width - 4);
+            double y = span < 1e-6 ? height / 2 : height - 2 - (v - min) / span * (height - 4);
+            pts.Add(new Point(x, y));
+        }
+        canvas.Children.Add(new Polyline { Points = pts, Stroke = stroke, StrokeThickness = 1.5, StrokeLineJoin = PenLineJoin.Round, StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round });
+        return canvas;
+    }
+    /// Drawn trend badge: 12 px up/down triangle paired with tabular % change (Marked Loss rule).
+    public static StackPanel Trend(decimal change, bool onPaper = false)
+    {
+        bool down = change < 0;
+        bool flat = Math.Abs(change) < 0.05m;
+        var color = onPaper ? (down ? Palette.Oxblood : Palette.Ink) : (down ? Palette.Warn : Palette.Muted);
+        var panel = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Right };
+        if (!flat)
+        {
+            var arrow = new Icon(down ? "down" : "up", 10) { Margin = new Thickness(0, 0, 4, 0), VerticalAlignment = VerticalAlignment.Center };
+            System.Windows.Documents.TextElement.SetForeground(arrow, color);
+            panel.Children.Add(arrow);
+        }
+        var text = Sized(new TextBlock { Text = flat ? "0%" : $"{change:+0.#;-0.#;0}%", Foreground = flat ? (onPaper ? Palette.InkSoft : Palette.Faint) : color, VerticalAlignment = VerticalAlignment.Center, TextAlignment = TextAlignment.Right }, "SmallSize");
+        System.Windows.Documents.Typography.SetNumeralAlignment(text, FontNumeralAlignment.Tabular);
+        panel.Children.Add(text);
+        return panel;
+    }
     public static void Density(bool compact)
     {
         var r = Application.Current.Resources;

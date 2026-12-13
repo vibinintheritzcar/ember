@@ -26,7 +26,9 @@ class TradeFixture : HttpMessageHandler
      null
     ]}
     """;
-    const string Rates = """{"core":{"primary":"divine"},"items":[{"id":"exalted","name":"Exalted Orb","detailsId":"exalted-orb"},{"id":"divine","name":"Divine Orb","detailsId":"divine-orb"},{"id":"chaos","name":"Chaos Orb","detailsId":"chaos-orb"}],"lines":[{"id":"exalted","primaryValue":0.01},{"id":"divine","primaryValue":1},{"id":"chaos","primaryValue":0.005}]}""";
+    const string Rates = """{"core":{"primary":"divine"},"items":[{"id":"exalted","name":"Exalted Orb","detailsId":"exalted-orb"},{"id":"divine","name":"Divine Orb","detailsId":"divine-orb"},{"id":"chaos","name":"Chaos Orb","detailsId":"chaos-orb"},{"id":"alch","name":"Orb of Alchemy","detailsId":"orb-of-alchemy"}],"lines":[{"id":"exalted","primaryValue":0.01,"volumePrimaryValue":8600,"sparkline":{"totalChange":-12.5,"data":[null,0,-3.2,-6.1,-8.4,-10.0,-12.5]}},{"id":"divine","primaryValue":1,"volumePrimaryValue":12400,"sparkline":{"totalChange":4.2,"data":[0,0.5,1.2,2.0,2.8,3.6,4.2]}},{"id":"chaos","primaryValue":0.005,"volumePrimaryValue":1500,"sparkline":{"totalChange":8.6,"data":[0,1.1,2.4,3.8,5.1,7.0,8.6]}},{"id":"alch","primaryValue":0.002,"volumePrimaryValue":420,"sparkline":{"totalChange":0,"data":[null,null,null,null,null,0,0]}}]}""";
+    const string ExaltedHistory = """{"core":{"primary":"divine"},"pairs":[{"id":"divine","rate":0.01,"volumePrimaryValue":8600,"history":[{"timestamp":"2026-12-10T00:00:00Z","rate":0.012,"volumePrimaryValue":4200},{"timestamp":"2026-12-11T00:00:00Z","rate":0.0115,"volumePrimaryValue":5100},{"timestamp":"2026-12-12T00:00:00Z","rate":0.0108,"volumePrimaryValue":6900},{"timestamp":"2026-12-13T00:00:00Z","rate":0.01,"volumePrimaryValue":8600}]}]}""";
+    const string UniqueAcc = """{"core":{"primary":"divine"},"lines":[{"name":"Ingenuity","baseType":"Utility Belt","primaryValue":18.5,"listingCount":64,"corrupted":false,"detailsId":"ingenuity-utility-belt","sparkLine":{"totalChange":14.2,"data":[0,2.1,5.0,7.5,9.8,12.1,14.2]}}]}""";
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage req, CancellationToken token)
     {
         var url = req.RequestUri!.ToString();
@@ -52,6 +54,8 @@ class TradeFixture : HttpMessageHandler
         }
         if (url.Contains("/api/trade2/fetch/a,b,c")) return Json(Listings, policy: "12:4:10,16:12:300");
         if (url.Contains("exchange/current/overview")) return Json(Rates);
+        if (url.Contains("exchange/current/details")) return Json(ExaltedHistory);
+        if (url.Contains("stash/current/item/overview") && url.Contains("UniqueAccessories")) return Json(UniqueAcc);
         return new HttpResponseMessage(HttpStatusCode.NotFound);
     }
 }

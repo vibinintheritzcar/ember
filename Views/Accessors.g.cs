@@ -44,6 +44,12 @@ public partial class MainWindow
     TextBlock DeltaUnit => Toolkit.DeltaUnit;
     StackPanel DeltaRows => Toolkit.DeltaRows;
     TextBlock Delta => Toolkit.Delta;
+    ContentControl GradeCard => Toolkit.GradeCard;
+    TextBlock GradeHeading => Toolkit.GradeHeading;
+    StackPanel GradeFigureRow => Toolkit.GradeFigureRow;
+    TextBlock GradeFigure => Toolkit.GradeFigure;
+    TextBlock GradeUnit => Toolkit.GradeUnit;
+    TextBlock GradeSummary => Toolkit.GradeSummary;
     Button PasteLeft => Toolkit.PasteLeft;
     StackPanel FirstItem => Toolkit.FirstItem;
     Button ClearSecond => Toolkit.ClearSecond;
@@ -95,6 +101,12 @@ public partial class MainWindow
     TextBlock Quote => Toolkit.Quote;
     Button PriceButton => Toolkit.PriceButton;
     ComboBox TradeLeague => Toolkit.TradeLeague;
+    Expander RatesExpander => Toolkit.RatesExpander;
+    TextBox RateSearch => Toolkit.RateSearch;
+    TextBlock RateSearchHint => Toolkit.RateSearchHint;
+    TextBlock RatesStatus => Toolkit.RatesStatus;
+    StackPanel RateRows => Toolkit.RateRows;
+    StackPanel RateHistory => Toolkit.RateHistory;
     TextBox TypeFilter => Toolkit.TypeFilter;
     ComboBox RarityFilter => Toolkit.RarityFilter;
     TextBox MinLevel => Toolkit.MinLevel;
@@ -107,6 +119,9 @@ public partial class MainWindow
     StackPanel LiveSection => Toolkit.LiveSection;
     TextBlock LiveBasis => Toolkit.LiveBasis;
     StackPanel LiveRows => Toolkit.LiveRows;
+    StackPanel PriceHistorySection => Toolkit.PriceHistorySection;
+    TextBlock PriceHistoryMeta => Toolkit.PriceHistoryMeta;
+    StackPanel PriceHistoryRows => Toolkit.PriceHistoryRows;
     Button ReviewPrice => Toolkit.ReviewPrice;
     TextBox Asks => Toolkit.Asks;
     Button EstimateButton => Toolkit.EstimateButton;

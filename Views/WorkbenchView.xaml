@@ -25,6 +25,13 @@
        <TextBlock x:Name="Delta" Visibility="Collapsed"/>
       </StackPanel>
      </ContentControl>
+     <ContentControl x:Name="GradeCard" Style="{StaticResource Label}" Margin="0,0,0,12" Visibility="Collapsed">
+      <StackPanel>
+       <TextBlock x:Name="GradeHeading" TextWrapping="Wrap" Margin="0,4,0,0"/>
+       <StackPanel x:Name="GradeFigureRow" Orientation="Horizontal" Margin="0,2,0,6"><TextBlock x:Name="GradeFigure" Style="{StaticResource Figure}"/><TextBlock x:Name="GradeUnit" Style="{StaticResource Unit}"/></StackPanel>
+       <ContentControl Style="{StaticResource Line}"><TextBlock x:Name="GradeSummary" TextWrapping="Wrap" LineHeight="20"/></ContentControl>
+      </StackPanel>
+     </ContentControl>
      <Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="12"/><ColumnDefinition/></Grid.ColumnDefinitions>
       <StackPanel>
        <Button x:Name="PasteLeft" Content="Paste item A"/>
@@ -94,6 +101,18 @@
      <Button x:Name="PriceButton" Content="Check price on poe.ninja" Margin="0,0,0,8" HorizontalAlignment="Left"/>
      <TextBlock Style="{StaticResource Field}" Text="League"/>
      <ComboBox x:Name="TradeLeague" SelectedValuePath="id" AutomationProperties.Name="League"/>
+     <Expander x:Name="RatesExpander" Header="Currency exchange rates" Margin="0,8,0,4">
+      <StackPanel>
+       <Grid Margin="0,4,0,4">
+        <TextBox x:Name="RateSearch" Padding="32,7,9,7" TextWrapping="NoWrap" MaxLength="60" AutomationProperties.Name="Filter currencies"/>
+        <e:Icon Kind="search" Width="16" Height="16" HorizontalAlignment="Left" Margin="11,0,0,0" IsHitTestVisible="False" TextElement.Foreground="{x:Static e:Palette.Faint}"/>
+        <TextBlock x:Name="RateSearchHint" Text="Filter currencies" Margin="33,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False" Foreground="{x:Static e:Palette.Faint}"/>
+       </Grid>
+       <TextBlock x:Name="RatesStatus" Style="{StaticResource Hint}" Margin="0,2,0,4"/>
+       <StackPanel x:Name="RateRows"/>
+       <StackPanel x:Name="RateHistory" Visibility="Collapsed" Margin="0,8,0,4"/>
+      </StackPanel>
+     </Expander>
      <TextBlock Style="{StaticResource Field}" Text="Base type and rarity"/>
      <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="3*"/><ColumnDefinition Width="2*"/></Grid.ColumnDefinitions>
       <TextBox x:Name="TypeFilter" Margin="0,6,6,4" TextWrapping="NoWrap" MaxLength="100" ToolTip="Leave blank to allow any base type" AutomationProperties.Name="Base type"/>
@@ -118,6 +137,11 @@
       <TextBlock Style="{StaticResource Section}" Text="Live listings"/>
       <TextBlock x:Name="LiveBasis" Style="{StaticResource Hint}" Margin="0,0,0,6"/>
       <StackPanel x:Name="LiveRows"/>
+     </StackPanel>
+     <StackPanel x:Name="PriceHistorySection" Visibility="Collapsed">
+      <TextBlock Style="{StaticResource Section}" Text="Price history"/>
+      <TextBlock x:Name="PriceHistoryMeta" Style="{StaticResource Hint}" Margin="0,0,0,6"/>
+      <StackPanel x:Name="PriceHistoryRows"/>
      </StackPanel>
      <TextBlock Style="{StaticResource Section}" Text="Or estimate from prices you paste"/>
      <TextBlock Style="{StaticResource Roomy}" Text="Paste at least three similar prices (8 ex, 10 ex, 12 ex) or complete English items with ~price notes. Full items use the filters above. Bare numbers use the selected currency."/>

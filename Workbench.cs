@@ -125,11 +125,14 @@ public partial class MainWindow
     {
         if (TradeLeague.SelectedValue == null) return;
         Quote.Text = ""; Asks.Clear(); ManualValue.Clear(); StackInput.Clear();
+        leagueRates = null; ratesLeague = ""; selectedRate = ""; itemQuote = null;
+        RateRows.Children.Clear(); RateHistory.Children.Clear(); RateHistory.Visibility = Visibility.Collapsed;
         vaultPath = Inventory.Location("@stash", currentLeague);
         LeagueLine.Text = "League: " + currentLeague;
         try { vault = Inventory.Read(vaultPath); stashReady = true; }
         catch { vault = new(); stashReady = false; Warn("Could not load this league’s stash. Changes disabled."); }
         DrawEstimate(); DrawStash();
+        if (RatesExpander.IsExpanded) EnsureRates();
     }
     void DrawEstimate()
     {
@@ -141,6 +144,7 @@ public partial class MainWindow
             : "Not priced yet. Check poe.ninja, or paste comparable prices below.";
         TradePending.Visibility = Shown(TradePendingText.Text != "");
         QuoteCard.Visibility = Shown(Quote.Text != "");
+        DrawPriceHistory();
     }
     void ShowBand(Band band, string suffix = "")
     {
@@ -155,6 +159,8 @@ public partial class MainWindow
         if (tradeItem == item) return;
         tradeItem = item;
         LiveSection.Visibility = Visibility.Collapsed; LiveRows.Children.Clear();
+        RatesExpander.IsExpanded = candidate == null;
+        if (RatesExpander.IsExpanded && currentLeague != "") EnsureRates();
         if (carried is { } next && next.raw == item) Dispatcher.BeginInvoke(() => { if (item == next.raw) ShowListings(next.result, true); });
         carried = null;
         Asks.Clear(); MaxPrice.Clear(); MinLevel.Clear(); ManualValue.Clear();
@@ -280,7 +286,8 @@ public partial class MainWindow
         if (result.Band != null)
         {
             ShowBand(result.Band, " · live listings");
-            if (candidate != null && stashReady) { vault.Bands[Inventory.Identity(candidate)] = result.Band; Commit(vault, vaultPath); }
+            if (candidate != null && stashReady) { vault.RecordBand(Inventory.Identity(candidate), result.Band); Commit(vault, vaultPath); }
+            DrawPriceHistory();
         }
     }
     /// One listing on glass: price, then what it is; every modifier in the tooltip.
@@ -323,7 +330,8 @@ public partial class MainWindow
             if (prices.Count < 3) throw new ArgumentException($"Matched {prices.Count} offers, skipped {skipped}. At least three matches are needed.");
             var band = Trade.Estimate(prices, unit, table);
             ShowBand(band, blocks ? $" · {skipped} skipped" : "");
-            if (candidate != null && stashReady) { vault.Bands[Inventory.Identity(candidate)] = band; Commit(vault, vaultPath); }
+            if (candidate != null && stashReady) { vault.RecordBand(Inventory.Identity(candidate), band); Commit(vault, vaultPath); }
+            DrawPriceHistory();
         }
         catch (ArgumentException ex) { Warn(ex.Message); }
         catch { Warn("Could not convert prices. Use one currency or retry."); }
@@ -429,5 +437,192 @@ public partial class MainWindow
         }
         catch { Warn("Market unavailable. The last snapshot is unchanged."); }
         finally { SnapshotButton.IsEnabled = stashReady && vault.Stash.Count > 0; }
+    }
+
+    Dictionary<string, QuoteValue>? leagueRates;
+    string ratesLeague = "", selectedRate = "";
+    bool loadingRates;
+    (string raw, string league, QuoteValue quote)? itemQuote;
+
+    async void EnsureRates()
+    {
+        var league = currentLeague;
+        if (league == "") { RatesStatus.Text = "Choose a league above to load exchange rates."; return; }
+        if (leagueRates != null && ratesLeague == league) { DrawRates(); return; }
+        if (loadingRates) return;
+        loadingRates = true;
+        RatesStatus.Text = $"Loading {league} exchange rates…";
+        RateRows.Children.Clear(); RateHistory.Children.Clear(); RateHistory.Visibility = Visibility.Collapsed;
+        try
+        {
+            var table = await knowledge.Table(league, "Currency");
+            if (league != currentLeague) return;
+            leagueRates = table; ratesLeague = league;
+            DrawRates();
+        }
+        catch { if (league == currentLeague) RatesStatus.Text = "Exchange rates unavailable right now. Re-open to retry."; }
+        finally { loadingRates = false; }
+    }
+    void FilterRates(object sender, TextChangedEventArgs e)
+    {
+        RateSearchHint.Visibility = Shown(RateSearch.Text == "");
+        DrawRates();
+    }
+    void DrawRates()
+    {
+        RateRows.Children.Clear();
+        if (leagueRates == null || leagueRates.Count == 0)
+        {
+            if (!loadingRates) RatesStatus.Text = currentLeague == "" ? "Choose a league above to load exchange rates." : "No exchange rates available for this league.";
+            return;
+        }
+        var filter = RateSearch.Text.Trim();
+        var ex = leagueRates.TryGetValue("Exalted Orb", out var exQ) && exQ.Value > 0 ? exQ.Value : 0m;
+        var items = leagueRates
+            .Where(p => filter == "" || p.Key.Contains(filter, StringComparison.OrdinalIgnoreCase))
+            .OrderByDescending(p => p.Value.Volume)
+            .ThenByDescending(p => p.Value.Value)
+            .Take(filter == "" ? 10 : 20)
+            .ToList();
+        RatesStatus.Text = items.Count == 0
+            ? $"No currencies match \"{filter}\"."
+            : $"poe.ninja · {ratesLeague} · {leagueRates.Count} currencies · click a row for daily history";
+        foreach (var (name, q) in items)
+        {
+            bool active = name.Equals(selectedRate, StringComparison.OrdinalIgnoreCase);
+            var row = new DockPanel { Background = Brushes.Transparent, Margin = new Thickness(0, 1, 0, 1) };
+            string rateText = FormatRate(q.Value, ex, name);
+            var rate = Theme.Sized(new TextBlock { Text = rateText, FontWeight = FontWeights.SemiBold, TextAlignment = TextAlignment.Right, MinWidth = 66, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 0, 0) }, "SmallSize");
+            System.Windows.Documents.Typography.SetNumeralAlignment(rate, FontNumeralAlignment.Tabular);
+            DockPanel.SetDock(rate, Dock.Right); row.Children.Add(rate);
+            if (q.Change is decimal ch)
+            {
+                var trendBox = new Border { Width = 56, Margin = new Thickness(6, 0, 0, 0), Child = Theme.Trend(ch) };
+                DockPanel.SetDock(trendBox, Dock.Right); row.Children.Add(trendBox);
+                var spark = Theme.Sparkline(q.Sparkline, ch < 0, false, 40, 14);
+                spark.Margin = new Thickness(6, 0, 0, 0);
+                spark.SetResourceReference(VisibilityProperty, "RoomyVis");
+                DockPanel.SetDock(spark, Dock.Right); row.Children.Add(spark);
+            }
+            var label = Theme.Sized(new TextBlock { Text = name, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center }, "BodySize");
+            row.Children.Add(label);
+            var btn = new Button
+            {
+                Content = row,
+                HorizontalContentAlignment = HorizontalAlignment.Stretch,
+                Background = active ? Palette.AmberTint : Brushes.Transparent,
+                BorderBrush = active ? Palette.Amber : Palette.Seam,
+                BorderThickness = active ? new Thickness(3, 0, 0, 0) : new Thickness(0, 0, 0, 1),
+                Padding = new Thickness(active ? 5 : 2, 5, 2, 5),
+                Margin = new Thickness(0)
+            };
+            btn.Click += (_, _) => SelectRate(name, q);
+            RateRows.Children.Add(btn);
+        }
+    }
+    static string FormatRate(decimal divines, decimal exaltedInDivine, string currencyName = "")
+    {
+        if (currencyName.Equals("Divine Orb", StringComparison.OrdinalIgnoreCase) && exaltedInDivine > 0)
+            return (1m / exaltedInDivine).ToString("0.#", CultureInfo.InvariantCulture) + " ex";
+        if (currencyName.Equals("Exalted Orb", StringComparison.OrdinalIgnoreCase) || divines >= 1 || exaltedInDivine <= 0)
+            return divines.ToString(divines < 0.1m ? "0.####" : divines < 10 ? "0.##" : "0.#", CultureInfo.InvariantCulture) + " div";
+        var ex = divines / exaltedInDivine;
+        return ex.ToString(ex < 10 ? "0.##" : "0.#", CultureInfo.InvariantCulture) + " ex";
+    }
+    async void SelectRate(string name, QuoteValue quote)
+    {
+        if (selectedRate.Equals(name, StringComparison.OrdinalIgnoreCase))
+        {
+            selectedRate = ""; RateHistory.Visibility = Visibility.Collapsed; RateHistory.Children.Clear(); DrawRates(); return;
+        }
+        selectedRate = name; DrawRates();
+        RateHistory.Visibility = Visibility.Visible; RateHistory.Children.Clear();
+        if (string.IsNullOrEmpty(quote.DetailsId))
+        {
+            RateHistory.Children.Add(new TextBlock { Text = $"No daily history available for {name}.", Style = (Style)FindResource("Hint") });
+            return;
+        }
+        var league = currentLeague;
+        RateHistory.Children.Add(new TextBlock { Text = $"Loading {name} daily history…", Style = (Style)FindResource("Hint") });
+        try
+        {
+            var points = await knowledge.CurrencyHistory(league, quote.DetailsId);
+            if (league != currentLeague || !selectedRate.Equals(name, StringComparison.OrdinalIgnoreCase)) return;
+            RateHistory.Children.Clear();
+            var head = new DockPanel { Margin = new Thickness(0, 0, 0, 4) };
+            if (quote.Change is decimal ch)
+            {
+                var trend = Theme.Trend(ch); DockPanel.SetDock(trend, Dock.Right); head.Children.Add(trend);
+            }
+            head.Children.Add(Theme.Sized(new TextBlock { Text = $"{name} · daily history", FontWeight = FontWeights.SemiBold }, "SmallSize"));
+            RateHistory.Children.Add(head);
+            if (points.Count == 0)
+            {
+                RateHistory.Children.Add(new TextBlock { Text = "No daily history points recorded yet.", Style = (Style)FindResource("Hint") });
+                return;
+            }
+            var ex = leagueRates != null && leagueRates.TryGetValue("Exalted Orb", out var exQ) && exQ.Value > 0 ? exQ.Value : 0m;
+            foreach (var pt in points.AsEnumerable().Reverse().Take(7))
+            {
+                var r = new DockPanel { Margin = new Thickness(0, 2, 0, 2) };
+                var val = Theme.Sized(new TextBlock { Text = FormatRate(pt.Rate, ex, name), FontWeight = FontWeights.Medium, TextAlignment = TextAlignment.Right }, "SmallSize");
+                System.Windows.Documents.Typography.SetNumeralAlignment(val, FontNumeralAlignment.Tabular);
+                DockPanel.SetDock(val, Dock.Right); r.Children.Add(val);
+                var meta = pt.Timestamp == DateTime.MinValue ? "" : pt.Timestamp.ToString("MMM d", CultureInfo.CurrentCulture);
+                if (pt.Volume > 0) meta += $" · vol {pt.Volume:0.#} div";
+                r.Children.Add(Theme.Sized(new TextBlock { Text = meta, Foreground = Palette.Muted }, "SmallSize"));
+                RateHistory.Children.Add(r);
+            }
+        }
+        catch
+        {
+            if (league == currentLeague && selectedRate.Equals(name, StringComparison.OrdinalIgnoreCase))
+            {
+                RateHistory.Children.Clear();
+                RateHistory.Children.Add(new TextBlock { Text = $"Could not load daily history for {name}.", Style = (Style)FindResource("Hint") });
+            }
+        }
+    }
+    void DrawPriceHistory()
+    {
+        PriceHistoryRows.Children.Clear();
+        var history = candidate != null && vault.PriceHistory.TryGetValue(Inventory.Identity(candidate), out var list) ? list : [];
+        QuoteValue? q = itemQuote is { } iq && iq.raw == item && iq.league == currentLeague ? iq.quote : null;
+        if (q == null && candidate is { Rarity: "Currency" or "Stackable Currency" } && leagueRates != null && leagueRates.TryGetValue(candidate.Title, out var cr)) q = cr;
+        bool hasTrend = q?.Change != null;
+        bool hasLocal = history.Count > 0;
+        PriceHistorySection.Visibility = Shown(hasTrend || hasLocal);
+        if (!hasTrend && !hasLocal) return;
+        PriceHistoryMeta.Text = hasTrend && hasLocal
+            ? "7-day poe.ninja trend and your recorded checks"
+            : hasTrend ? $"7-day trend on poe.ninja · {currentLeague}" : $"{history.Count} recorded {(history.Count == 1 ? "check" : "checks")} in {currentLeague}";
+        if (hasTrend && q!.Change is decimal ch)
+        {
+            var row = new DockPanel { Margin = new Thickness(0, 2, 0, 6) };
+            var trend = Theme.Trend(ch); DockPanel.SetDock(trend, Dock.Right); row.Children.Add(trend);
+            var spark = Theme.Sparkline(q.Sparkline, ch < 0, false, 56, 16);
+            spark.Margin = new Thickness(8, 0, 8, 0);
+            DockPanel.SetDock(spark, Dock.Right); row.Children.Add(spark);
+            row.Children.Add(Theme.Sized(new TextBlock { Text = "7-day movement", Foreground = Palette.Muted, VerticalAlignment = VerticalAlignment.Center }, "SmallSize"));
+            PriceHistoryRows.Children.Add(row);
+        }
+        for (int i = history.Count - 1; i >= Math.Max(0, history.Count - 8); i--)
+        {
+            var b = history[i];
+            var prev = i > 0 ? history[i - 1] : null;
+            var row = new DockPanel { Margin = new Thickness(0, 3, 0, 3) };
+            var price = Theme.Sized(new TextBlock { Text = $"{b.Median:0.##} {b.Currency}", FontWeight = FontWeights.SemiBold, TextAlignment = TextAlignment.Right }, "SmallSize");
+            System.Windows.Documents.Typography.SetNumeralAlignment(price, FontNumeralAlignment.Tabular);
+            DockPanel.SetDock(price, Dock.Right); row.Children.Add(price);
+            if (prev != null && prev.Currency == b.Currency && prev.Median > 0 && prev.Median != b.Median)
+            {
+                var diffPct = Math.Round((b.Median - prev.Median) / prev.Median * 100m, 1);
+                var delta = Theme.Trend(diffPct);
+                delta.Margin = new Thickness(8, 0, 8, 0);
+                DockPanel.SetDock(delta, Dock.Right); row.Children.Add(delta);
+            }
+            row.Children.Add(Theme.Sized(new TextBlock { Text = $"{Theme.Stamp(b.At)} · {b.Samples} asks", Foreground = Palette.Muted, TextTrimming = TextTrimming.CharacterEllipsis }, "SmallSize"));
+            PriceHistoryRows.Children.Add(row);
+        }
     }
 }

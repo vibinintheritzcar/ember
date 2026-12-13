@@ -48,6 +48,7 @@ public partial class MainWindow
         foreach (var b in new[] { CompareAction, ModAction, CraftAction, MarketAction }) b.Click += Prepare;
         SaveA.Click += SaveSlot; SaveRing.Click += SaveSlot;
         PriceButton.Click += Price; TradeLeague.SelectionChanged += TradeChanged; OpenSearch.Click += OpenTrade; LiveButton.Click += CheckLive; BaseButton.Click += FindBases;
+        RateSearch.TextChanged += FilterRates; RatesExpander.Expanded += (_, _) => EnsureRates();
         BaseRarity.ItemsSource = new[] { "Normal", "Magic", "Either" }.Select(x => new Option(x, x)); BaseRarity.SelectedIndex = 0;
         ReviewPrice.Click += ReadImage; ReviewStacks.Click += ReadImage;
         EstimateButton.Click += EstimateRare;

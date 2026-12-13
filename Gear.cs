@@ -21,6 +21,8 @@ public record Roll(string Text, string Side = "", string Name = "", int? Tier = 
         return Key(Interval.Replace(template, "0")) == Key(Text) && limits.Count > 0 && limits.Count == vals.Length && limits.Select((m, i) => decimal.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture) <= vals[i] && decimal.Parse(m.Groups[2].Value, CultureInfo.InvariantCulture) >= vals[i]).All(x => x);
     }
 }
+public record RollGrade(Roll Roll, int Percent, decimal Value, decimal Min, decimal Max, bool Inverted);
+public record ItemGrade(int Score, int Graded, int Total, List<RollGrade> Rolls);
 public record Affix(string Family, string Side, string Name, int Level, string Pattern, int Tier);
 public record Gear(string Raw, string Title, string Base, string Rarity, string Class, int Level, int Quantity, List<Roll> Rolls)
 {
@@ -80,6 +82,47 @@ public record Gear(string Raw, string Title, string Base, string Rarity, string 
             var a = found[0]; return r with { Side = a.Side, Name = a.Name, Tier = r.Tier ?? a.Tier, Range = Roll.Ranges(a.Pattern), Group = r.Group == "" ? a.Family : r.Group };
         }
         return this with { Rolls = Rolls.Select(ResolveOne).ToList() };
+    }
+    static readonly Regex RollInterval = new(@"\((-?\d+(?:\.\d+)?)\s*[-–—]\s*(-?\d+(?:\.\d+)?)\)");
+    static readonly Regex SignedNumber = new(@"-?\d+(?:\.\d+)?");
+    static readonly Regex InvertedStat = new(@"(?i)(?:increased|more)\s+(?:\w+\s+){0,3}(?:damage taken|cost|cooldown|attribute requirements|mana cost|life cost|spirit reservation)|(?:reduced|less)\s+(?:maximum life|maximum mana|energy shield|armour|evasion|movement speed|attack speed|cast speed|rarity|resistances?)");
+    /// Local roll grading for unique items copied with Ctrl+Alt+C (which includes exact min–max roll intervals).
+    public ItemGrade? Grade()
+    {
+        if (Rarity != "Unique") return null;
+        var graded = new List<RollGrade>();
+        int total = 0;
+        foreach (var r in Rolls)
+        {
+            if (r.Side.ToLowerInvariant() is "enchant" or "rune") continue;
+            total++;
+            var limits = RollInterval.Matches(r.Text);
+            if (limits.Count == 0) continue;
+            var plain = Roll.Plain(r.Text);
+            var nums = SignedNumber.Matches(plain).Select(m => decimal.TryParse(m.Value, CultureInfo.InvariantCulture, out var d) ? d : 0m).ToArray();
+            if (nums.Length < limits.Count) continue;
+            bool inverted = InvertedStat.IsMatch(plain);
+            var scores = new List<decimal>();
+            decimal firstVal = 0, firstMin = 0, firstMax = 0;
+            for (int i = 0; i < limits.Count; i++)
+            {
+                if (!decimal.TryParse(limits[i].Groups[1].Value, CultureInfo.InvariantCulture, out var lo)) continue;
+                if (!decimal.TryParse(limits[i].Groups[2].Value, CultureInfo.InvariantCulture, out var hi)) continue;
+                var min = Math.Min(lo, hi); var max = Math.Max(lo, hi);
+                if (max <= min) continue;
+                var val = nums[i];
+                var pct = Math.Clamp((val - min) / (max - min), 0m, 1m);
+                if (inverted) pct = 1m - pct;
+                if (scores.Count == 0) { firstVal = val; firstMin = min; firstMax = max; }
+                scores.Add(pct);
+            }
+            if (scores.Count == 0) continue;
+            int rollPct = (int)Math.Round(scores.Average() * 100m, MidpointRounding.AwayFromZero);
+            graded.Add(new(r, rollPct, firstVal, firstMin, firstMax, inverted));
+        }
+        if (graded.Count == 0) return null;
+        int overall = (int)Math.Round(graded.Average(g => (double)g.Percent), MidpointRounding.AwayFromZero);
+        return new(overall, graded.Count, total, graded);
     }
     public Dictionary<string, decimal> Properties()
     {

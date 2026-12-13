@@ -92,6 +92,17 @@ public partial class MainWindow
             if (original != item || league != currentLeague) return;
             Quote.Text = source == null ? "No exact quote for this item and league. Check comparable listings." : source.Text + "\n";
             if (source != null) Quote.Inlines.Add(RichAnswer.Link(source.Title, source.Url));
+            try
+            {
+                var cat = Knowledge.Category(original);
+                var table = await knowledge.Table(league, cat);
+                if (original == item && league == currentLeague && table.TryGetValue(Context.ItemTitle(original), out var q))
+                {
+                    itemQuote = (original, league, q);
+                    DrawPriceHistory();
+                }
+            }
+            catch { }
         }
         catch { if (original == item) Quote.Text = "Quote unavailable. Try again later."; }
         finally { PriceButton.IsEnabled = item != ""; }
@@ -114,9 +125,28 @@ public partial class MainWindow
             target.Children.Add(Line(data.Title, true));
             target.Children.Add(new TextBlock { Text = (target == SecondItem && savedSlot != null ? "Equipped " + savedSlot.ToLowerInvariant() + " · " : "") + data.Rarity + (data.Title == data.Base ? "" : " · " + data.Base) + (data.Level > 0 ? " · iLvl " + data.Level : ""), Style = (Style)FindResource("Hint") });
             foreach (var property in data.Properties()) target.Children.Add(Line($"{property.Value:0.##} {property.Key}", true));
+            var graded = data.Grade()?.Rolls.ToDictionary(g => g.Roll, g => g);
             foreach (var roll in data.Rolls.Take(30))
             {
-                if (Worth.Mark(data, roll) is { } mark) { var marked = new DockPanel(); DockPanel.SetDock(mark, Dock.Right); marked.Children.Add(mark); marked.Children.Add(Line(Roll.Plain(roll.Text))); target.Children.Add(marked); }
+                if (graded != null && graded.TryGetValue(roll, out var rg))
+                {
+                    var row = new DockPanel();
+                    var pct = Theme.Sized(new TextBlock
+                    {
+                        Text = rg.Percent + "%",
+                        Foreground = rg.Percent >= 80 ? Palette.Text : Palette.Muted,
+                        FontWeight = rg.Percent >= 80 ? FontWeights.SemiBold : FontWeights.Normal,
+                        TextAlignment = TextAlignment.Right,
+                        VerticalAlignment = VerticalAlignment.Top,
+                        Margin = new Thickness(8, 2, 0, 0),
+                        ToolTip = $"Rolled {rg.Value:0.##} in {rg.Min:0.##}–{rg.Max:0.##}" + (rg.Inverted ? " (lower is better)" : "")
+                    }, "SmallSize");
+                    Typography.SetNumeralAlignment(pct, FontNumeralAlignment.Tabular);
+                    DockPanel.SetDock(pct, Dock.Right); row.Children.Add(pct);
+                    row.Children.Add(Line(Roll.Plain(roll.Text)));
+                    target.Children.Add(row);
+                }
+                else if (Worth.Mark(data, roll) is { } mark) { var marked = new DockPanel(); DockPanel.SetDock(mark, Dock.Right); marked.Children.Add(mark); marked.Children.Add(Line(Roll.Plain(roll.Text))); target.Children.Add(marked); }
                 else target.Children.Add(Line(Roll.Plain(roll.Text)));
                 if (roll.Label != "") target.Children.Add(new TextBlock { Text = roll.Label.Replace("Range ", "Range\u00A0").Replace("–", "\u2060–\u2060"), Style = (Style)FindResource("Hint"), Foreground = Palette.Faint });
                 if (target == FirstItem && ItemData.Explain(roll.Text) is { Length: > 0 } hint) target.Children.Add(new TextBlock { Text = hint, Style = (Style)FindResource("Hint") });
@@ -127,6 +157,19 @@ public partial class MainWindow
         var delta = candidate != null && other != null ? Gear.Delta(candidate, other) : "";
         Delta.Text = delta == "" ? "" : "A versus B · listed changes\n" + delta;
         DrawDelta(delta);
+        if (candidate is { Rarity: "Unique" } uniq && DeltaCard.Visibility != Visibility.Visible)
+        {
+            var g = uniq.Grade();
+            GradeHeading.Text = $"UNIQUE ROLL GRADE · {uniq.Title}".ToUpperInvariant();
+            GradeFigure.Text = g == null ? "" : g.Score.ToString();
+            GradeUnit.Text = g == null ? "" : "PERCENT";
+            GradeFigureRow.Visibility = Shown(g != null);
+            GradeSummary.Text = g == null
+                ? "No roll ranges in copied text. Copy with Ctrl+Alt+C in game to grade unique rolls."
+                : $"{g.Graded} of {g.Total} modifiers have variable rolls · copied with Ctrl+Alt+C";
+            GradeCard.Visibility = Visibility.Visible;
+        }
+        else GradeCard.Visibility = Visibility.Collapsed;
         RollStatus.Text = ""; RollStatus.Visibility = Visibility.Collapsed;
         PasteRight.IsEnabled = item != "";
         CompareAction.IsEnabled = item != "" && comparison != "";

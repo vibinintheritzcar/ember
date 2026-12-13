@@ -106,7 +106,30 @@ class DesktopCheck : HttpMessageHandler
             Click("BaseButton"); until = DateTime.UtcNow.AddSeconds(5);
             while (Find<StackPanel>("BaseRows").Children.Count == 0 && DateTime.UtcNow < until) { Tick(); Thread.Sleep(20); }
             if (Find<StackPanel>("BaseRows").Children.Count != 3 || !trade.LastSearch.Contains("\"option\":\"normal\"") || !trade.LastSearch.Contains("\"min\":75")) throw new Exception("Base search " + Find<TextBlock>("BaseBasis").Text);
-            Click("Tab1"); Tick(); Find<FrameworkElement>("BaseRows").BringIntoView(); Tick(); Render("craft-bases"); Click("Tab0");
+            Click("Tab1"); Tick(); Find<FrameworkElement>("BaseRows").BringIntoView(); Tick(); Render("craft-bases");
+            // M3: Price history (local recorded checkpoints), currency exchange rates + daily history, and unique roll grading.
+            Click("Tab2"); Tick();
+            if (!Find<FrameworkElement>("PriceHistorySection").IsVisible || Find<StackPanel>("PriceHistoryRows").Children.Count == 0) throw new Exception("Price history section");
+            Find<FrameworkElement>("PriceHistorySection").BringIntoView(); Tick(); Render("price-history");
+            Find<Expander>("RatesExpander").IsExpanded = true;
+            until = DateTime.UtcNow.AddSeconds(5);
+            while (Find<StackPanel>("RateRows").Children.Count == 0 && DateTime.UtcNow < until) { Tick(); Thread.Sleep(20); }
+            if (Find<StackPanel>("RateRows").Children.Count < 3) throw new Exception("Currency rates rows");
+            Find<StackPanel>("RateRows").Children.OfType<Button>().First(b => ((TextBlock)((DockPanel)b.Content).Children[^1]).Text == "Exalted Orb").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            until = DateTime.UtcNow.AddSeconds(5);
+            while (Find<StackPanel>("RateHistory").Children.Count < 4 && DateTime.UtcNow < until) { Tick(); Thread.Sleep(20); }
+            Tick();
+            if (!Find<FrameworkElement>("RateHistory").IsVisible || Find<StackPanel>("RateHistory").Children.Count < 4) throw new Exception("Currency daily history");
+            Find<FrameworkElement>("RatesExpander").BringIntoView(); Tick(); Render("currency-rates");
+            // Unique roll grading in Compare
+            Click("Tab0");
+            Private("SetItem", "Item Class: Belts\nRarity: Unique\nIngenuity\nUtility Belt\n--------\nItem Level: 82\n--------\n{ Unique Modifier }\n+72(40-80)% increased bonuses gained from Equipped Rings\n{ Unique Modifier }\n12(10-20)% increased Damage taken");
+            Private("DrawItems"); Tick();
+            if (!Find<FrameworkElement>("GradeCard").IsVisible || Find<TextBlock>("GradeFigure").Text != "80") throw new Exception("Unique grade card " + Find<TextBlock>("GradeFigure").Text);
+            Render("unique-grade");
+            // Restore original rare ring for remaining checks
+            Private("SetItem", "Item Class: Rings\nRarity: Rare\nTest Ring\nGold Ring\n--------\n+50 to maximum Life\n+10% to Fire Resistance");
+            Private("DrawItems"); Tick();
             game.Target = 0; panel.Close();
             Click("CraftAction"); if (!input.Text.Contains("crafting")) throw new Exception("Craft");
             Click("ToolsButton"); Click("ModAction"); if (!input.Text.Contains("modifier")) throw new Exception("Mods");
@@ -161,6 +184,8 @@ class DesktopCheck : HttpMessageHandler
             if (small != null) { small.Left = -3000; Tick(); small.UpdateLayout(); var b = new RenderTargetBitmap((int)small.ActualWidth, (int)small.ActualHeight, 96, 96, PixelFormats.Pbgra32); b.Render(small); var en = new PngBitmapEncoder(); en.Frames.Add(BitmapFrame.Create(b)); using (var f = File.Create("obj/price-card-compact.png")) en.Save(f); small.Close(); }
             game.Target = 0; fake.Close();
             Click("Setup"); Tick(); Find<FrameworkElement>("PriceKey").BringIntoView(); Tick(); Render("settings-keys-compact"); Click("CloseSettings");
+            // Compact currency rates check
+            Click("ToolsButton"); Click("Tab2"); Find<Expander>("RatesExpander").IsExpanded = true; Tick(); Find<FrameworkElement>("RatesExpander").BringIntoView(); Tick(); Render("currency-rates-compact");
             SendMessage(hwnd, 0x312, 1, 0); Tick();
             var orb = (Window)typeof(MainWindow).GetField("orb", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(win);
             if (win.IsVisible || orb == null || !orb.IsVisible) throw new Exception("Floating button");

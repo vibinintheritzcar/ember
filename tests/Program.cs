@@ -180,6 +180,23 @@ class Check : HttpMessageHandler
         if (win.IsVisible) throw new Exception();
         win.Show();
         if (((ListBox)win.FindName("Model")).Items.Count < 10) throw new Exception();
+        // Unique item roll grading (Ctrl+Alt+C ranges, dual ranges, inverted downside stats, plain Ctrl+C fallback)
+        var uniqueAdv = Gear.Read("Item Class: Belts\nRarity: Unique\nIngenuity\nUtility Belt\n--------\nItem Level: 82\n--------\n{ Unique Modifier }\n+72(40-80)% increased bonuses gained from Equipped Rings\n{ Unique Modifier }\nAdds 14(10-15) to 28(20-30) Fire Damage\n{ Unique Modifier }\n12(10-20)% increased Damage taken\n{ Unique Modifier }\nCannot be Frozen");
+        var grade = uniqueAdv.Grade() ?? throw new Exception("Unique grade missing");
+        if (grade.Graded != 3 || grade.Total != 4 || grade.Rolls[0].Percent != 80 || grade.Rolls[1].Percent != 80 || grade.Rolls[2].Percent != 80 || !grade.Rolls[2].Inverted || grade.Score != 80)
+            throw new Exception($"Unique grade math: {grade.Score} ({grade.Graded}/{grade.Total})");
+        if (Gear.Read("Item Class: Belts\nRarity: Unique\nIngenuity\nUtility Belt\n--------\n+72% increased bonuses gained from Equipped Rings").Grade() != null)
+            throw new Exception("Plain unique should not grade without ranges");
+        if (Gear.Read("Item Class: Rings\nRarity: Rare\nTest Ring\nGold Ring\n--------\n+50(40-60) to maximum Life").Grade() != null)
+            throw new Exception("Rare should not receive unique grade");
+        // Local price history recording and deduplication
+        var histStore = new Inventory();
+        var t0 = DateTime.Now.AddHours(-2);
+        histStore.RecordBand("item1", new Band(8, 10, 12, 5, "exalted") { At = t0 });
+        histStore.RecordBand("item1", new Band(8, 10, 12, 5, "exalted") { At = t0.AddMinutes(3) }); // dedup within 10 min
+        histStore.RecordBand("item1", new Band(11, 13, 15, 7, "exalted") { At = t0.AddHours(1) });
+        if (histStore.PriceHistory["item1"].Count != 2 || histStore.Bands["item1"].Median != 13)
+            throw new Exception("PriceHistory dedup/record failed");
         app.Shutdown();
         Console.WriteLine("PASS");
     }

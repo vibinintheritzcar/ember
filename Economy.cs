@@ -6,13 +6,23 @@ using System.Security.Cryptography;
 using System.Text;
 namespace Ember;
 
-public record QuoteValue(decimal Value, string Unit, int Count = 0);
+public record QuoteValue(decimal Value, string Unit, int Count = 0, decimal? Change = null, double?[]? Sparkline = null, decimal Volume = 0, string DetailsId = "");
+public record RatePoint(DateTime Timestamp, decimal Rate, decimal Volume = 0);
 public sealed partial class Knowledge
 {
     public async Task<string[]> Leagues(CancellationToken ct = default)
     {
         using var state = JsonDocument.Parse(await Get(Ninja + "api/data/index-state", ct));
         return state.RootElement.GetProperty("economyLeagues").EnumerateArray().Select(l => l.GetProperty("name").GetString()!).ToArray();
+    }
+    static (decimal? change, double?[]? points) ReadSparkline(JsonElement line)
+    {
+        if (!line.TryGetProperty("sparkline", out var spark) && !line.TryGetProperty("sparkLine", out spark) || spark.ValueKind != JsonValueKind.Object) return (null, null);
+        decimal? change = spark.TryGetProperty("totalChange", out var tc) && tc.ValueKind == JsonValueKind.Number && tc.TryGetDecimal(out var c) ? c : null;
+        double?[]? points = null;
+        if (spark.TryGetProperty("data", out var data) && data.ValueKind == JsonValueKind.Array)
+            points = data.EnumerateArray().Select(e => e.ValueKind == JsonValueKind.Number && e.TryGetDouble(out var d) ? (double?)d : null).ToArray();
+        return (change, points);
     }
     public async Task<Dictionary<string, QuoteValue>> Table(string league, string category, CancellationToken ct = default)
     {
@@ -23,17 +33,54 @@ public sealed partial class Knowledge
         var unit = root.GetProperty("core").GetProperty("primary").GetString()!;
         var result = new Dictionary<string, QuoteValue>(StringComparer.OrdinalIgnoreCase);
         var names = new Dictionary<string, string>();
-        if (category == "Currency") foreach (var i in root.GetProperty("items").EnumerateArray()) names[i.GetProperty("id").ToString()] = i.GetProperty("name").ToString();
+        var details = new Dictionary<string, string>();
+        if (category == "Currency") foreach (var i in root.GetProperty("items").EnumerateArray())
+        {
+            var id = i.GetProperty("id").ToString();
+            names[id] = i.GetProperty("name").ToString();
+            if (i.TryGetProperty("detailsId", out var did) && did.ValueKind == JsonValueKind.String) details[id] = did.GetString()!;
+        }
         foreach (var line in root.GetProperty("lines").EnumerateArray())
         {
             if (!line.TryGetProperty("primaryValue", out var price) || price.ValueKind != JsonValueKind.Number || !price.TryGetDecimal(out var amount) || amount <= 0) continue;
-            var name = category == "Currency" ? names.GetValueOrDefault(line.GetProperty("id").ToString()) : line.GetProperty("name").GetString();
+            var rawId = line.TryGetProperty("id", out var idEl) ? idEl.ToString() : "";
+            var name = category == "Currency" ? names.GetValueOrDefault(rawId) : line.GetProperty("name").GetString();
             if (string.IsNullOrEmpty(name)) continue;
             if (line.TryGetProperty("corrupted", out var corrupted) && corrupted.ValueKind == JsonValueKind.True) continue;
-            var listings = line.TryGetProperty("listingCount", out var count) ? count.GetInt32() : 0;
-            if (!result.TryGetValue(name, out var previous) || previous.Count < listings) result[name] = new(amount, unit, listings);
+            var listings = line.TryGetProperty("listingCount", out var count) && count.TryGetInt32(out var lc) ? lc : 0;
+            var volume = line.TryGetProperty("volumePrimaryValue", out var vol) && vol.ValueKind == JsonValueKind.Number && vol.TryGetDecimal(out var v) ? v : 0m;
+            var detailsId = category == "Currency" ? details.GetValueOrDefault(rawId, "") : (line.TryGetProperty("detailsId", out var d) && d.ValueKind == JsonValueKind.String ? d.GetString()! : "");
+            var (change, spark) = ReadSparkline(line);
+            if (!result.TryGetValue(name, out var previous) || previous.Count < listings) result[name] = new(amount, unit, listings, change, spark, volume, detailsId);
         }
         return result;
+    }
+    /// Daily rate history for one currency on poe.ninja's exchange, cached for five minutes.
+    public async Task<List<RatePoint>> CurrencyHistory(string league, string detailsId, CancellationToken ct = default)
+    {
+        if (string.IsNullOrWhiteSpace(league) || string.IsNullOrWhiteSpace(detailsId)) return [];
+        var url = Ninja + "api/economy/exchange/current/details?league=" + Uri.EscapeDataString(league) + "&type=Currency&id=" + Uri.EscapeDataString(detailsId);
+        using var doc = JsonDocument.Parse(await Get(url, ct));
+        var root = doc.RootElement;
+        if (!root.TryGetProperty("pairs", out var pairs) || pairs.ValueKind != JsonValueKind.Array) return [];
+        var primary = root.TryGetProperty("core", out var core) && core.TryGetProperty("primary", out var pr) ? pr.GetString() ?? "divine" : "divine";
+        JsonElement? chosen = null;
+        foreach (var pair in pairs.EnumerateArray())
+        {
+            if (pair.TryGetProperty("id", out var pid) && pid.GetString() == primary) { chosen = pair; break; }
+            chosen ??= pair;
+        }
+        if (chosen is not { } target || !target.TryGetProperty("history", out var history) || history.ValueKind != JsonValueKind.Array) return [];
+        var points = new List<RatePoint>();
+        foreach (var h in history.EnumerateArray())
+        {
+            if (!h.TryGetProperty("rate", out var r) || r.ValueKind != JsonValueKind.Number || !r.TryGetDecimal(out var rate) || rate <= 0) continue;
+            var ts = h.TryGetProperty("timestamp", out var t) && DateTime.TryParse(t.GetString(), CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out var dt) ? dt.ToLocalTime() : DateTime.MinValue;
+            var vol = h.TryGetProperty("volumePrimaryValue", out var v) && v.ValueKind == JsonValueKind.Number && v.TryGetDecimal(out var dv) ? dv : 0m;
+            points.Add(new(ts, rate, vol));
+        }
+        points.Sort((a, b) => a.Timestamp.CompareTo(b.Timestamp));
+        return points;
     }
 }
 
@@ -159,6 +206,17 @@ public class Inventory
     public List<Holding> Stash { get; set; } = [];
     public List<Snapshot> History { get; set; } = [];
     public Dictionary<string, Band> Bands { get; set; } = [];
+    public Dictionary<string, List<Band>> PriceHistory { get; set; } = [];
+    public void RecordBand(string identity, Band band)
+    {
+        Bands[identity] = band;
+        if (!PriceHistory.TryGetValue(identity, out var list)) PriceHistory[identity] = list = [];
+        var last = list.LastOrDefault();
+        if (last != null && last.Median == band.Median && last.Currency == band.Currency && last.Samples == band.Samples && (band.At - last.At).TotalMinutes < 10)
+            list[^1] = band;
+        else list.Add(band);
+        if (list.Count > 20) list.RemoveRange(0, list.Count - 20);
+    }
     public static string Location(string character, string league)
     {
         var key = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(character + "\0" + league)));

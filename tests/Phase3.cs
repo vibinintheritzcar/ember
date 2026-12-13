@@ -37,6 +37,9 @@ class Phase3
         var rates = know.Table(league, "Currency").GetAwaiter().GetResult();
         var uniques = know.Table(league, "UniqueAccessories").GetAwaiter().GetResult();
         Check(rates["Divine Orb"].Value == 1 && rates["Exalted Orb"].Value > 0 && uniques["Headhunter"].Value > 0, "live markets");
+        Check(rates["Exalted Orb"].DetailsId != "" && rates["Exalted Orb"].Change != null, "live currency trend");
+        var exHistory = know.CurrencyHistory(league, rates["Exalted Orb"].DetailsId).GetAwaiter().GetResult();
+        Check(exHistory.Count > 0 && exHistory[0].Rate > 0, "live currency daily history");
         // Live trade API: anonymous search + fetch of the cheapest listings, converted through poe.ninja rates.
         var market = new Market(new HttpClient(), Path.Combine(Path.GetTempPath(), "ember-trade-test"));
         var index = market.Stats().GetAwaiter().GetResult();

@@ -54,7 +54,9 @@ public partial class MainWindow
                 // Currency trades on the exchange: poe.ninja's rate is the honest figure.
                 if (rates == null || !rates.TryGetValue(gear.Title, out var quote)) { ShowCard(title, "", "", ["No exchange rate for this currency in " + league + "."], "poe.ninja exchange", []); return; }
                 var (value, unit) = Readable(quote.Value, rates);
-                ShowCard(title, value, unit, [$"Each, on the currency exchange · {gear.Quantity} in this stack"], $"poe.ninja · {league}", []);
+                var lines = new List<object> { $"Each, on the currency exchange · {gear.Quantity} in this stack" };
+                if (quote.Change is decimal ch) lines.Add(TrendRow("7-day trend", ch, quote.Sparkline, onPaper: true));
+                ShowCard(title, value, unit, lines, $"poe.ninja · {league}", []);
                 return;
             }
             var result = await Prices.Check(gear, league, rates, source.Token);
@@ -66,10 +68,21 @@ public partial class MainWindow
                 return;
             }
             var band = result.Band;
-            var lines = new List<string> { band == null ? $"{result.Total} listed online in {league}" : $"Median ask of the {band.Samples} cheapest · {result.Total} listed in {league}" };
+            var cardLines = new List<object> { band == null ? $"{result.Total} listed online in {league}" : $"Median ask of the {band.Samples} cheapest · {result.Total} listed in {league}" };
             // A middle half of a handful of asks says little; the rows below show the spread instead.
-            if (band is { Samples: >= 5 }) lines.Add($"Middle half {band.Low:0.##}–{band.High:0.##} {band.Currency}");
-            ShowCard(title, band == null ? "" : band.Median.ToString(band.Median < 10 ? "0.##" : "0.#"), band?.Currency.ToUpperInvariant() ?? "", lines, result.Basis, result.Listings.Take(3).ToList());
+            if (band is { Samples: >= 5 }) cardLines.Add($"Middle half {band.Low:0.##}–{band.High:0.##} {band.Currency}");
+            if (gear.Rarity == "Unique")
+            {
+                if (gear.Grade() is { } grade) cardLines.Add($"Roll grade {grade.Score}% · {grade.Graded} variable {(grade.Graded == 1 ? "roll" : "rolls")}");
+                try
+                {
+                    var uTable = await knowledge.Table(league, Knowledge.Category(raw), source.Token);
+                    if (pricing == source && uTable.TryGetValue(gear.Title, out var uq) && uq.Change is decimal uch)
+                        cardLines.Add(TrendRow("7-day trend", uch, uq.Sparkline, onPaper: true));
+                }
+                catch (Exception ex) when (ex is not OperationCanceledException) { }
+            }
+            ShowCard(title, band == null ? "" : band.Median.ToString(band.Median < 10 ? "0.##" : "0.#"), band?.Currency.ToUpperInvariant() ?? "", cardLines, result.Basis, result.Listings.Take(3).ToList());
         }
         catch (RateLimited ex) { if (pricing == source) ShowCard(title, "", "", [ex.Message], "Limits are set by the trade site and shared by every tool on this connection. The trade site link still works.", []); }
         catch (ArgumentException ex) { if (pricing == source) ShowCard(title, "", "", [ex.Message], "", []); }
@@ -84,8 +97,20 @@ public partial class MainWindow
         return (exalted.ToString(exalted < 10 ? "0.##" : "0.#"), "EXALTED");
     }
 
+    static DockPanel TrendRow(string label, decimal change, double?[]? sparkline, bool onPaper)
+    {
+        var row = new DockPanel();
+        var trend = Theme.Trend(change, onPaper);
+        DockPanel.SetDock(trend, Dock.Right); row.Children.Add(trend);
+        var spark = Theme.Sparkline(sparkline, change < 0, onPaper, 44, 14);
+        spark.Margin = new Thickness(8, 0, 8, 0);
+        DockPanel.SetDock(spark, Dock.Right); row.Children.Add(spark);
+        row.Children.Add(new TextBlock { Text = label, Foreground = onPaper ? Palette.InkSoft : Palette.Muted, VerticalAlignment = VerticalAlignment.Center });
+        return row;
+    }
+
     string? cardUrl;
-    void ShowCard(string title, string figure, string unit, IEnumerable<string> lines, string basis, List<Listing> asks)
+    void ShowCard(string title, string figure, string unit, IEnumerable<object> lines, string basis, List<Listing> asks)
     {
         if (card == null)
         {
@@ -111,7 +136,11 @@ public partial class MainWindow
         v.CardFigure.Text = figure; v.CardUnit.Text = unit;
         v.CardFigureRow.Visibility = figure == "" ? Visibility.Collapsed : Visibility.Visible;
         v.CardLines.Children.Clear();
-        foreach (var line in lines) v.CardLines.Children.Add(new ContentControl { Style = (Style)FindResource("Line"), Content = new TextBlock { Text = line, TextWrapping = TextWrapping.Wrap, LineHeight = 20 } });
+        foreach (var line in lines)
+        {
+            object content = line is FrameworkElement fe ? fe : new TextBlock { Text = line.ToString(), TextWrapping = TextWrapping.Wrap, LineHeight = 20 };
+            v.CardLines.Children.Add(new ContentControl { Style = (Style)FindResource("Line"), Content = content });
+        }
         v.CardBasis.Text = basis; if (basis == "") v.CardBasis.Visibility = Visibility.Collapsed; else v.CardBasis.ClearValue(UIElement.VisibilityProperty);
         v.CardTrade.Visibility = cardUrl == null ? Visibility.Collapsed : Visibility.Visible;
         v.CardAsks.Children.Clear();
