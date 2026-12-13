@@ -131,7 +131,7 @@ public partial class MainWindow
         LeagueLine.Text = "League: " + currentLeague;
         try { vault = Inventory.Read(vaultPath); stashReady = true; }
         catch { vault = new(); stashReady = false; Warn("Could not load this league’s stash. Changes disabled."); }
-        DrawEstimate(); DrawStash();
+        DrawEstimate(); DrawStash(); DrawSavedSearches();
         if (RatesExpander.IsExpanded) EnsureRates();
     }
     void DrawEstimate()
@@ -186,7 +186,7 @@ public partial class MainWindow
         }
         if (selectedStats.Count == 0) TradeRows.Children.Add(Line("No supported explicit stat filters. Use the base, rarity and price controls above."));
         else TradeRows.Children.Add(Line("Defaults to 80% of each roll." + (marks > 0 ? " A triangle marks modifiers that usually drive the price on this slot; bright marks are top tier." : "") + " Uncheck to broaden your search."));
-        DrawEstimate();
+        DrawEstimate(); DrawSavedSearches();
     }
     Dictionary<string, string>? statIndex;
     bool loadingIndex;
@@ -624,5 +624,79 @@ public partial class MainWindow
             row.Children.Add(Theme.Sized(new TextBlock { Text = $"{Theme.Stamp(b.At)} · {b.Samples} asks", Foreground = Palette.Muted, TextTrimming = TextTrimming.CharacterEllipsis }, "SmallSize"));
             PriceHistoryRows.Children.Add(row);
         }
+    }
+
+    void DrawSavedSearches()
+    {
+        SavedSearchRows.Children.Clear();
+        SavedSearchEmpty.Visibility = Shown(vault.Searches.Count == 0);
+        foreach (var saved in vault.Searches.ToArray())
+        {
+            var row = new DockPanel { Margin = new Thickness(0, 4, 0, 4) };
+            var actions = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+            var load = ActionButton("Load", () => ApplySavedSearch(saved, false));
+            load.ToolTip = "Fill the Trade filters with this saved search";
+            var run = ActionButton("Run", () => ApplySavedSearch(saved, true));
+            run.ToolTip = "Load this saved search and check live listings";
+            var del = DangerButton("Delete " + saved.Name, () =>
+            {
+                if (!stashReady) { Warn("Could not save changes to this league's store."); return; }
+                vault.RemoveSearch(saved.Id);
+                Commit(vault, vaultPath);
+                DrawSavedSearches();
+            });
+            actions.Children.Add(load); actions.Children.Add(run); actions.Children.Add(del);
+            DockPanel.SetDock(actions, Dock.Right); row.Children.Add(actions);
+            var text = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+            text.Children.Add(Theme.Sized(new TextBlock { Text = saved.Name, FontWeight = FontWeights.Medium, TextTrimming = TextTrimming.CharacterEllipsis }, "BodySize"));
+            text.Children.Add(Theme.Sized(new TextBlock { Text = saved.Summary(), Foreground = Palette.Muted, TextTrimming = TextTrimming.CharacterEllipsis }, "SmallSize"));
+            row.Children.Add(text);
+            SavedSearchRows.Children.Add(row);
+        }
+    }
+    void SaveCurrentSearch(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            Warn();
+            if (!stashReady || currentLeague == "") throw new ArgumentException("Choose a league first.");
+            var level = Amount(MinLevel.Text);
+            if (level > 100 || level != Math.Truncate(level)) throw new ArgumentException("Item level must be a whole number from 0 to 100.");
+            var max = Amount(MaxPrice.Text);
+            var stats = selectedStats.Where(s => s.check.IsChecked == true).Select(s => s.stat with { Minimum = Amount(s.min.Text) }).ToList();
+            var rarity = RarityFilter.SelectedValue as string ?? "Any";
+            var unit = PriceUnit.SelectedValue as string ?? "exalted";
+            var baseType = TypeFilter.Text.Trim();
+            var unique = rarity == "Unique" && candidate?.Rarity == "Unique" ? candidate.Title : "";
+            var draft = new SavedSearch(Guid.NewGuid().ToString("N")[..8], "", baseType, rarity, (int)level, max, unit, Online.IsChecked == true, stats, unique, DateTime.Now);
+            var name = SearchName.Text.Trim();
+            if (name == "") name = draft.Summary();
+            vault.SaveSearch(draft with { Name = name });
+            Commit(vault, vaultPath);
+            SearchName.Clear();
+            DrawSavedSearches();
+        }
+        catch (ArgumentException ex) { Warn(ex.Message); }
+    }
+    void ApplySavedSearch(SavedSearch saved, bool run)
+    {
+        Warn();
+        TypeFilter.Text = saved.BaseType;
+        RarityFilter.SelectedValue = saved.Rarity; if (RarityFilter.SelectedIndex < 0) RarityFilter.SelectedIndex = 0;
+        MinLevel.Text = saved.MinLevel > 0 ? saved.MinLevel.ToString(CultureInfo.InvariantCulture) : "";
+        MaxPrice.Text = saved.MaxPrice > 0 ? saved.MaxPrice.ToString(CultureInfo.InvariantCulture) : "";
+        PriceUnit.SelectedValue = saved.Unit; if (PriceUnit.SelectedIndex < 0) PriceUnit.SelectedIndex = 0;
+        Online.IsChecked = saved.Online;
+        selectedStats.Clear(); TradeRows.Children.Clear();
+        foreach (var stat in saved.Stats)
+        {
+            var check = new CheckBox { Content = stat.Label, IsChecked = true, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 3, 8, 3) };
+            var value = new TextBox { Width = 72, Text = stat.Minimum.ToString(CultureInfo.InvariantCulture), Margin = new Thickness(0, 2, 0, 2), Padding = new Thickness(5), MaxLength = 8 };
+            var row = new DockPanel(); DockPanel.SetDock(value, Dock.Right); row.Children.Add(value);
+            row.Children.Add(check);
+            TradeRows.Children.Add(row); selectedStats.Add((check, value, stat));
+        }
+        if (selectedStats.Count == 0) TradeRows.Children.Add(Line("No explicit stat filters in this saved search. Use the base, rarity and price controls above."));
+        if (run) CheckLive(LiveButton, new RoutedEventArgs());
     }
 }

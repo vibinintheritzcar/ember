@@ -32,6 +32,13 @@
        <ContentControl Style="{StaticResource Line}"><TextBlock x:Name="GradeSummary" TextWrapping="Wrap" LineHeight="20"/></ContentControl>
       </StackPanel>
      </ContentControl>
+     <ContentControl x:Name="HazardCard" Style="{StaticResource Label}" Margin="0,0,0,12" Visibility="Collapsed">
+      <StackPanel>
+       <TextBlock x:Name="HazardHeading" TextWrapping="Wrap" Margin="0,4,0,0"/>
+       <StackPanel Orientation="Horizontal" Margin="0,2,0,6"><TextBlock x:Name="HazardFigure" Style="{StaticResource Figure}"/><TextBlock x:Name="HazardUnit" Style="{StaticResource Unit}"/></StackPanel>
+       <StackPanel x:Name="HazardRows"/>
+      </StackPanel>
+     </ContentControl>
      <Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="12"/><ColumnDefinition/></Grid.ColumnDefinitions>
       <StackPanel>
        <Button x:Name="PasteLeft" Content="Paste item A"/>
@@ -111,6 +118,19 @@
        <TextBlock x:Name="RatesStatus" Style="{StaticResource Hint}" Margin="0,2,0,4"/>
        <StackPanel x:Name="RateRows"/>
        <StackPanel x:Name="RateHistory" Visibility="Collapsed" Margin="0,8,0,4"/>
+      </StackPanel>
+     </Expander>
+     <Expander x:Name="SavedSearchesExpander" Header="Saved searches" Margin="0,2,0,6">
+      <StackPanel>
+       <DockPanel Margin="0,4,0,4">
+        <Button x:Name="SaveSearchButton" DockPanel.Dock="Right" Style="{StaticResource Small}" Content="Save current" Margin="8,6,0,4"/>
+        <Grid>
+         <TextBox x:Name="SearchName" MaxLength="60" TextWrapping="NoWrap" AutomationProperties.Name="Saved search name"/>
+         <TextBlock x:Name="SearchNameHint" Text="Name this search" Margin="10,2,0,0" VerticalAlignment="Center" IsHitTestVisible="False" Foreground="{x:Static e:Palette.Faint}"/>
+        </Grid>
+       </DockPanel>
+       <TextBlock x:Name="SavedSearchEmpty" Style="{StaticResource Hint}" Margin="0,2,0,4" Text="No saved searches yet. Set filters below and save them to re-run anytime."/>
+       <StackPanel x:Name="SavedSearchRows"/>
       </StackPanel>
      </Expander>
      <TextBlock Style="{StaticResource Field}" Text="Base type and rarity"/>

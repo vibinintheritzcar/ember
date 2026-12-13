@@ -197,6 +197,24 @@ class Check : HttpMessageHandler
         histStore.RecordBand("item1", new Band(11, 13, 15, 7, "exalted") { At = t0.AddHours(1) });
         if (histStore.PriceHistory["item1"].Count != 2 || histStore.Bands["item1"].Median != 13)
             throw new Exception("PriceHistory dedup/record failed");
+        // M4: Waystone and Precursor Tablet hazard scanning + SavedSearch persistence
+        var waystone = Gear.Read("Item Class: Waystones\nRarity: Rare\nDoom Passage\nWaystone (Tier 15)\n--------\nItem Level: 80\n--------\nPlayers have -12% to all maximum Resistances\nPlayers cannot Regenerate Life, Mana or Energy Shield\nMonsters gain 28% of Damage as Extra Cold Damage\n+25% increased Waystone drop chance");
+        var hits = Hazards.Scan(waystone);
+        if (!Hazards.Applies(waystone) || hits.Count != 3 || hits.Count(h => h.Severe) != 2 || hits[0].Tag != "-Max res")
+            throw new Exception($"Waystone hazards: {hits.Count}");
+        var tablet = Gear.Read("Item Class: Tablets\nRarity: Magic\nBreach Precursor Tablet\n--------\nPlayers are Cursed with Temporal Chains\n10% increased Quantity of Items found in your Maps");
+        var thits = Hazards.Scan(tablet);
+        if (!Hazards.Applies(tablet) || thits.Count != 1 || !thits[0].Severe || thits[0].Tag != "Temporal Chains")
+            throw new Exception($"Tablet hazards: {thits.Count}");
+        if (Hazards.Applies(Gear.Read("Item Class: Rings\nRarity: Rare\nTest Ring\nGold Ring\n--------\n+50 to maximum Life")))
+            throw new Exception("Hazards should not apply to rings");
+        var s1 = new SavedSearch("s1", "Life ring", "Gold Ring", "Rare", 75, 20, "exalted", true, [new("+50 to maximum Life", "explicit.stat_3299347043", 40)]);
+        histStore.SaveSearch(s1);
+        histStore.SaveSearch(s1 with { MaxPrice = 15 }); // overwrite by name
+        if (histStore.Searches.Count != 1 || histStore.Searches[0].MaxPrice != 15 || !histStore.Searches[0].Summary().Contains("Gold Ring · Rare"))
+            throw new Exception("SavedSearch store failed");
+        if (!histStore.RemoveSearch("s1") || histStore.Searches.Count != 0)
+            throw new Exception("SavedSearch remove failed");
         app.Shutdown();
         Console.WriteLine("PASS");
     }

@@ -126,9 +126,20 @@ public partial class MainWindow
             target.Children.Add(new TextBlock { Text = (target == SecondItem && savedSlot != null ? "Equipped " + savedSlot.ToLowerInvariant() + " · " : "") + data.Rarity + (data.Title == data.Base ? "" : " · " + data.Base) + (data.Level > 0 ? " · iLvl " + data.Level : ""), Style = (Style)FindResource("Hint") });
             foreach (var property in data.Properties()) target.Children.Add(Line($"{property.Value:0.##} {property.Key}", true));
             var graded = data.Grade()?.Rolls.ToDictionary(g => g.Roll, g => g);
+            var hazards = Hazards.Scan(data).ToDictionary(h => h.Roll, h => h);
             foreach (var roll in data.Rolls.Take(30))
             {
-                if (graded != null && graded.TryGetValue(roll, out var rg))
+                if (hazards.TryGetValue(roll, out var hit))
+                {
+                    var row = new DockPanel();
+                    var mark = Hazards.Mark(hit);
+                    DockPanel.SetDock(mark, Dock.Right); row.Children.Add(mark);
+                    var text = Line(Roll.Plain(roll.Text));
+                    if (hit.Severe) text.Foreground = Palette.Warn;
+                    row.Children.Add(text);
+                    target.Children.Add(row);
+                }
+                else if (graded != null && graded.TryGetValue(roll, out var rg))
                 {
                     var row = new DockPanel();
                     var pct = Theme.Sized(new TextBlock
@@ -170,6 +181,33 @@ public partial class MainWindow
             GradeCard.Visibility = Visibility.Visible;
         }
         else GradeCard.Visibility = Visibility.Collapsed;
+        if (candidate != null && Hazards.Applies(candidate) && DeltaCard.Visibility != Visibility.Visible && GradeCard.Visibility != Visibility.Visible)
+        {
+            var hits = Hazards.Scan(candidate);
+            string kind = candidate.Class.Contains("Tablet", StringComparison.OrdinalIgnoreCase) || candidate.Base.Contains("Tablet", StringComparison.OrdinalIgnoreCase) ? "TABLET" : "WAYSTONE";
+            HazardHeading.Text = $"{kind} CHECK · {candidate.Title}".ToUpperInvariant();
+            HazardFigure.Text = hits.Count.ToString();
+            HazardUnit.Text = hits.Count == 0 ? "CLEAR" : hits.Count == 1 ? "WARNING" : "WARNINGS";
+            HazardRows.Children.Clear();
+            if (hits.Count == 0)
+            {
+                HazardRows.Children.Add(new ContentControl { Style = (Style)FindResource("Line"), Content = new TextBlock { Text = "No dangerous modifiers detected.", TextWrapping = TextWrapping.Wrap, LineHeight = 20 } });
+            }
+            else foreach (var hit in hits)
+            {
+                var row = new DockPanel();
+                var icon = new Icon("alert", 13) { Margin = new Thickness(0, 2, 8, 0), VerticalAlignment = VerticalAlignment.Top };
+                TextElement.SetForeground(icon, hit.Severe ? Palette.Oxblood : Palette.Ink);
+                DockPanel.SetDock(icon, Dock.Left); row.Children.Add(icon);
+                var body = new TextBlock { TextWrapping = TextWrapping.Wrap, LineHeight = 20 };
+                body.Inlines.Add(new Run(hit.Tag + " · ") { FontWeight = FontWeights.SemiBold, Foreground = hit.Severe ? Palette.Oxblood : Palette.Ink });
+                body.Inlines.Add(new Run(hit.Reason) { Foreground = Palette.InkSoft });
+                row.Children.Add(body);
+                HazardRows.Children.Add(new ContentControl { Style = (Style)FindResource("Line"), Content = row });
+            }
+            HazardCard.Visibility = Visibility.Visible;
+        }
+        else HazardCard.Visibility = Visibility.Collapsed;
         RollStatus.Text = ""; RollStatus.Visibility = Visibility.Collapsed;
         PasteRight.IsEnabled = item != "";
         CompareAction.IsEnabled = item != "" && comparison != "";

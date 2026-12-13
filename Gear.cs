@@ -65,7 +65,7 @@ public record Gear(string Raw, string Title, string Base, string Rarity, string 
                     continue;
                 }
                 if (Regex.IsMatch(line, @"^(?:[A-Za-z %]+:|Note:|Corrupted$|Mirrored$|Unidentified$|Requires |Place |Right click|Shift click|Stack Size|Talisman Tier)") || line.StartsWith('(')) continue;
-                if (!line.Any(char.IsDigit) && group == "") continue;
+                if (!line.Any(char.IsDigit) && group == "" && !Regex.IsMatch(line, @"(?i)^(?:Players |Monsters |Area |Cannot |Patches of )")) continue;
                 var kind = Regex.Match(line, @"(?i)\((implicit|enchant|rune)\)").Groups[1].Value;
                 rolls.Add(new(line, kind != "" ? kind : side, name, tier, Roll.Ranges(line), group));
             }

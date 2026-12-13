@@ -121,12 +121,28 @@ class DesktopCheck : HttpMessageHandler
             Tick();
             if (!Find<FrameworkElement>("RateHistory").IsVisible || Find<StackPanel>("RateHistory").Children.Count < 4) throw new Exception("Currency daily history");
             Find<FrameworkElement>("RatesExpander").BringIntoView(); Tick(); Render("currency-rates");
+            // M4: Saved trade searches (save, clear, reload)
+            Find<Expander>("RatesExpander").IsExpanded = false;
+            Find<Expander>("SavedSearchesExpander").IsExpanded = true;
+            Find<TextBox>("SearchName").Text = "Life ring";
+            Click("SaveSearchButton"); Tick();
+            if (Find<StackPanel>("SavedSearchRows").Children.Count == 0) throw new Exception("Save search row");
+            Find<TextBox>("TypeFilter").Text = "";
+            ((Button)((StackPanel)((DockPanel)Find<StackPanel>("SavedSearchRows").Children[0]).Children[0]).Children[0]).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Tick();
+            if (Find<TextBox>("TypeFilter").Text != "Gold Ring") throw new Exception("Load saved search");
+            Find<FrameworkElement>("SavedSearchesExpander").BringIntoView(); Tick(); Render("saved-searches");
             // Unique roll grading in Compare
             Click("Tab0");
             Private("SetItem", "Item Class: Belts\nRarity: Unique\nIngenuity\nUtility Belt\n--------\nItem Level: 82\n--------\n{ Unique Modifier }\n+72(40-80)% increased bonuses gained from Equipped Rings\n{ Unique Modifier }\n12(10-20)% increased Damage taken");
             Private("DrawItems"); Tick();
             if (!Find<FrameworkElement>("GradeCard").IsVisible || Find<TextBlock>("GradeFigure").Text != "80") throw new Exception("Unique grade card " + Find<TextBlock>("GradeFigure").Text);
             Render("unique-grade");
+            // M4: Waystone dangerous modifier warnings in Compare
+            Private("SetItem", "Item Class: Waystones\nRarity: Rare\nDoom Passage\nWaystone (Tier 15)\n--------\nItem Level: 80\n--------\nPlayers have -12% to all maximum Resistances\nPlayers cannot Regenerate Life, Mana or Energy Shield\nMonsters gain 28% of Damage as Extra Cold Damage\n+25% increased Waystone drop chance");
+            Private("DrawItems"); Tick();
+            if (!Find<FrameworkElement>("HazardCard").IsVisible || Find<TextBlock>("HazardFigure").Text != "3" || Find<TextBlock>("HazardUnit").Text != "WARNINGS") throw new Exception("Hazard card " + Find<TextBlock>("HazardFigure").Text);
+            Render("waystone-warnings");
             // Restore original rare ring for remaining checks
             Private("SetItem", "Item Class: Rings\nRarity: Rare\nTest Ring\nGold Ring\n--------\n+50 to maximum Life\n+10% to Fire Resistance");
             Private("DrawItems"); Tick();
@@ -186,6 +202,10 @@ class DesktopCheck : HttpMessageHandler
             Click("Setup"); Tick(); Find<FrameworkElement>("PriceKey").BringIntoView(); Tick(); Render("settings-keys-compact"); Click("CloseSettings");
             // Compact currency rates check
             Click("ToolsButton"); Click("Tab2"); Find<Expander>("RatesExpander").IsExpanded = true; Tick(); Find<FrameworkElement>("RatesExpander").BringIntoView(); Tick(); Render("currency-rates-compact");
+            // Compact waystone warnings check
+            Click("Tab0");
+            Private("SetItem", "Item Class: Waystones\nRarity: Rare\nDoom Passage\nWaystone (Tier 15)\n--------\nItem Level: 80\n--------\nPlayers have -12% to all maximum Resistances\nPlayers cannot Regenerate Life, Mana or Energy Shield");
+            Private("DrawItems"); Tick(); Render("waystone-warnings-compact");
             SendMessage(hwnd, 0x312, 1, 0); Tick();
             var orb = (Window)typeof(MainWindow).GetField("orb", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(win);
             if (win.IsVisible || orb == null || !orb.IsVisible) throw new Exception("Floating button");

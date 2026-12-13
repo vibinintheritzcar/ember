@@ -50,6 +50,11 @@ public partial class MainWindow
     TextBlock GradeFigure => Toolkit.GradeFigure;
     TextBlock GradeUnit => Toolkit.GradeUnit;
     TextBlock GradeSummary => Toolkit.GradeSummary;
+    ContentControl HazardCard => Toolkit.HazardCard;
+    TextBlock HazardHeading => Toolkit.HazardHeading;
+    TextBlock HazardFigure => Toolkit.HazardFigure;
+    TextBlock HazardUnit => Toolkit.HazardUnit;
+    StackPanel HazardRows => Toolkit.HazardRows;
     Button PasteLeft => Toolkit.PasteLeft;
     StackPanel FirstItem => Toolkit.FirstItem;
     Button ClearSecond => Toolkit.ClearSecond;
@@ -107,6 +112,12 @@ public partial class MainWindow
     TextBlock RatesStatus => Toolkit.RatesStatus;
     StackPanel RateRows => Toolkit.RateRows;
     StackPanel RateHistory => Toolkit.RateHistory;
+    Expander SavedSearchesExpander => Toolkit.SavedSearchesExpander;
+    Button SaveSearchButton => Toolkit.SaveSearchButton;
+    TextBox SearchName => Toolkit.SearchName;
+    TextBlock SearchNameHint => Toolkit.SearchNameHint;
+    TextBlock SavedSearchEmpty => Toolkit.SavedSearchEmpty;
+    StackPanel SavedSearchRows => Toolkit.SavedSearchRows;
     TextBox TypeFilter => Toolkit.TypeFilter;
     ComboBox RarityFilter => Toolkit.RarityFilter;
     TextBox MinLevel => Toolkit.MinLevel;

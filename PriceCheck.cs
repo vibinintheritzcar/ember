@@ -71,6 +71,20 @@ public partial class MainWindow
             var cardLines = new List<object> { band == null ? $"{result.Total} listed online in {league}" : $"Median ask of the {band.Samples} cheapest · {result.Total} listed in {league}" };
             // A middle half of a handful of asks says little; the rows below show the spread instead.
             if (band is { Samples: >= 5 }) cardLines.Add($"Middle half {band.Low:0.##}–{band.High:0.##} {band.Currency}");
+            if (Hazards.Applies(gear))
+            {
+                var hits = Hazards.Scan(gear);
+                if (hits.Count > 0)
+                {
+                    var warnRow = new DockPanel();
+                    var alert = new Icon("alert", 13) { Margin = new Thickness(0, 2, 7, 0), VerticalAlignment = VerticalAlignment.Top };
+                    TextElement.SetForeground(alert, hits.Any(h => h.Severe) ? Palette.Oxblood : Palette.Ink);
+                    DockPanel.SetDock(alert, Dock.Left); warnRow.Children.Add(alert);
+                    var tags = string.Join(", ", hits.Take(3).Select(h => h.Tag)) + (hits.Count > 3 ? $" +{hits.Count - 3}" : "");
+                    warnRow.Children.Add(new TextBlock { Text = $"{hits.Count} {(hits.Count == 1 ? "warning" : "warnings")}: {tags}", Foreground = hits.Any(h => h.Severe) ? Palette.Oxblood : Palette.Ink, FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap, LineHeight = 20 });
+                    cardLines.Add(warnRow);
+                }
+            }
             if (gear.Rarity == "Unique")
             {
                 if (gear.Grade() is { } grade) cardLines.Add($"Roll grade {grade.Score}% · {grade.Graded} variable {(grade.Graded == 1 ? "roll" : "rolls")}");

@@ -38,7 +38,7 @@ Hover an item in game and press **Alt+W**. Ember copies the item and searches th
 - the three cheapest asks, with their age
 - how many listings match, and which filters were used
 
-Mixed currencies are converted with current poe.ninja rates. Without rates, only asks in the most common currency count. Currency items show poe.ninja's exchange rate and 7-day trend instead. Unique items copied with **Ctrl+Alt+C** also show their roll grade and 7-day poe.ninja trend when available. **Open in workbench** carries the listings into the Trade tab, where you can loosen or tighten the filters. **Trade site** opens the same search in your browser.
+Mixed currencies are converted with current poe.ninja rates. Without rates, only asks in the most common currency count. Currency items show poe.ninja's exchange rate and 7-day trend instead. Unique items copied with **Ctrl+Alt+C** also show their roll grade and 7-day poe.ninja trend when available. Waystones and Precursor Tablets flag dangerous modifiers directly on the card. **Open in workbench** carries the listings into the Trade tab, where you can loosen or tighten the filters. **Trade site** opens the same search in your browser.
 
 The card does not take focus. It closes when you move the cursor well away from it, after a minute, or on ×. Results are cached for three minutes, so pressing the key again on the same item sends nothing. Searches use the trade site's public endpoints anonymously and follow its published rate limits. If the site asks Ember to wait, the card says how long and nothing is sent until then. Asking prices are not sales: check a few listings before you trade.
 
@@ -53,6 +53,7 @@ Press **Alt+D** over an item in the focused game or open the **Item workbench** 
 3. Differences show A minus B for matching single-value rolls and listed defenses. Listed hit DPS uses average displayed damage times attacks per second. It excludes critical strikes, reload time, skills and passive effects. A higher number is not always better.
 4. The game’s advanced tier takes precedence. With reference lookup enabled, PoE2DB supplies normal affix families for supported item classes. Only unambiguous numeric matches are inferred. T1 denotes the highest normal bracket. Special bases, hybrid, quality-scaled or exceptional rolls may be unmatched.
 5. For unique items copied with **Ctrl+Alt+C**, Ember grades each variable roll locally against its displayed `(min–max)` range and shows the overall roll grade on the label. Downside modifiers (such as increased damage taken or cost) are scored with lower rolls higher.
+6. For Waystones and Precursor Tablets, Ember scans modifiers locally for build-breaking and high-danger rolls (such as −maximum resistances, no regeneration, cannot leech, penetration, curses, and extra damage) and flags them on the label and beside each roll with an alert icon.
 
 ### Craft
 
@@ -63,6 +64,7 @@ Inspect known affixes, possible additions at the item level and stop conditions.
 ### Trade
 
 - Choose the correct league. Expand **Currency exchange rates** to browse and filter league rates in Exalted or Divine Orbs with 7-day trends and sparklines from poe.ninja; click any currency row to load its daily rate history.
+- Expand **Saved searches** to save the current Trade filters under a name for the active league (stored locally under `%LOCALAPPDATA%\EmberPoE2\Inventory`), then **Load**, **Run**, or delete them anytime.
 - Adjust base, rarity, minimum item level, online status, currency, price ceiling and explicit stat minimums. Defaults use 80% of the displayed roll, rounded down. Every explicit modifier the trade site knows can be filtered. Modifiers marked with a triangle usually drive the price on that slot (a hand-picked list per slot, brighter for top tiers). Compare shows the same marker beside each roll.
 - **Check live listings** runs the search inside Ember and lists the cheapest online asks. Their median becomes the item's recorded estimate and is appended to **Price history**. **Trade site** opens the same filters in your browser. If asked to sign in there, reopen the search afterward. No credentials or session cookies are read by the app.
 - For rares, paste at least three comparable asking prices such as **5 ex, 8 ex, 12 ex** or paste complete English item blocks with **~price** or **~b/o** notes. Full blocks are checked against base, rarity, level, stat thresholds and price cap locally. Plain prices must already be comparable. Use a single league. Mixed units use current poe.ninja rates. The estimate shows the median, middle 50%, sample count and time. It represents listing asks, not completed sales. Small samples are flagged.

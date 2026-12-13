@@ -200,6 +200,19 @@ public static class Trade
 
 public record Holding(string Name, string Category, int Count, decimal? Manual = null);
 public record Snapshot(DateTime At, decimal Total, string Unit, int Missing, List<Holding> Contents, List<decimal?>? Values = null);
+public record SavedSearch(string Id, string Name, string BaseType, string Rarity, int MinLevel, decimal MaxPrice, string Unit, bool Online, List<TradeStat> Stats, string Unique = "", DateTime? SavedAt = null)
+{
+    public string Summary()
+    {
+        var parts = new List<string>();
+        if (BaseType != "") parts.Add(BaseType);
+        if (Rarity != "" && Rarity != "Any") parts.Add(Rarity);
+        if (MinLevel > 0) parts.Add($"iLvl {MinLevel}+");
+        if (MaxPrice > 0) parts.Add($"≤ {MaxPrice:0.##} {Market.Short(Unit)}");
+        if (Stats.Count > 0) parts.Add(Stats.Count == 1 ? "1 mod" : $"{Stats.Count} mods");
+        return parts.Count == 0 ? "Any item" : string.Join(" · ", parts);
+    }
+}
 public class Inventory
 {
     public Dictionary<string, string> Equipped { get; set; } = [];
@@ -207,6 +220,15 @@ public class Inventory
     public List<Snapshot> History { get; set; } = [];
     public Dictionary<string, Band> Bands { get; set; } = [];
     public Dictionary<string, List<Band>> PriceHistory { get; set; } = [];
+    public List<SavedSearch> Searches { get; set; } = [];
+    public void SaveSearch(SavedSearch search)
+    {
+        int i = Searches.FindIndex(s => s.Name.Equals(search.Name, StringComparison.OrdinalIgnoreCase));
+        if (i >= 0) Searches[i] = search;
+        else Searches.Insert(0, search);
+        if (Searches.Count > 30) Searches.RemoveRange(30, Searches.Count - 30);
+    }
+    public bool RemoveSearch(string id) => Searches.RemoveAll(s => s.Id == id) > 0;
     public void RecordBand(string identity, Band band)
     {
         Bands[identity] = band;
