@@ -231,30 +231,41 @@ public partial class MainWindow
         return (false, $"You're up to date (v{cur3.ToString(3)}).", url);
     }
 
+    /// Release manifests, in order. The site copy works for friends without access to the private GitHub repository.
+    public static readonly string[] ReleaseSources =
+    [
+        "https://ember.ritzcar.dev/version.json",
+        "https://api.github.com/repos/vibinintheritzcar/ember/releases/latest"
+    ];
+
     async void CheckForUpdates(object sender, RoutedEventArgs e)
     {
         CheckUpdatesButton.IsEnabled = false;
-        UpdateStatus.Text = "Checking GitHub Releases…";
+        UpdateStatus.Text = "Checking for updates…";
+        var current = System.Reflection.Assembly.GetExecutingAssembly().GetName().Version ?? new Version(1, 0, 0);
         try
         {
-            using var req = new HttpRequestMessage(HttpMethod.Get, "https://api.github.com/repos/vibinintheritzcar/ember/releases/latest");
-            req.Headers.UserAgent.ParseAdd("EmberPoE2/1.0");
-            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(8));
-            using var res = await client.SendAsync(req, cts.Token);
-            var current = System.Reflection.Assembly.GetExecutingAssembly().GetName().Version ?? new Version(1, 0, 0);
-            if (res.StatusCode == System.Net.HttpStatusCode.NotFound)
+            foreach (var source in ReleaseSources)
             {
-                UpdateStatus.Text = $"v{current.ToString(3)} installed · no public release published yet.";
-                return;
+                try
+                {
+                    using var req = new HttpRequestMessage(HttpMethod.Get, source);
+                    req.Headers.UserAgent.ParseAdd("EmberPoE2/1.0");
+                    using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(8));
+                    using var res = await client.SendAsync(req, cts.Token);
+                    if (!res.IsSuccessStatusCode) continue;
+                    var body = await res.Content.ReadAsStringAsync(cts.Token);
+                    var (hasUpdate, message, url) = ParseReleaseCheck(body, current);
+                    if (message.Contains("unreadable")) continue;
+                    UpdateStatus.Text = message;
+                    if (hasUpdate && !string.IsNullOrWhiteSpace(url) && Uri.TryCreate(url, UriKind.Absolute, out var uri) && uri.Scheme == "https")
+                        Warn($"Ember update ready: {message} Download it from ember.ritzcar.dev.");
+                    return;
+                }
+                catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException) { }
             }
-            res.EnsureSuccessStatusCode();
-            var body = await res.Content.ReadAsStringAsync(cts.Token);
-            var (hasUpdate, message, url) = ParseReleaseCheck(body, current);
-            UpdateStatus.Text = message;
-            if (hasUpdate && !string.IsNullOrWhiteSpace(url) && Uri.TryCreate(url, UriKind.Absolute, out var uri) && uri.Scheme == "https")
-                Warn($"Ember update ready: {message}");
+            UpdateStatus.Text = $"v{current.ToString(3)} installed · could not reach the update server right now.";
         }
-        catch { UpdateStatus.Text = "Could not reach GitHub Releases right now."; }
         finally { CheckUpdatesButton.IsEnabled = true; }
     }
 }

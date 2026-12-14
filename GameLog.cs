@@ -40,7 +40,7 @@ public class GameLog
     public DateTime AreaEntered { get; private set; }
     public bool InTown { get; private set; }
     public string LastEvent { get; private set; } = "";
-    string session = "", level = "", chapter = "", zoneName = "";
+    string session = "", level = "", chapter = "", zoneName = "", areaId = "", seed = "", zoneId = "", zoneSeed = "", lastRunKey = "";
     int zoneLevel;
     readonly List<TimeSpan> mapDurations = [];
     static readonly Dictionary<string, string> CurrencyAliases = new(StringComparer.OrdinalIgnoreCase)
@@ -60,7 +60,7 @@ public class GameLog
     static bool IsSafeZone(string name) => Regex.IsMatch(name, @"(?i)Hideout|Encampment|Caravan|Kingsmarch|The Hideaway|All That Remains|Ziggurat Refuge|The Ardura");
     static readonly Regex Event = new(@"^(?:(?<date>\d{4}/\d\d/\d\d \d\d:\d\d:\d\d) \d+ [\da-fA-F]+ )?\[(?:DEBUG|INFO) Client (?<pid>\d+)\] (?<body>.+)$");
     static readonly Regex Ding = new(@"^: ([\p{L}\p{M}\d_]{1,64}) \(([\p{L} '-]{1,48})\) is now level (\d{1,3})$");
-    static readonly Regex Generate = new("^Generating level (\\d+) area \"([^\"]+)\"");
+    static readonly Regex Generate = new("^Generating level (\\d+) area \"([^\"]+)\"(?: with seed (\\d+))?");
     static readonly Regex Scene = new(@"^(?:\[SCENE\] Set Source \[([^\[\]()]{1,90})\]|: You have entered (.{1,90})\.)$");
     static readonly Regex Whisper = new(@"^@(From|To)\s+(?:<[^>]+>\s+)?([^:]{1,64}):\s+Hi,\s+I\s+(?:would\s+like|'d\s+like)\s+to\s+buy\s+your\s+(.+?)\s+listed\s+for\s+(\d+(?:\.\d+)?)\s+([A-Za-z'][A-Za-z' ]{0,40}?)(?=\s+in\s+|\s*\(|$)", RegexOptions.IgnoreCase);
 
@@ -83,7 +83,7 @@ public class GameLog
         mapDurations.Clear(); MapRuns.Clear(); AvgMapTime = TimeSpan.Zero; AreaEntered = default; InTown = false;
         SessionStart = default; SessionEnd = default;
         session = pid;
-        level = chapter = zoneName = "";
+        level = chapter = zoneName = areaId = seed = zoneId = zoneSeed = lastRunKey = "";
         zoneLevel = 0;
     }
     void TouchSessionTime(DateTime? ts)
@@ -135,6 +135,8 @@ public class GameLog
         else if (gen.Success)
         {
             level = gen.Groups[1].Value;
+            areaId = gen.Groups[2].Value;
+            seed = gen.Groups[3].Value;
             var act = Regex.Match(gen.Groups[2].Value, @"^G([1-9]\d?)_");
             chapter = act.Success ? "Act " + act.Groups[1].Value : "";
             Visits++;
@@ -147,18 +149,31 @@ public class GameLog
             if (AreaEntered != default && entered > AreaEntered && !InTown && Area != "")
             {
                 var dur = entered - AreaEntered;
-                if (dur.TotalSeconds >= 20 && dur.TotalHours < 2)
+                // Only endgame map areas ("Map…") count as runs; campaign zones (G1_…) don't. Logs without an area id keep the old behaviour.
+                bool isMap = zoneId == "" || zoneId.StartsWith("Map", StringComparison.Ordinal);
+                // Same area id and seed means the same instance: a portal out and back continues the run instead of starting a new one.
+                var key = zoneSeed == "" ? "" : zoneId + "|" + zoneSeed;
+                if (isMap && dur.TotalHours < 2 && key != "" && key == lastRunKey && MapRuns.Count > 0)
+                {
+                    var merged = mapDurations[^1] + dur;
+                    mapDurations[^1] = merged;
+                    MapRuns[^1] = MapRuns[^1] with { Duration = merged, FinishedAt = entered };
+                    AvgMapTime = TimeSpan.FromSeconds(mapDurations.Average(d => d.TotalSeconds));
+                }
+                else if (isMap && dur.TotalSeconds >= 20 && dur.TotalHours < 2)
                 {
                     mapDurations.Add(dur);
                     MapRuns.Add(new MapRun(zoneName != "" ? zoneName : Area, zoneLevel, dur, entered));
                     MapsRun = mapDurations.Count;
                     AvgMapTime = TimeSpan.FromSeconds(mapDurations.Average(d => d.TotalSeconds));
+                    lastRunKey = key;
                 }
             }
             InTown = IsSafeZone(name);
             AreaEntered = entered;
             zoneName = name;
             zoneLevel = int.TryParse(level, out var zl) ? zl : 0;
+            zoneId = areaId; zoneSeed = seed;
             Area = name + (level == "" ? "" : " · Area level " + level);
             Act = chapter;
             if (Trail.LastOrDefault() != name) Trail.Add(name);

@@ -308,6 +308,40 @@ class Check : HttpMessageHandler
         var paceLog = GameLog.Read(paceFile); File.Delete(paceFile);
         if (paceLog.MapsRun != 2 || (int)paceLog.AvgMapTime.TotalMinutes != 5)
             throw new Exception($"Map pace failed: {paceLog.MapsRun} maps, {paceLog.AvgMapTime}");
+        // Track 12: campaign zones are not map runs; a portal out and back into the same map instance (same seed) is one run.
+        var runFile = Path.Combine(Path.GetTempPath(), "ember-runs-test.txt");
+        File.WriteAllText(runFile, string.Join("\n",
+        [
+            "2026/12/13 06:00:00 1 1 [DEBUG Client 5] Generating level 12 area \"G1_4\" with seed 11",
+            "2026/12/13 06:00:01 2 1 [INFO Client 5] : You have entered The Grelwood.",
+            "2026/12/13 06:06:00 3 1 [DEBUG Client 5] Generating level 13 area \"G1_5\" with seed 12",
+            "2026/12/13 06:06:01 4 1 [INFO Client 5] : You have entered The Red Vale.",
+            "2026/12/13 06:12:00 5 1 [DEBUG Client 5] Generating level 1 area \"HideoutFelled\" with seed 1",
+            "2026/12/13 06:12:01 6 1 [INFO Client 5] : You have entered Felled Hideout.",
+            "2026/12/13 06:13:00 7 1 [DEBUG Client 5] Generating level 79 area \"MapBluff\" with seed 900",
+            "2026/12/13 06:13:00 8 1 [INFO Client 5] : You have entered Bluff.",
+            "2026/12/13 06:16:00 9 1 [DEBUG Client 5] Generating level 1 area \"HideoutFelled\" with seed 1",
+            "2026/12/13 06:16:00 10 1 [INFO Client 5] : You have entered Felled Hideout.",
+            "2026/12/13 06:17:00 11 1 [DEBUG Client 5] Generating level 79 area \"MapBluff\" with seed 900",
+            "2026/12/13 06:17:00 12 1 [INFO Client 5] : You have entered Bluff.",
+            "2026/12/13 06:19:00 13 1 [DEBUG Client 5] Generating level 1 area \"HideoutFelled\" with seed 1",
+            "2026/12/13 06:19:00 14 1 [INFO Client 5] : You have entered Felled Hideout.",
+            "2026/12/13 06:20:00 15 1 [DEBUG Client 5] Generating level 80 area \"MapBluff\" with seed 901",
+            "2026/12/13 06:20:00 16 1 [INFO Client 5] : You have entered Bluff.",
+            "2026/12/13 06:24:00 17 1 [DEBUG Client 5] Generating level 1 area \"HideoutFelled\" with seed 1",
+            "2026/12/13 06:24:00 18 1 [INFO Client 5] : You have entered Felled Hideout."
+        ]));
+        var runLog = GameLog.Read(runFile); File.Delete(runFile);
+        if (runLog.MapsRun != 2 || runLog.MapRuns.Count != 2
+            || runLog.MapRuns[0].Zone != "Bluff" || runLog.MapRuns[0].Duration != TimeSpan.FromMinutes(5) || runLog.MapRuns[0].FinishedAt != new DateTime(2026, 12, 13, 6, 19, 0)
+            || runLog.MapRuns[1].AreaLevel != 80 || runLog.MapRuns[1].Duration != TimeSpan.FromMinutes(4)
+            || runLog.AvgMapTime != TimeSpan.FromSeconds(270))
+            throw new Exception($"Map run filtering/merge failed: {runLog.MapsRun} · {string.Join(", ", runLog.MapRuns)} · avg {runLog.AvgMapTime}");
+        if (MainWindow.ReleaseSources.Length < 2 || !MainWindow.ReleaseSources[0].StartsWith("https://ember.ritzcar.dev/") || MainWindow.ReleaseSources.Any(u => !u.StartsWith("https://")))
+            throw new Exception("Update check must try the public site manifest first, over HTTPS");
+        var siteManifest = Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "site", "version.json");
+        if (File.Exists(siteManifest) && MainWindow.ParseReleaseCheck(File.ReadAllText(siteManifest), new Version(0, 9, 0)).message.Contains("unreadable"))
+            throw new Exception("site/version.json is not a readable release manifest");
         var anointHits = Anoints.Search("lightning");
         if (anointHits.Count < 2 || !anointHits.Any(a => a.name == "Wild Storm"))
             throw new Exception("Anoint search failed");
