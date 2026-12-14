@@ -6,6 +6,10 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Ember is a Windows-only WPF overlay companion for Path of Exile 2 (.NET 10, `net10.0-windows`, WPF + WinForms for the tray). It reads the game's `logs/Client.txt`, keeps per-character build notes, sends questions to OpenRouter chat completions (streamed), enriches them with excerpts from the PoE 2 Wiki, PoE2DB and poe.ninja, and includes a local item workbench (compare / craft / trade / stash). `README.md` is the user-facing manual, including the privacy promises the code must keep.
 
+## Roadmap
+
+`docs/ROADMAP.md` is the shared plan for all agents: what has shipped, the next milestones, and the release steps. Read it before starting a milestone, and update it when you ship one.
+
 ## Commands
 
 Requires the Windows .NET 10 SDK.

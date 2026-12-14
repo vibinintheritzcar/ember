@@ -2,6 +2,10 @@
 
 Ember is a Windows-only WPF overlay companion for Path of Exile 2 (`.NET 10`, `net10.0-windows`, WPF + WinForms tray). `README.md` is the user manual and its privacy promises are hard requirements. `CLAUDE.md` is maintained for another agent—do not remove or rewrite it.
 
+## Roadmap
+
+`docs/ROADMAP.md` is the shared plan for all agents: what has shipped, the next milestones, and the release steps. Read it before starting a milestone, and update it when you ship one.
+
 ## Commands
 
 Requires the Windows .NET 10 SDK.
