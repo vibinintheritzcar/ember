@@ -46,7 +46,7 @@ Last updated: 2026-12-14 (v1.0.1).
 ## Facts worth knowing
 
 - Real log: `D:\SteamLibrary\steamapps\common\Path of Exile 2\logs\Client.txt`. 1.0 format: `Generating level N area "G1_2" with seed N`. The same instance keeps its seed on re-entry. Towns use seed `1`.
-- The GitHub repo is private, so `api.github.com` returns 404 for friends. Public downloads and the update manifest live on ember.ritzcar.dev.
+- The GitHub repo has been public since 2026-12-14. `ember.ritzcar.dev/version.json` is still the first update source, and GitHub Releases is the fallback. Keep both current on every release. Never commit secrets, logs or `profile.json`: anyone can read the history.
 
 ## Release steps
 
