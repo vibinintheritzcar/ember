@@ -36,9 +36,9 @@ public partial class MainWindow
         }
         character = game.Characters.GetValueOrDefault(active)?.ToString() ?? "";
         area = game.Area;
-        Player.Text = !profile.IncludeCharacter ? "Character hidden" : character == "" ? (active == "" ? "No character linked" : active) : character;
+        Player.Text = !profile.IncludeCharacter ? "Character hidden" : character == "" ? (active == "" ? "No Character Found" : active) : character;
         LeagueLine.Text = currentLeague;
-        Player.ToolTip = active == "" ? "Level up in PoE 2 or add a character in My build (Ctrl+6)" : active + " · Active character";
+        Player.ToolTip = active == "" ? "Link a character in My build (Ctrl+6) or level up in PoE 2" : active + " · Active character";
         Zone.Text = !profile.IncludeArea ? "Area hidden" : area == "" ? "Waiting for game" : area;
         Zone.ToolTip = game.Act + "  " + Zone.Text;
         if (logError)
@@ -69,14 +69,14 @@ public partial class MainWindow
     void RenderInspector()
     {
         var known = game.Characters.GetValueOrDefault(active);
-        Identity.Text = (active == "" ? "No character linked" : active) + (known == null ? "" : " · " + known.Class);
+        Identity.Text = (active == "" ? "No Character Found" : active) + (known == null ? "" : " · " + known.Class);
         LevelBlock.Visibility = Shown(known != null);
         LevelFigure.Text = known?.Level.ToString() ?? ""; LevelUnit.Text = "LVL";
         LocationLine.Text = (game.Act == "" ? "" : game.Act + " · ") + (area == "" ? "Not in game yet" : area.Replace("Area level ", "Area\u00A0level\u00A0"));
         var zoneTip = Atlas.MatchArea(area);
         ZoneTipCard.Visibility = Shown(zoneTip != null);
         if (zoneTip != null) { ZoneTipTitle.Text = zoneTip.Value.Title; ZoneTipBody.Text = zoneTip.Value.Tip; }
-        EventTime.Text = (active == "" ? "Add a character in My build (Ctrl+6) or level up in game" : profile.Pinned == "" ? "Auto-detected from game" : "Selected character") + (game.LastEvent == "" ? "" : " · " + (DateTime.TryParse(game.LastEvent, System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var when) ? Theme.Ago(when) : game.LastEvent));
+        EventTime.Text = (active == "" ? "Link a character in My build (Ctrl+6) or level up in PoE 2" : profile.Pinned == "" ? "Auto-detected from game" : "Selected character") + (game.LastEvent == "" ? "" : " · " + (DateTime.TryParse(game.LastEvent, System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var when) ? Theme.Ago(when) : game.LastEvent));
         var sessionPace = GameLog.SummarizeSession(game, soldWhispers, whisperCurrencyRates, since: sessionResetAt);
         var pace = sessionPace.MapsRun > 0 ? $"{sessionPace.MapsRun} {(sessionPace.MapsRun == 1 ? "map" : "maps")} · avg {FormatPace(sessionPace.AvgMapTime)} · {sessionPace.MapsPerHour:0.0} maps/hr · " : "";
         Stats.Text = $"{pace}{game.Visits} area {(game.Visits == 1 ? "load" : "loads")} · {game.Levels} {(game.Levels == 1 ? "level-up" : "level-ups")}";
@@ -375,7 +375,7 @@ public partial class MainWindow
     }
     void FillProfiles(string selected)
     {
-        var choices = new List<Option> { new("", autoKey == "" ? "Auto · Default profile" : "Auto · " + autoKey) };
+        var choices = new List<Option> { new("", autoKey == "" ? "Auto · No Character Found" : "Auto · " + autoKey) };
         choices.AddRange(drafts.Keys.Where(k => k != "").Order().Select(k => new Option(k, k + (game.Characters.TryGetValue(k, out var c) ? " · " + c : ""))));
         Profiles.ItemsSource = choices; Profiles.SelectedValue = selected;
     }
