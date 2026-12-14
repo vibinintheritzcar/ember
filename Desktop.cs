@@ -204,4 +204,47 @@ public partial class MainWindow
         }
         catch { Warn("Could not import that file. Choose a valid Ember profile JSON."); }
     }
+
+    public static (bool hasUpdate, string message, string? url) ParseReleaseCheck(string json, Version current)
+    {
+        using var doc = JsonDocument.Parse(json);
+        var root = doc.RootElement;
+        var tag = root.TryGetProperty("tag_name", out var t) ? (t.GetString() ?? "").Trim() : "";
+        var url = root.TryGetProperty("html_url", out var u) ? u.GetString() : null;
+        var clean = tag.TrimStart('v', 'V');
+        if (!Version.TryParse(clean, out var latest))
+            return (false, $"Current version v{current.ToString(3)} (latest tag unreadable).", url);
+        var cur3 = new Version(current.Major, Math.Max(0, current.Minor), Math.Max(0, current.Build));
+        var lat3 = new Version(latest.Major, Math.Max(0, latest.Minor), Math.Max(0, latest.Build));
+        if (lat3 > cur3)
+            return (true, $"Update available: v{lat3.ToString(3)} (you have v{cur3.ToString(3)}).", url);
+        return (false, $"You're up to date (v{cur3.ToString(3)}).", url);
+    }
+
+    async void CheckForUpdates(object sender, RoutedEventArgs e)
+    {
+        CheckUpdatesButton.IsEnabled = false;
+        UpdateStatus.Text = "Checking GitHub Releases…";
+        try
+        {
+            using var req = new HttpRequestMessage(HttpMethod.Get, "https://api.github.com/repos/vibinintheritzcar/ember/releases/latest");
+            req.Headers.UserAgent.ParseAdd("EmberPoE2/1.0");
+            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(8));
+            using var res = await client.SendAsync(req, cts.Token);
+            var current = System.Reflection.Assembly.GetExecutingAssembly().GetName().Version ?? new Version(1, 0, 0);
+            if (res.StatusCode == System.Net.HttpStatusCode.NotFound)
+            {
+                UpdateStatus.Text = $"v{current.ToString(3)} installed · no public release published yet.";
+                return;
+            }
+            res.EnsureSuccessStatusCode();
+            var body = await res.Content.ReadAsStringAsync(cts.Token);
+            var (hasUpdate, message, url) = ParseReleaseCheck(body, current);
+            UpdateStatus.Text = message;
+            if (hasUpdate && !string.IsNullOrWhiteSpace(url) && Uri.TryCreate(url, UriKind.Absolute, out var uri) && uri.Scheme == "https")
+                Warn($"Ember update ready: {message}");
+        }
+        catch { UpdateStatus.Text = "Could not reach GitHub Releases right now."; }
+        finally { CheckUpdatesButton.IsEnabled = true; }
+    }
 }

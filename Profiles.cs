@@ -304,8 +304,8 @@ public partial class MainWindow
                     return b;
                 }
                 actions.Children.Add(QuickCopy("Invite", $"/invite {w.Player}", $"Copy '/invite {w.Player}' to clipboard"));
-                actions.Children.Add(QuickCopy("1m", $"@{w.Player} One moment, finishing a map!", "Copy 'one moment' whisper reply to clipboard"));
-                actions.Children.Add(QuickCopy("TY", $"@{w.Player} Thanks for the trade, gl!", "Copy 'thanks for the trade' reply to clipboard"));
+                actions.Children.Add(QuickCopy("1m", $"@{w.Player} {BusyReplyText()}", "Copy 'one moment' whisper reply to clipboard"));
+                actions.Children.Add(QuickCopy("TY", $"@{w.Player} {ThanksReplyText()}", "Copy 'thanks for the trade' reply to clipboard"));
                 var btn = new Button
                 {
                     Style = (Style)FindResource("Small"),

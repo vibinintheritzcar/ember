@@ -416,6 +416,7 @@ public partial class MainWindow
         StyleChoice.SelectedValue = p.Style; DetailChoice.SelectedValue = p.Length;
         SaveHistory.IsChecked = p.SaveChats; Live.IsChecked = p.Research; League.Text = p.League; ShareTools.IsChecked = p.ShareTools;
         Alpha.Value = p.Opacity; Small.IsChecked = p.Compact; Float.IsChecked = p.Floating; MiniTimer.IsChecked = p.MiniTimer; StartWithWindows.IsChecked = SafeStartupIsEnabled(); WhisperToast.IsChecked = p.WhisperToast; WhisperSound.IsChecked = p.WhisperSound;
+        ReplyBusy.Text = BusyReplyText(); ReplyThanks.Text = ThanksReplyText();
         ToggleKey.Text = p.Toggle; CaptureKey.Text = p.Capture; ItemKey.Text = p.Analyze; PassKey.Text = p.Pass; PriceKey.Text = p.Price;
         UpdateHotkeyStatus();
     }
@@ -447,8 +448,32 @@ public partial class MainWindow
             ShareTools = ShareTools.IsChecked == true,
             WhisperToast = WhisperToast.IsChecked == true,
             WhisperSound = WhisperSound.IsChecked == true,
-            MiniTimer = MiniTimer.IsChecked == true
+            MiniTimer = MiniTimer.IsChecked == true,
+            ReplyBusy = string.IsNullOrWhiteSpace(ReplyBusy.Text) ? "One moment, finishing a map!" : ReplyBusy.Text.Trim(),
+            ReplyThanks = string.IsNullOrWhiteSpace(ReplyThanks.Text) ? "Thanks for the trade, gl!" : ReplyThanks.Text.Trim()
         };
+    }
+
+    string BusyReplyText() => string.IsNullOrWhiteSpace(profile.Prefs.ReplyBusy) ? "One moment, finishing a map!" : profile.Prefs.ReplyBusy.Trim();
+    string ThanksReplyText() => string.IsNullOrWhiteSpace(profile.Prefs.ReplyThanks) ? "Thanks for the trade, gl!" : profile.Prefs.ReplyThanks.Trim();
+
+    public static Point SnapToMonitorEdge(double left, double top, double width, double height, IEnumerable<Rect> monitors, Rect fallback, double threshold = 18)
+    {
+        var rect = new Rect(left, top, Math.Max(1, width), Math.Max(1, height));
+        Rect target = fallback;
+        double bestArea = -1;
+        foreach (var m in monitors)
+        {
+            var inter = Rect.Intersect(rect, m);
+            double area = inter.IsEmpty ? 0 : inter.Width * inter.Height;
+            if (area > bestArea) { bestArea = area; target = m; }
+        }
+        double x = left, y = top;
+        if (Math.Abs(left - target.Left) <= threshold) x = target.Left;
+        else if (Math.Abs((left + width) - target.Right) <= threshold) x = target.Right - width;
+        if (Math.Abs(top - target.Top) <= threshold) y = target.Top;
+        else if (Math.Abs((top + height) - target.Bottom) <= threshold) y = target.Bottom - height;
+        return new Point(x, y);
     }
 }
 public interface IStartupRegistration

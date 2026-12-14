@@ -116,7 +116,13 @@ public partial class MainWindow
         KeyBanner.Visibility = profile.Secret == "" ? Visibility.Visible : Visibility.Collapsed;
         ModelBadge.Text = ShortModel(profile.Model); ModelBadge.ToolTip = profile.Model;
     }
-    void MoveWindow(object s, MouseButtonEventArgs e) { if (e.LeftButton == MouseButtonState.Pressed) DragMove(); }
+    void MoveWindow(object s, MouseButtonEventArgs e)
+    {
+        if (e.LeftButton != MouseButtonState.Pressed) return;
+        DragMove();
+        var snapped = SnapToMonitorEdge(Left, Top, ActualWidth > 0 ? ActualWidth : Width, ActualHeight > 0 ? ActualHeight : Height, AllWorkAreas(), SystemParameters.WorkArea);
+        Left = snapped.X; Top = snapped.Y;
+    }
     void Minimize(object s, RoutedEventArgs e) => WindowState = WindowState.Minimized;
     void ToggleHelp(object s, RoutedEventArgs e)
     {

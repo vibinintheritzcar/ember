@@ -305,8 +305,12 @@ public partial class MainWindow
     CheckBox Include => Options.Include;
     CheckBox WhisperToast => Options.WhisperToast;
     CheckBox WhisperSound => Options.WhisperSound;
+    TextBox ReplyBusy => Options.ReplyBusy;
+    TextBox ReplyThanks => Options.ReplyThanks;
     Button BrowseButton => Options.BrowseButton;
     TextBox Log => Options.Log;
     Button ExportProfile => Options.ExportProfile;
     Button ImportProfile => Options.ImportProfile;
+    Button CheckUpdatesButton => Options.CheckUpdatesButton;
+    TextBlock UpdateStatus => Options.UpdateStatus;
 }

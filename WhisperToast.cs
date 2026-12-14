@@ -112,8 +112,8 @@ public partial class MainWindow
             };
             toastView.ToastClose.Click += (_, _) => CloseWhisperToast();
             toastView.ToastInvite.Click += (_, _) => CopyToastReply(toastView.ToastInvite, "Invite", "/invite " + (currentToastWhisper?.Player ?? ""));
-            toastView.ToastWait.Click += (_, _) => CopyToastReply(toastView.ToastWait, "1m", $"@{currentToastWhisper?.Player ?? ""} One moment, finishing a map!");
-            toastView.ToastThanks.Click += (_, _) => CopyToastReply(toastView.ToastThanks, "TY", $"@{currentToastWhisper?.Player ?? ""} Thanks for the trade, gl!");
+            toastView.ToastWait.Click += (_, _) => CopyToastReply(toastView.ToastWait, "1m", $"@{currentToastWhisper?.Player ?? ""} {BusyReplyText()}");
+            toastView.ToastThanks.Click += (_, _) => CopyToastReply(toastView.ToastThanks, "TY", $"@{currentToastWhisper?.Player ?? ""} {ThanksReplyText()}");
             toast.SizeChanged += (_, _) => PlaceToast(toast);
             toast.Closed += (_, _) => { toast = null; toastView = null; currentToastWhisper = null; toastTimer.Stop(); };
             toastTimer.Tick += (_, _) => WatchToast();

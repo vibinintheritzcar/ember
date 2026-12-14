@@ -105,6 +105,7 @@ public partial class MainWindow
         // Settings
         CloseSettings.Click += Cancel; SaveSettings.Click += Save; KeyLink.Click += GetKey; BrowseButton.Click += Browse;
         ExportProfile.Click += ExportBundle; ImportProfile.Click += ImportBundle;
+        CheckUpdatesButton.Click += CheckForUpdates;
         VisionOnly.Checked += FilterVision; VisionOnly.Unchecked += FilterVision;
         foreach (var k in new[] { ToggleKey, CaptureKey, ItemKey, PassKey, PriceKey }) k.TextChanged += (_, _) => UpdateHotkeyStatus();
         ModelSearch.TextChanged += SearchModels; ModelSearch.PreviewKeyDown += ModelKeys; Model.SelectionChanged += ModelPicked; Model.AddHandler(System.Windows.Controls.Primitives.ButtonBase.ClickEvent, new RoutedEventHandler(StarModel));

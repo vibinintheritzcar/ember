@@ -1237,6 +1237,24 @@ class Check : HttpMessageHandler
             if (sekhema == null || !sekhema.Value.Tip.Contains("Honour")) throw new Exception("Atlas.MatchArea Sekhemas failed");
             if (Atlas.MatchArea("Clearfell Encampment") != null) throw new Exception("Atlas.MatchArea should not match town");
         }
+        // Track 10: Snap-to-edge dragging, release update parser, and custom whisper reply templates.
+        {
+            var m1 = new Rect(0, 0, 1920, 1040);
+            var m2 = new Rect(1920, 0, 1920, 1040);
+            var snapLeft = MainWindow.SnapToMonitorEdge(12, 10, 440, 720, [m1, m2], m1);
+            if (snapLeft != new Point(0, 0)) throw new Exception($"SnapToMonitorEdge top-left failed: {snapLeft}");
+            var snapRight = MainWindow.SnapToMonitorEdge(1470, 310, 440, 720, [m1, m2], m1);
+            if (snapRight != new Point(1480, 320)) throw new Exception($"SnapToMonitorEdge bottom-right failed: {snapRight}");
+            var noSnap = MainWindow.SnapToMonitorEdge(200, 200, 440, 720, [m1, m2], m1);
+            if (noSnap != new Point(200, 200)) throw new Exception($"SnapToMonitorEdge should not snap mid-screen: {noSnap}");
+            var (upd, msg, url) = MainWindow.ParseReleaseCheck("""{"tag_name":"v1.2.0","html_url":"https://github.com/vibinintheritzcar/ember/releases/tag/v1.2.0"}""", new Version(1, 0, 0));
+            if (!upd || !msg.Contains("1.2.0") || url == null) throw new Exception($"ParseReleaseCheck newer failed: {upd} {msg}");
+            var (same, sameMsg, _) = MainWindow.ParseReleaseCheck("""{"tag_name":"v1.0.0"}""", new Version(1, 0, 0));
+            if (same || !sameMsg.Contains("up to date")) throw new Exception($"ParseReleaseCheck same failed: {same} {sameMsg}");
+            var rp = new Preferences(ReplyBusy: "sec, finishing boss!", ReplyThanks: "tyvm!");
+            var rpBack = System.Text.Json.JsonSerializer.Deserialize<Preferences>(System.Text.Json.JsonSerializer.Serialize(rp))!;
+            if (rpBack.ReplyBusy != "sec, finishing boss!" || rpBack.ReplyThanks != "tyvm!") throw new Exception("Whisper reply preferences round-trip failed");
+        }
         app.Shutdown();
         Console.WriteLine("PASS");
     }

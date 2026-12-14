@@ -93,6 +93,8 @@ public partial class MainWindow
                 if (IsInsideElement(e.OriginalSource as DependencyObject, miniTimerView.PillRestore)) return;
                 miniTimerView.PillRoot.ReleaseMouseCapture();
                 try { miniTimer.DragMove(); } catch { }
+                var snapped = SnapToMonitorEdge(miniTimer.Left, miniTimer.Top, Math.Max(miniTimer.ActualWidth, 210), Math.Max(miniTimer.ActualHeight, 32), AllWorkAreas(), SystemParameters.WorkArea);
+                miniTimer.Left = snapped.X; miniTimer.Top = snapped.Y;
                 PersistMiniTimerBounds();
             };
             miniTimerView.PillRoot.PreviewMouseLeftButtonUp += (_, _) => miniTimerDragStart = null;
