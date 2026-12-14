@@ -64,7 +64,7 @@ class DesktopCheck : HttpMessageHandler
         var journal = new Journal(folder.FullName);
         var p = live ? Profile.Load() : new Profile(Secret: Profile.Protect("dummy"));
         if (live && (p.Model != "meta/muse-ember-1.1:free" || p.Secret == "")) throw new Exception("Expected free model");
-        var profile = new Profile(p.Model, p.Secret, Log: Path.Combine(folder.FullName, "none"), Pinned: "Fixture", Options: new(Research: live, League: "Standard", Toggle: "U", Analyze: "J", Capture: "I", Pass: "K", Price: "O"));
+        var profile = new Profile(p.Model, p.Secret, Log: Path.Combine(folder.FullName, "none"), Pinned: "Kaelen", Options: new(Research: live, League: "Standard", Toggle: "U", Analyze: "J", Capture: "I", Pass: "K", Price: "O"));
         var app = new Application();
         if (!live)
         {
@@ -202,7 +202,7 @@ class DesktopCheck : HttpMessageHandler
             Click("AddProfileButton"); Tick();
             if (Find<TextBox>("FireResInput").Text != "" || Find<StackPanel>("ChecklistRows").Children[0] is DockPanel)
                 throw new Exception("Switching to new character should show empty tracker/checklist");
-            Find<ComboBox>("Profiles").SelectedValue = "Fixture"; Tick();
+            Find<ComboBox>("Profiles").SelectedValue = "Kaelen"; Tick();
             if (Find<TextBox>("FireResInput").Text != "62"
                 || Find<StackPanel>("ChecklistRows").Children.Count != 3
                 || ((DockPanel)Find<StackPanel>("ChecklistRows").Children[0]).Children.OfType<CheckBox>().Single().IsChecked != true)
@@ -634,7 +634,7 @@ class DesktopCheck : HttpMessageHandler
                 var logPath = Path.Combine(folder.FullName, "Client.txt");
                 File.WriteAllText(logPath, string.Join("\n",
                 [
-                    "2026/12/13 05:00:00 1 1 [INFO Client 77] : Fixture (Deadeye) is now level 85",
+                    "2026/12/13 05:00:00 1 1 [INFO Client 77] : Kaelen (Deadeye) is now level 85",
                     "2026/12/13 05:00:00 2 1 [DEBUG Client 77] Generating level 75 area \"MapMire\"",
                     "2026/12/13 05:00:00 3 1 [INFO Client 77] : You have entered Mire.",
                     "2026/12/13 05:04:00 4 1 [INFO Client 77] : You have entered Hideout.",
@@ -760,7 +760,7 @@ class DesktopCheck : HttpMessageHandler
             if (input.IsReadOnly) throw new Exception("Timeout");
         }
         Send();
-        var loaded = journal.Read("Fixture");
+        var loaded = journal.Read("Kaelen");
         if (loaded.Count != 1 || journal.Read("Other").Count != 0) throw new Exception("Save failed: " + Find<TextBlock>("Notice").Text);
         var chat = loaded.Single(); var turn = chat.Turns.Single();
         Console.WriteLine(turn.Usage.Label + " · " + turn.Sources.Count + " sources");
@@ -777,7 +777,7 @@ class DesktopCheck : HttpMessageHandler
         if (!live)
         {
             Find<CheckBox>("AllCharacters").IsChecked = true; Tick();
-            if (!Visuals<TextBlock>(Find<StackPanel>("Results")).Any(tb => tb.Text == "Fixture") || !Visuals<TextBlock>(Find<StackPanel>("Results")).Any(tb => tb.Text == "OtherChar"))
+            if (!Visuals<TextBlock>(Find<StackPanel>("Results")).Any(tb => tb.Text == "Kaelen") || !Visuals<TextBlock>(Find<StackPanel>("Results")).Any(tb => tb.Text == "OtherChar"))
                 throw new Exception("Multi-character badges missing");
             Render("history");
             Find<CheckBox>("AllCharacters").IsChecked = false; Tick();
@@ -793,7 +793,7 @@ class DesktopCheck : HttpMessageHandler
         if (!live)
         {
             backend.Empty = true; input.Text = "Test retry"; Send();
-            if (input.Text != "Test retry" || journal.Read("Fixture").Single().Turns.Count != 1) throw new Exception("Empty response");
+            if (input.Text != "Test retry" || journal.Read("Kaelen").Single().Turns.Count != 1) throw new Exception("Empty response");
         }
         if (!live)
         {
