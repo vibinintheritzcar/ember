@@ -48,8 +48,9 @@ public partial class MainWindow
         try { gear = Gear.Read(raw); }
         catch { cardGear = null; cardDenom = null; ClearCardFilters(); ShowCard("Unreadable item", "", "", ["Copy the item with Ctrl+Alt+C in game and paste it in the workbench."], "", []); return; }
         cardGear = gear;
+        bool isExchange = Knowledge.IsExchangeItem(gear);
         string title = gear.Title == gear.Base
-            ? (gear.Rarity is "Currency" or "Gem" ? gear.Base : gear.Rarity + " " + gear.Base)
+            ? (isExchange || gear.Rarity is "Currency" or "Stackable Currency" or "Gem" ? gear.Base : gear.Rarity + " " + gear.Base)
             : gear.Title + " · " + gear.Rarity + " " + gear.Base;
         ShowCard(title, "", "", ["Checking live listings…"], "", [], gear.Rarity);
         try
@@ -57,7 +58,6 @@ public partial class MainWindow
             var league = cardLeague = await PriceLeague(source.Token);
             // The browser link needs no trade API call, so it stays available when the search itself cannot run.
             Dictionary<string, string>? statMap = null;
-            bool isExchange = Knowledge.IsExchangeItem(gear);
             try { if (!isExchange) { statMap = await Prices.Stats(source.Token); cardUrl = Market.Link(league, Market.Query(gear, statMap).query); } } catch (Exception ex) when (ex is not OperationCanceledException) { }
             Dictionary<string, QuoteValue>? rates = null;
             try { rates = await knowledge.Table(league, "Currency", source.Token); } catch (Exception ex) when (ex is not OperationCanceledException) { }

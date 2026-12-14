@@ -201,6 +201,7 @@ public partial class MainWindow
     Button StashToCompare => Toolkit.StashToCompare;
     DockPanel AddGroup => Toolkit.AddGroup;
     TextBox ManualValue => Toolkit.ManualValue;
+    TextBlock ManualValueHint => Toolkit.ManualValueHint;
     Button AddStash => Toolkit.AddStash;
     Button ReviewStacks => Toolkit.ReviewStacks;
     Expander StackExpander => Toolkit.StackExpander;
@@ -211,6 +212,9 @@ public partial class MainWindow
     Button TallyClear => Toolkit.TallyClear;
     Button TallyAdd => Toolkit.TallyAdd;
     TextBlock TallyTotal => Toolkit.TallyTotal;
+    WrapPanel TallyActions => Toolkit.TallyActions;
+    Button TallyCopy => Toolkit.TallyCopy;
+    Button TallyToStash => Toolkit.TallyToStash;
     StackPanel TallyRows => Toolkit.TallyRows;
     StackPanel HoldingRows => Toolkit.HoldingRows;
     TextBlock HistoryHeading => Toolkit.HistoryHeading;
@@ -238,6 +242,8 @@ public partial class MainWindow
     StackPanel WhisperRows => Inspector.WhisperRows;
     TextBlock Stats => Inspector.Stats;
     TextBlock SessionRates => Inspector.SessionRates;
+    Button ResetSessionButton => Inspector.ResetSessionButton;
+    StackPanel MapRunRows => Inspector.MapRunRows;
     TextBlock Route => Inspector.Route;
     TextBlock Shared => Inspector.Shared;
     Button TogglePayload => Inspector.TogglePayload;

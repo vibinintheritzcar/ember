@@ -77,11 +77,41 @@ public partial class MainWindow
         ZoneTipCard.Visibility = Shown(zoneTip != null);
         if (zoneTip != null) { ZoneTipTitle.Text = zoneTip.Value.Title; ZoneTipBody.Text = zoneTip.Value.Tip; }
         EventTime.Text = (profile.Pinned == "" ? "Auto-detected from game" : "Selected character") + (game.LastEvent == "" ? "" : " · " + (DateTime.TryParse(game.LastEvent, System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var when) ? Theme.Ago(when) : game.LastEvent));
-        var sessionPace = GameLog.SummarizeSession(game, soldWhispers, whisperCurrencyRates);
-        var pace = game.MapsRun > 0 ? $"{game.MapsRun} {(game.MapsRun == 1 ? "map" : "maps")} · avg {FormatPace(game.AvgMapTime)} · {sessionPace.MapsPerHour:0.0} maps/hr · " : "";
+        var sessionPace = GameLog.SummarizeSession(game, soldWhispers, whisperCurrencyRates, since: sessionResetAt);
+        var pace = sessionPace.MapsRun > 0 ? $"{sessionPace.MapsRun} {(sessionPace.MapsRun == 1 ? "map" : "maps")} · avg {FormatPace(sessionPace.AvgMapTime)} · {sessionPace.MapsPerHour:0.0} maps/hr · " : "";
         Stats.Text = $"{pace}{game.Visits} area {(game.Visits == 1 ? "load" : "loads")} · {game.Levels} {(game.Levels == 1 ? "level-up" : "level-ups")}";
         UpdateSessionRatesText(sessionPace);
-        if (soldWhispers.Count > 0 && game.Whispers.Any(w => w.Incoming && soldWhispers.Contains(w.Id) && !IsExaltedCurrency(w.Currency)))
+        MapRunRows.Children.Clear();
+        var runs = (sessionResetAt is DateTime runCutoff ? game.MapRuns.Where(r => r.FinishedAt >= runCutoff) : game.MapRuns)
+            .AsEnumerable().Reverse().Take(6).ToList();
+        MapRunRows.Visibility = Shown(runs.Count > 0);
+        foreach (var run in runs)
+        {
+            var row = new DockPanel { Margin = new Thickness(0, 2, 0, 2) };
+            var dur = Theme.Sized(new TextBlock
+            {
+                Text = FormatPace(run.Duration),
+                Foreground = Palette.Text,
+                FontWeight = FontWeights.Medium,
+                TextAlignment = TextAlignment.Right,
+                VerticalAlignment = VerticalAlignment.Center,
+                Margin = new Thickness(8, 0, 0, 0)
+            }, "SmallSize");
+            System.Windows.Documents.Typography.SetNumeralAlignment(dur, FontNumeralAlignment.Tabular);
+            DockPanel.SetDock(dur, Dock.Right);
+            row.Children.Add(dur);
+            var label = Theme.Sized(new TextBlock
+            {
+                Text = run.AreaLevel > 0 ? $"{run.Zone} · Lv {run.AreaLevel}" : run.Zone,
+                Foreground = Palette.Muted,
+                TextTrimming = TextTrimming.CharacterEllipsis,
+                VerticalAlignment = VerticalAlignment.Center
+            }, "SmallSize");
+            System.Windows.Documents.Typography.SetNumeralAlignment(label, FontNumeralAlignment.Tabular);
+            row.Children.Add(label);
+            MapRunRows.Children.Add(row);
+        }
+        if (soldWhispers.Count > 0 && game.Whispers.Any(w => w.Incoming && soldWhispers.Contains(w.Id) && (sessionResetAt == null || w.At >= sessionResetAt.Value) && !IsExaltedCurrency(w.Currency)))
             MaybeEnsureWhisperRates();
         Route.Text = game.Trail.Count == 0 ? "No visits recorded" : string.Join("\n", game.Trail.TakeLast(6).Reverse());
         DrawCampaign();
@@ -199,6 +229,7 @@ public partial class MainWindow
         }
     }
     static string FormatPace(TimeSpan span) => span.TotalMinutes >= 1 ? $"{(int)span.TotalMinutes}m {span.Seconds:00}s" : $"{(int)span.TotalSeconds}s";
+    DateTime? sessionResetAt;
     readonly HashSet<string> soldWhispers = [];
     Dictionary<string, QuoteValue>? whisperCurrencyRates;
     string whisperRatesLeague = "";
@@ -237,7 +268,7 @@ public partial class MainWindow
             whisperRatesAt = DateTime.UtcNow;
             if (Inspector.IsVisible)
             {
-                var pace = GameLog.SummarizeSession(game, soldWhispers, whisperCurrencyRates);
+                var pace = GameLog.SummarizeSession(game, soldWhispers, whisperCurrencyRates, since: sessionResetAt);
                 UpdateSessionRatesText(pace);
                 if (WhispersExpander.IsExpanded) DrawWhispers();
             }
@@ -256,8 +287,8 @@ public partial class MainWindow
     {
         WhisperRows.Children.Clear();
         var list = game.Whispers;
-        var sold = list.Where(w => w.Incoming && soldWhispers.Contains(w.Id)).ToList();
-        var sessionPace = GameLog.SummarizeSession(game, soldWhispers, whisperCurrencyRates);
+        var sold = list.Where(w => w.Incoming && soldWhispers.Contains(w.Id) && (sessionResetAt == null || w.At >= sessionResetAt.Value)).ToList();
+        var sessionPace = GameLog.SummarizeSession(game, soldWhispers, whisperCurrencyRates, since: sessionResetAt);
         UpdateSessionRatesText(sessionPace);
         if (list.Count == 0)
         {

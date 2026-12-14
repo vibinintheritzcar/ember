@@ -126,6 +126,8 @@ public partial class MainWindow
         v.ToastInvite.Content = "Invite";
         v.ToastWait.Content = "1m";
         v.ToastThanks.Content = "TY";
+        v.ToastWait.ToolTip = $"Copy '@{whisper.Player} {BusyReplyText()}' to clipboard";
+        v.ToastThanks.ToolTip = $"Copy '@{whisper.Player} {ThanksReplyText()}' to clipboard";
 
         toastElapsed = TimeSpan.Zero;
         toastTickAt = DateTime.UtcNow;

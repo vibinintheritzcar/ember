@@ -108,7 +108,13 @@ public sealed partial class Knowledge(HttpClient http)
         if (cls.Contains("Currency", StringComparison.OrdinalIgnoreCase)
             || cls.Contains("Map Fragment", StringComparison.OrdinalIgnoreCase)
             || cls.Contains("Splinter", StringComparison.OrdinalIgnoreCase)
-            || cls.Contains("Vault Key", StringComparison.OrdinalIgnoreCase))
+            || cls.Contains("Vault Key", StringComparison.OrdinalIgnoreCase)
+            || cls.Contains("Omen", StringComparison.OrdinalIgnoreCase)
+            || cls.Contains("Rune", StringComparison.OrdinalIgnoreCase)
+            || cls.Contains("Soul Core", StringComparison.OrdinalIgnoreCase)
+            || cls.Contains("Socketable", StringComparison.OrdinalIgnoreCase)
+            || cls.Contains("Idol", StringComparison.OrdinalIgnoreCase)
+            || cls.Contains("Expedition", StringComparison.OrdinalIgnoreCase))
             return true;
         if (gear.Rarity == "Normal" && gear.Slot == "")
         {
@@ -119,7 +125,22 @@ public sealed partial class Knowledge(HttpClient http)
                 || t.StartsWith("Distilled ", StringComparison.OrdinalIgnoreCase)
                 || t.Contains("Essence of ", StringComparison.OrdinalIgnoreCase)
                 || t.EndsWith(" Catalyst", StringComparison.OrdinalIgnoreCase)
-                || t.EndsWith(" Fragment", StringComparison.OrdinalIgnoreCase))
+                || t.EndsWith(" Fragment", StringComparison.OrdinalIgnoreCase)
+                || t.StartsWith("Omen of ", StringComparison.OrdinalIgnoreCase)
+                || t.Contains("Soul Core", StringComparison.OrdinalIgnoreCase)
+                || t.EndsWith(" Rune", StringComparison.OrdinalIgnoreCase)
+                || t.Contains(" Rune of ", StringComparison.OrdinalIgnoreCase)
+                || t.EndsWith(" Idol", StringComparison.OrdinalIgnoreCase)
+                || t.StartsWith("Idol of ", StringComparison.OrdinalIgnoreCase)
+                || t.Contains("Jawbone", StringComparison.OrdinalIgnoreCase)
+                || t.Contains("Collarbone", StringComparison.OrdinalIgnoreCase)
+                || t.Contains("Cranium", StringComparison.OrdinalIgnoreCase)
+                || t.EndsWith(" Rib", StringComparison.OrdinalIgnoreCase)
+                || t.EndsWith("'s Gaze", StringComparison.OrdinalIgnoreCase)
+                || t.EndsWith(" Flux", StringComparison.OrdinalIgnoreCase)
+                || t.Equals("Expedition Logbook", StringComparison.OrdinalIgnoreCase)
+                || t.Equals("Exotic Coinage", StringComparison.OrdinalIgnoreCase)
+                || t.EndsWith(" Artifact", StringComparison.OrdinalIgnoreCase))
                 return true;
         }
         return false;
@@ -127,18 +148,48 @@ public sealed partial class Knowledge(HttpClient http)
     public static string[] ExchangeCategoriesFor(Gear gear)
     {
         var t = gear.Title;
-        if (t.Contains("Liquid ", StringComparison.OrdinalIgnoreCase) || t.StartsWith("Distilled ", StringComparison.OrdinalIgnoreCase))
+        var cls = gear.Class;
+        if (t.StartsWith("Liquid ", StringComparison.OrdinalIgnoreCase)
+            || t.Contains(" Liquid ", StringComparison.OrdinalIgnoreCase)
+            || t.StartsWith("Distilled ", StringComparison.OrdinalIgnoreCase))
             return ["Delirium", "Currency"];
         if (t.Contains("Essence of ", StringComparison.OrdinalIgnoreCase))
             return ["Essences", "Currency"];
+        if (t.StartsWith("Omen of ", StringComparison.OrdinalIgnoreCase)
+            || cls.Contains("Omen", StringComparison.OrdinalIgnoreCase))
+            return ["Ritual", "Currency"];
+        if (t.Contains("Soul Core", StringComparison.OrdinalIgnoreCase)
+            || cls.Contains("Soul Core", StringComparison.OrdinalIgnoreCase))
+            return ["SoulCores", "Runes", "Currency"];
+        if (t.EndsWith(" Rune", StringComparison.OrdinalIgnoreCase)
+            || t.Contains(" Rune of ", StringComparison.OrdinalIgnoreCase)
+            || cls.Contains("Rune", StringComparison.OrdinalIgnoreCase)
+            || cls.Contains("Socketable", StringComparison.OrdinalIgnoreCase))
+            return ["Runes", "SoulCores", "Currency"];
+        if (t.EndsWith(" Idol", StringComparison.OrdinalIgnoreCase)
+            || t.StartsWith("Idol of ", StringComparison.OrdinalIgnoreCase)
+            || cls.Contains("Idol", StringComparison.OrdinalIgnoreCase))
+            return ["Idols", "Currency"];
+        if (t.Contains("Jawbone", StringComparison.OrdinalIgnoreCase)
+            || t.Contains("Collarbone", StringComparison.OrdinalIgnoreCase)
+            || t.Contains("Cranium", StringComparison.OrdinalIgnoreCase)
+            || t.EndsWith(" Rib", StringComparison.OrdinalIgnoreCase)
+            || t.EndsWith("'s Gaze", StringComparison.OrdinalIgnoreCase))
+            return ["Abyss", "Currency"];
+        if (t.EndsWith(" Flux", StringComparison.OrdinalIgnoreCase)
+            || t.Equals("Expedition Logbook", StringComparison.OrdinalIgnoreCase)
+            || t.Equals("Exotic Coinage", StringComparison.OrdinalIgnoreCase)
+            || t.EndsWith(" Artifact", StringComparison.OrdinalIgnoreCase)
+            || cls.Contains("Expedition", StringComparison.OrdinalIgnoreCase))
+            return ["Expedition", "Currency"];
         if (t.Contains("Breach", StringComparison.OrdinalIgnoreCase) || t.Contains("Catalyst", StringComparison.OrdinalIgnoreCase))
             return ["Breach", "Fragments", "Currency"];
         if (t.Contains("Simulacrum", StringComparison.OrdinalIgnoreCase)
             || t.Contains("Splinter", StringComparison.OrdinalIgnoreCase)
             || t.Contains("Fragment", StringComparison.OrdinalIgnoreCase)
-            || gear.Class.Contains("Map Fragment", StringComparison.OrdinalIgnoreCase))
+            || cls.Contains("Map Fragment", StringComparison.OrdinalIgnoreCase))
             return ["Fragments", "Breach", "Delirium", "Currency"];
-        return ["Currency", "Delirium", "Essences", "Breach", "Fragments"];
+        return ["Currency", "Delirium", "Essences", "Breach", "Fragments", "Ritual", "Expedition", "Runes", "SoulCores", "Idols", "Abyss"];
     }
     public static string Category(string raw)
     {

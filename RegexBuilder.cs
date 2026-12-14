@@ -19,6 +19,19 @@ public static class RegexBuilder
         new("extra", "Extra elemental/chaos dmg", "as extra", false),
         new("proj", "Additional projectiles", "additional proj", false),
         new("ground", "Burning/shocked ground", "ground", false),
+        new("reflect", "Reflect", "reflect", false),
+        new("recovery", "Less recovery rate", "less recovery", false),
+        new("cooldown", "Reduced cooldown recovery", "cooldown", false),
+    ];
+
+    public static readonly RegexOption[] WaystoneJuice =
+    [
+        new("rarity", "Item rarity", "rarity of items", true),
+        new("quant", "Item quantity", "quantity of items", true),
+        new("pack", "Pack size", "pack size", false),
+        new("rare", "Rare monsters", "rare monsters", false),
+        new("waystone", "Waystone drop chance", "waystone", false),
+        new("magic", "Magic monsters", "magic monsters", false),
     ];
 
     public static readonly RegexOption[] VendorWant =

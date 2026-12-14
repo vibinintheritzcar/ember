@@ -151,9 +151,39 @@ public partial class MainWindow
                 }
                 Typography.SetNumeralAlignment(propLine, FontNumeralAlignment.Tabular);
                 target.Children.Add(propLine);
+                if (property.Key == "Listed hit DPS")
+                {
+                    var (physDps, nonPhysDps) = data.DamageBreakdown(normalizeQuality);
+                    if (physDps > 0 || nonPhysDps > 0)
+                    {
+                        var breakdownLine = Theme.Sized(new TextBlock
+                        {
+                            Text = $"{physDps:0.##} Phys DPS · {nonPhysDps:0.##} Ele/Chaos DPS",
+                            Foreground = Palette.Muted,
+                            TextWrapping = TextWrapping.Wrap,
+                            Margin = new Thickness(0, -1, 0, 4)
+                        }, "SmallSize");
+                        Typography.SetNumeralAlignment(breakdownLine, FontNumeralAlignment.Tabular);
+                        target.Children.Add(breakdownLine);
+                    }
+                }
             }
-            var graded = data.Grade()?.Rolls.ToDictionary(g => g.Roll, g => g);
-            var hazards = Hazards.Scan(data, gearStore.MutedHazards).ToDictionary(h => h.Roll, h => h);
+            bool hasQualityTarget = rawProps.ContainsKey("Armour") || rawProps.ContainsKey("Evasion Rating") || rawProps.ContainsKey("Energy Shield") || data.DamageBreakdown().PhysDps > 0;
+            if (!Hazards.Applies(data) && data.QualityPercent() == 0 && !data.IsCorrupted() && hasQualityTarget)
+            {
+                target.Children.Add(Theme.Sized(new TextBlock
+                {
+                    Text = "0% quality · Whetstones/Scraps add +20% multiplicative base value",
+                    Foreground = Palette.Muted,
+                    TextWrapping = TextWrapping.Wrap,
+                    Margin = new Thickness(0, 2, 0, 4)
+                }, "SmallSize"));
+            }
+            var graded = new Dictionary<Roll, RollGrade>();
+            if (data.Grade() is { } gradeResult)
+                foreach (var rg in gradeResult.Rolls) graded.TryAdd(rg.Roll, rg);
+            var hazards = new Dictionary<Roll, HazardHit>();
+            foreach (var hit in Hazards.Scan(data, gearStore.MutedHazards)) hazards.TryAdd(hit.Roll, hit);
             foreach (var roll in data.Rolls.Take(30))
             {
                 var rollLine = Line(Roll.Plain(roll.Text));

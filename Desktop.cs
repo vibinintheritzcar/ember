@@ -149,16 +149,26 @@ public partial class MainWindow
             .Select((r, i) => (r.Key, rank: i + 1)).ToDictionary(r => r.Key, r => r.rank);
     }
 
+    void EnsureVault()
+    {
+        if (stashReady) return;
+        var league = currentLeague != "" ? currentLeague : (profile.Prefs.League != "" ? profile.Prefs.League : "Standard");
+        vaultPath = Inventory.Location("@stash", league);
+        try { vault = Inventory.Read(vaultPath); stashReady = true; }
+        catch { vault = new(); stashReady = false; }
+    }
     public record ProfileBundle(int Version, Dictionary<string, BuildData>? Builds, List<SavedSearch>? Searches, HashSet<string>? MutedHazards, HashSet<string>? CampaignDone, List<RegexPreset>? RegexPresets = null);
     public string ExportBundleJson()
     {
         EnsureGear();
+        EnsureVault();
         var bundle = new ProfileBundle(1, profile.Builds, vault.Searches, gearStore.MutedHazards, gearStore.CampaignDone, profile.RegexPresets);
         return JsonSerializer.Serialize(bundle, new JsonSerializerOptions { WriteIndented = true });
     }
     public int ImportBundleJson(string json)
     {
         var bundle = JsonSerializer.Deserialize<ProfileBundle>(json) ?? throw new ArgumentException("Invalid bundle file.");
+        EnsureVault();
         int count = 0;
         if (bundle.Builds != null)
         {

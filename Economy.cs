@@ -26,7 +26,7 @@ public sealed partial class Knowledge
     }
     public async Task<Dictionary<string, QuoteValue>> Table(string league, string category, CancellationToken ct = default)
     {
-        bool exchange = category is "Currency" or "Delirium" or "Essences" or "Breach" or "Fragments" or "Ritual" or "Expedition" or "Runes" or "SoulCores";
+        bool exchange = category is "Currency" or "Delirium" or "Essences" or "Breach" or "Fragments" or "Ritual" or "Expedition" or "Runes" or "SoulCores" or "Idols" or "Abyss";
         var path = exchange ? "exchange/current" : "stash/current/item";
         var url = Ninja + "api/economy/" + path + "/overview?league=" + Uri.EscapeDataString(league) + "&type=" + Uri.EscapeDataString(category);
         using var doc = JsonDocument.Parse(await Get(url, ct));
@@ -322,7 +322,7 @@ public class Inventory
     public static string Location(string character, string league)
     {
         var key = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(character + "\0" + league)));
-        return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "EmberPoE2", "Inventory", key + ".json");
+        return Path.Combine(Profile.StorageFolder, "Inventory", key + ".json");
     }
     public static Inventory Read(string path) => File.Exists(path) ? JsonSerializer.Deserialize<Inventory>(File.ReadAllText(path)) ?? new() : new();
     public void Save(string path)

@@ -302,7 +302,10 @@
       <Button x:Name="StashToCompare" Style="{StaticResource Small}" Content="Go to Compare" HorizontalAlignment="Left" Margin="0,10,0,0"/>
      </StackPanel>
      <DockPanel x:Name="AddGroup" Margin="0,2,0,4">
-      <TextBox x:Name="ManualValue" DockPanel.Dock="Right" Width="76" MaxLength="12" TextWrapping="NoWrap" Margin="8,0,0,0" ToolTip="Optional fixed value per item in Divine Orbs (leave blank for live price)" AutomationProperties.Name="Manual value per item"/>
+      <Grid DockPanel.Dock="Right" Width="76" Margin="8,0,0,0">
+       <TextBox x:Name="ManualValue" MaxLength="12" TextWrapping="NoWrap" Margin="0" ToolTip="Optional fixed value per item in Divine Orbs (leave blank for live price)" AutomationProperties.Name="Manual value per item"/>
+       <TextBlock x:Name="ManualValueHint" Text="div ea" Margin="10,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False" Foreground="{x:Static e:Palette.Faint}"/>
+      </Grid>
       <Button x:Name="AddStash" Style="{StaticResource Small}" Content="Add item A" HorizontalAlignment="Stretch"/>
      </DockPanel>
      <Button x:Name="ReviewStacks" Content="Send screenshot to AI for stack review" Visibility="Collapsed" Margin="0,8,0,0"/>
@@ -321,7 +324,11 @@
         <Button x:Name="TallyClear" DockPanel.Dock="Right" Style="{StaticResource Small}" Content="Clear" Margin="8,0,0,0"/>
         <Button x:Name="TallyAdd" Style="{StaticResource Small}" Content="Add to tally" HorizontalAlignment="Left"/>
        </DockPanel>
-       <TextBlock x:Name="TallyTotal" FontWeight="SemiBold" Foreground="{x:Static e:Palette.Gain}" Typography.NumeralAlignment="Tabular" Margin="0,4,0,4" Visibility="Collapsed"/>
+       <TextBlock x:Name="TallyTotal" FontWeight="SemiBold" Foreground="{x:Static e:Palette.Gain}" Typography.NumeralAlignment="Tabular" TextWrapping="Wrap" Margin="0,4,0,4" Visibility="Collapsed"/>
+       <WrapPanel x:Name="TallyActions" Margin="0,2,0,4" Visibility="Collapsed">
+        <Button x:Name="TallyCopy" Style="{StaticResource Small}" Content="Copy" Margin="0,0,8,4" ToolTip="Copy run tally total to clipboard"/>
+        <Button x:Name="TallyToStash" Style="{StaticResource Small}" Content="Add to stash" Margin="0,0,0,4" ToolTip="Add tallied items into this league's saved stash"/>
+       </WrapPanel>
        <StackPanel x:Name="TallyRows"/>
       </StackPanel>
      </Expander>

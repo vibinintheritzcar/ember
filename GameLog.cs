@@ -15,6 +15,7 @@ public record BuildData(string Skills = "", string Equipment = "", string Passiv
     public bool IsEmpty => Skills == "" && Equipment == "" && Passives == "" && Goals == "" && GuideUrl == "" && (Checklist == null || Checklist.Count == 0) && (Tracker == null || Tracker.IsEmpty);
 }
 public record TradeWhisper(DateTime At, bool Incoming, string Player, string Item, decimal Amount, string Currency, string Id);
+public record MapRun(string Zone, int AreaLevel, TimeSpan Duration, DateTime FinishedAt);
 public record SessionPace(int MapsRun, TimeSpan AvgMapTime, double MapsPerHour, int SoldCount, decimal SoldExalted, decimal ExaltedPerHour, string UnconvertedSummary);
 public record GameCharacter(string Class, int Level)
 {
@@ -29,6 +30,7 @@ public class GameLog
     public string Act { get; private set; } = "";
     public List<string> Trail { get; } = [];
     public List<TradeWhisper> Whispers { get; } = [];
+    public List<MapRun> MapRuns { get; } = [];
     public int Visits { get; private set; }
     public int Levels { get; private set; }
     public int MapsRun { get; private set; }
@@ -38,14 +40,20 @@ public class GameLog
     public DateTime AreaEntered { get; private set; }
     public bool InTown { get; private set; }
     public string LastEvent { get; private set; } = "";
-    string session = "", level = "", chapter = "";
+    string session = "", level = "", chapter = "", zoneName = "";
+    int zoneLevel;
     readonly List<TimeSpan> mapDurations = [];
     static readonly Dictionary<string, string> CurrencyAliases = new(StringComparer.OrdinalIgnoreCase)
     {
+        ["alch"] = "Orb of Alchemy",
         ["alchemy"] = "Orb of Alchemy",
         ["annul"] = "Orb of Annulment",
+        ["c"] = "Chaos Orb",
         ["chance"] = "Orb of Chance",
         ["chaos"] = "Chaos Orb",
+        ["div"] = "Divine Orb",
+        ["ex"] = "Exalted Orb",
+        ["mirror"] = "Mirror of Kalandra",
         ["regal"] = "Regal Orb",
         ["vaal"] = "Vaal Orb"
     };
@@ -54,7 +62,7 @@ public class GameLog
     static readonly Regex Ding = new(@"^: ([\p{L}\p{M}\d_]{1,64}) \(([\p{L} '-]{1,48})\) is now level (\d{1,3})$");
     static readonly Regex Generate = new("^Generating level (\\d+) area \"([^\"]+)\"");
     static readonly Regex Scene = new(@"^(?:\[SCENE\] Set Source \[([^\[\]()]{1,90})\]|: You have entered (.{1,90})\.)$");
-    static readonly Regex Whisper = new(@"^@(From|To)\s+(?:<[^>]+>\s+)?([^:]{1,64}):\s+Hi,\s+I\s+(?:would\s+like|'d\s+like)\s+to\s+buy\s+your\s+(.+?)\s+listed\s+for\s+(\d+(?:\.\d+)?)\s+([A-Za-z]+(?:\s+Orb)?)\b", RegexOptions.IgnoreCase);
+    static readonly Regex Whisper = new(@"^@(From|To)\s+(?:<[^>]+>\s+)?([^:]{1,64}):\s+Hi,\s+I\s+(?:would\s+like|'d\s+like)\s+to\s+buy\s+your\s+(.+?)\s+listed\s+for\s+(\d+(?:\.\d+)?)\s+([A-Za-z'][A-Za-z' ]{0,40}?)(?=\s+in\s+|\s*\(|$)", RegexOptions.IgnoreCase);
 
     public static GameLog Read(string path)
     {
@@ -72,10 +80,11 @@ public class GameLog
     {
         if (session == pid) return;
         Visits = Levels = MapsRun = 0;
-        mapDurations.Clear(); AvgMapTime = TimeSpan.Zero; AreaEntered = default; InTown = false;
+        mapDurations.Clear(); MapRuns.Clear(); AvgMapTime = TimeSpan.Zero; AreaEntered = default; InTown = false;
         SessionStart = default; SessionEnd = default;
         session = pid;
-        level = chapter = "";
+        level = chapter = zoneName = "";
+        zoneLevel = 0;
     }
     void TouchSessionTime(DateTime? ts)
     {
@@ -99,8 +108,11 @@ public class GameLog
             var at = lineAt ?? DateTime.Now;
             if (decimal.TryParse(whisper.Groups[4].Value, System.Globalization.NumberStyles.AllowDecimalPoint, System.Globalization.CultureInfo.InvariantCulture, out var amount))
             {
-                var cur = whisper.Groups[5].Value.Trim().ToLowerInvariant();
-                if (cur.EndsWith(" orb")) cur = cur[..^4];
+                var cur = whisper.Groups[5].Value.Trim().ToLowerInvariant()
+                    .Replace("orbs of ", "orb of ")
+                    .Replace("mirrors of ", "mirror of ");
+                if (cur.EndsWith(" orbs")) cur = cur[..^5];
+                else if (cur.EndsWith(" orb")) cur = cur[..^4];
                 var id = $"{dateText}|{whisper.Groups[1].Value}|{whisper.Groups[2].Value}|{whisper.Groups[3].Value}";
                 Whispers.Add(new(at, whisper.Groups[1].Value.Equals("From", StringComparison.OrdinalIgnoreCase), whisper.Groups[2].Value.Trim(), whisper.Groups[3].Value.Trim(), amount, cur, id));
                 if (Whispers.Count > 20) Whispers.RemoveAt(0);
@@ -138,22 +150,45 @@ public class GameLog
                 if (dur.TotalSeconds >= 20 && dur.TotalHours < 2)
                 {
                     mapDurations.Add(dur);
+                    MapRuns.Add(new MapRun(zoneName != "" ? zoneName : Area, zoneLevel, dur, entered));
                     MapsRun = mapDurations.Count;
                     AvgMapTime = TimeSpan.FromSeconds(mapDurations.Average(d => d.TotalSeconds));
                 }
             }
             InTown = IsSafeZone(name);
             AreaEntered = entered;
+            zoneName = name;
+            zoneLevel = int.TryParse(level, out var zl) ? zl : 0;
             Area = name + (level == "" ? "" : " · Area level " + level);
             Act = chapter;
             if (Trail.LastOrDefault() != name) Trail.Add(name);
         }
     }
 
-    public static SessionPace SummarizeSession(GameLog log, ISet<string> soldIds, Dictionary<string, QuoteValue>? currencyRates = null, DateTime? nowOverride = null)
+    public static SessionPace SummarizeSession(GameLog log, ISet<string> soldIds, Dictionary<string, QuoteValue>? currencyRates = null, DateTime? nowOverride = null, DateTime? since = null)
     {
+        int mapsRun;
+        TimeSpan avgMapTime;
+        if (since is DateTime cutoffRuns)
+        {
+            var runs = log.MapRuns.Where(r => r.FinishedAt >= cutoffRuns).ToList();
+            mapsRun = runs.Count;
+            avgMapTime = mapsRun > 0 ? TimeSpan.FromSeconds(runs.Average(r => r.Duration.TotalSeconds)) : TimeSpan.Zero;
+        }
+        else
+        {
+            mapsRun = log.MapsRun;
+            avgMapTime = log.AvgMapTime;
+        }
+
         double rawHours;
-        if (log.SessionStart != default)
+        if (since is DateTime cutoff)
+        {
+            var start = log.SessionStart != default && log.SessionStart > cutoff ? log.SessionStart : cutoff;
+            var end = nowOverride ?? (log.SessionEnd >= cutoff ? log.SessionEnd : DateTime.Now);
+            rawHours = Math.Max(0, (end - start).TotalHours);
+        }
+        else if (log.SessionStart != default)
         {
             var end = nowOverride ?? (log.SessionEnd != default ? log.SessionEnd : DateTime.Now);
             rawHours = (end - log.SessionStart).TotalHours;
@@ -175,17 +210,20 @@ public class GameLog
             rawHours = 0;
         }
         double hours = Math.Max(1.0 / 60.0, rawHours);
-        double mapsPerHour = log.MapsRun > 0 ? Math.Round(log.MapsRun / hours, 1) : 0;
+        double mapsPerHour = mapsRun > 0 ? Math.Round(mapsRun / hours, 1) : 0;
 
-        var sold = log.Whispers.Where(w => w.Incoming && soldIds.Contains(w.Id)).ToList();
+        var sold = log.Whispers.Where(w => w.Incoming && soldIds.Contains(w.Id) && (since == null || w.At >= since.Value)).ToList();
         decimal exInDiv = currencyRates != null && TryLookupRate(currencyRates, "Exalted Orb", out var exQ) && exQ.Value > 0 ? exQ.Value : 0m;
         decimal soldExalted = 0m;
         var unconverted = new Dictionary<string, decimal>(StringComparer.OrdinalIgnoreCase);
 
         foreach (var w in sold)
         {
-            var cur = (w.Currency ?? "").Trim().ToLowerInvariant();
-            if (cur.EndsWith(" orb")) cur = cur[..^4].Trim();
+            var cur = (w.Currency ?? "").Trim().ToLowerInvariant()
+                .Replace("orbs of ", "orb of ")
+                .Replace("mirrors of ", "mirror of ");
+            if (cur.EndsWith(" orbs")) cur = cur[..^5].Trim();
+            else if (cur.EndsWith(" orb")) cur = cur[..^4].Trim();
             if (cur is "exalted" or "ex")
             {
                 soldExalted += w.Amount;
@@ -202,7 +240,8 @@ public class GameLog
                 : cur == "" ? "" : System.Globalization.CultureInfo.InvariantCulture.TextInfo.ToTitleCase(cur) + " Orb";
             if (currencyRates != null && exInDiv > 0
                 && ((mapped != "" && TryLookupRate(currencyRates, mapped, out var rate))
-                    || (!string.IsNullOrEmpty(w.Currency) && TryLookupRate(currencyRates, w.Currency, out rate)))
+                    || (!string.IsNullOrEmpty(w.Currency) && TryLookupRate(currencyRates, w.Currency, out rate))
+                    || (cur != "" && TryLookupRate(currencyRates, cur, out rate)))
                 && rate.Value > 0)
             {
                 soldExalted += w.Amount * (rate.Value / exInDiv);
@@ -219,7 +258,7 @@ public class GameLog
             ? ""
             : string.Join(", ", unconverted.Select(p => $"{p.Value:0.##} {p.Key}"));
 
-        return new SessionPace(log.MapsRun, log.AvgMapTime, mapsPerHour, sold.Count, roundedSold, exPerHour, unconvertedSummary);
+        return new SessionPace(mapsRun, avgMapTime, mapsPerHour, sold.Count, roundedSold, exPerHour, unconvertedSummary);
     }
 
     static bool TryLookupRate(Dictionary<string, QuoteValue> rates, string key, out QuoteValue quote)

@@ -965,6 +965,16 @@ class Check : HttpMessageHandler
             if (townFmt.timer != "Town" || townFmt.inMap)
                 throw new Exception($"FormatMiniTimer town failed: {townFmt}");
 
+            // Milestone 2: FormatMiniTimerSince clamps active map elapsed time to reset cutoff when AreaEntered < cutoff
+            var fmtSinceMethod = typeof(MainWindow).GetMethod("FormatMiniTimerSince", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)!;
+            (string timer, bool inMap, string mapsRate, string exRate) FmtSince(GameLog log, SessionPace pArg, DateTime now, DateTime? since) =>
+                ((string, bool, string, string))fmtSinceMethod.Invoke(null, [log, pArg, now, since])!;
+            var clampedSince = FmtSince(mapLog, pace, new DateTime(2026, 12, 13, 5, 3, 42), new DateTime(2026, 12, 13, 5, 2, 0));
+            var unclampedSince = FmtSince(mapLog, pace, new DateTime(2026, 12, 13, 5, 3, 42), new DateTime(2026, 12, 13, 4, 55, 0));
+            var townSince = FmtSince(townLog, pace, new DateTime(2026, 12, 13, 5, 11, 0), new DateTime(2026, 12, 13, 5, 10, 30));
+            if (clampedSince.timer != "01:42" || !clampedSince.inMap || unclampedSince.timer != "03:42" || !unclampedSince.inMap || townSince.timer != "Town" || townSince.inMap)
+                throw new Exception($"FormatMiniTimerSince failed: clamped={clampedSince} unclamped={unclampedSince} town={townSince}");
+
             // PlayWhisperChime behavior: baseline, @To, @From with WhisperToast=false, 2s debounce, WhisperSound=false
             int chimeCount = 0;
             var chimeDir = Directory.CreateTempSubdirectory("EmberChime");
@@ -1254,6 +1264,256 @@ class Check : HttpMessageHandler
             var rp = new Preferences(ReplyBusy: "sec, finishing boss!", ReplyThanks: "tyvm!");
             var rpBack = System.Text.Json.JsonSerializer.Deserialize<Preferences>(System.Text.Json.JsonSerializer.Serialize(rp))!;
             if (rpBack.ReplyBusy != "sec, finishing boss!" || rpBack.ReplyThanks != "tyvm!") throw new Exception("Whisper reply preferences round-trip failed");
+        }
+        // Milestone 1: Core engine fixes, PoE 2 1.0 exchange parity, Gear/Log/Regex/Bundle hardening.
+        {
+            // 1. Gear.Grade: leading constant + range, negative rolls, newly inverted stats, Roll.Values negative vs range
+            var rangeVals = Roll.Values("20-40");
+            var negVals = Roll.Values("-10% to Chaos Resistance");
+            if (rangeVals.Length != 2 || rangeVals[0] != 20m || rangeVals[1] != 40m || negVals.Length != 1 || negVals[0] != -10m)
+                throw new Exception($"Roll.Values negative/range mismatch: [{string.Join(",", rangeVals)}] | [{string.Join(",", negVals)}]");
+
+            var m1Unique = Gear.Read(string.Join("\n",
+            [
+                "Item Class: Body Armours",
+                "Rarity: Unique",
+                "Test Relic",
+                "Plate Vest",
+                "--------",
+                "{ Unique Modifier }",
+                "+10% to Fire Resistance per 100(80-120) Strength",
+                "{ Unique Modifier }",
+                "Triggers Level 15(12-18) Fireball on Kill",
+                "{ Unique Modifier }",
+                "-10(-15--5)% to Chaos Resistance",
+                "{ Unique Modifier }",
+                "-5(-15--5)% to Cold Resistance",
+                "{ Unique Modifier }",
+                "40(30-50)% slower start of Energy Shield Recharge",
+                "{ Unique Modifier }",
+                "10(10-30)% reduced Flask Charges gained",
+                "{ Unique Modifier }",
+                "20(20-40)% less Recovery Rate of Life and Energy Shield"
+            ]));
+            var m1Grade = m1Unique.Grade() ?? throw new Exception("M1 Unique grade missing");
+            if (m1Grade.Graded != 7
+                || m1Grade.Rolls[0].Percent != 50 || m1Grade.Rolls[0].Value != 100m || m1Grade.Rolls[0].Min != 80m || m1Grade.Rolls[0].Max != 120m
+                || m1Grade.Rolls[1].Percent != 50 || m1Grade.Rolls[1].Value != 15m || m1Grade.Rolls[1].Min != 12m || m1Grade.Rolls[1].Max != 18m
+                || m1Grade.Rolls[2].Percent != 50 || m1Grade.Rolls[2].Value != -10m || m1Grade.Rolls[2].Min != -15m || m1Grade.Rolls[2].Max != -5m
+                || m1Grade.Rolls[3].Percent != 100
+                || !m1Grade.Rolls[4].Inverted || m1Grade.Rolls[4].Percent != 50
+                || !m1Grade.Rolls[5].Inverted || m1Grade.Rolls[5].Percent != 100
+                || !m1Grade.Rolls[6].Inverted || m1Grade.Rolls[6].Percent != 100)
+                throw new Exception($"M1 Gear.Grade mismatch: {string.Join(", ", m1Grade.Rolls.Select(r => $"{r.Value}[{r.Min}..{r.Max}]={r.Percent}% inv={r.Inverted}"))}");
+
+            // 2. Gear.Delta: negative vs positive roll
+            var negChaosRing = Gear.Read("Item Class: Rings\nRarity: Rare\nNeg Ring\nGold Ring\n--------\n-10% to Chaos Resistance");
+            var posChaosRing = Gear.Read("Item Class: Rings\nRarity: Rare\nPos Ring\nGold Ring\n--------\n+15% to Chaos Resistance");
+            var posOverNeg = Gear.Delta(posChaosRing, negChaosRing);
+            var negOverPos = Gear.Delta(negChaosRing, posChaosRing);
+            if (!posOverNeg.Contains("+25% to chaos resistance") || !negOverPos.Contains("-25% to chaos resistance"))
+                throw new Exception($"Gear.Delta negative vs positive failed: '{posOverNeg}' | '{negOverPos}'");
+
+            // 3. Gear.Read: Grants Skill + (desecrated), case-insensitive Block chance, DamageBreakdown(normalizeQuality)
+            var skillWand = Gear.Read("Item Class: Wands\nRarity: Rare\nHex Wand\nAttuned Wand\n--------\nGrants Skill: Level 18 Chaos Bolt\n--------\n{ Prefix Modifier \"Ancient\" (Tier: 2) }\n+45 to maximum Mana (desecrated)");
+            if (skillWand.Rolls.Count != 2
+                || skillWand.Rolls[0].Text != "Grants Skill: Level 18 Chaos Bolt" || skillWand.Rolls[0].Side != "Implicit"
+                || Roll.Plain(skillWand.Rolls[1].Text) != "+45 to maximum Mana" || Roll.Key(skillWand.Rolls[1].Text) != "+# to maximum mana")
+                throw new Exception($"Grants Skill / desecrated parse failed: {string.Join(" | ", skillWand.Rolls)}");
+
+            var blockShield = Gear.Read("Item Class: Shields\nRarity: Rare\nWard Shield\nTower Shield\n--------\nBlock Chance: 32%\nArmour: 200");
+            if (blockShield.Properties()["Block chance"] != 32m)
+                throw new Exception("Case-insensitive Block chance property failed");
+
+            var wepQ0 = Gear.Read("Item Class: Crossbows\nRarity: Rare\nRaw Xbow\nCrossbow\n--------\nPhysical Damage: 20-40\nElemental Damage: 5-15, 10-30\nAttacks per Second: 1.50");
+            var wepQ10 = Gear.Read("Item Class: Crossbows\nRarity: Rare\nMid Xbow\nCrossbow\n--------\nQuality: +10%\nPhysical Damage: 22-44\nElemental Damage: 10-30\nAttacks per Second: 1.50");
+            var wepCorr = Gear.Read("Item Class: Crossbows\nRarity: Rare\nVaal Xbow\nCrossbow\n--------\nPhysical Damage: 20-40\nElemental Damage: 5-15, 10-30\nAttacks per Second: 1.50\nCorrupted");
+            if (wepQ0.DamageBreakdown(false) != (45m, 45m) || wepQ0.DamageBreakdown(true) != (54m, 45m)
+                || wepQ10.DamageBreakdown(false) != (49.5m, 30m) || wepQ10.DamageBreakdown(true) != (54m, 30m)
+                || wepCorr.DamageBreakdown(true) != (45m, 45m))
+                throw new Exception($"DamageBreakdown failed: q0={wepQ0.DamageBreakdown(true)} q10={wepQ10.DamageBreakdown(true)} corr={wepCorr.DamageBreakdown(true)}");
+
+            // 4. Worth.Of: Quiver, Sceptre, and # to all attributes drivers
+            var quiver = Gear.Read("Item Class: Quivers\nRarity: Rare\nWind Quiver\nBroadhead Quiver\n--------\n{ Suffix Modifier \"of Speed\" (Tier: 1) }\n+12% increased Attack Speed\n{ Suffix Modifier \"of Flight\" (Tier: 3) }\n+25% increased Projectile Speed\n{ Prefix Modifier \"Archer's\" (Tier: 3) }\n+35% increased Damage with Bow Skills\n{ Prefix Modifier \"Elemental\" (Tier: 3) }\n+30% increased Elemental Damage with Attacks");
+            if (quiver.Slot != "Off hand"
+                || Worth.Of(quiver, quiver.Rolls[0]) != Worth.Demand.Prized
+                || Worth.Of(quiver, quiver.Rolls[1]) != Worth.Demand.Wanted
+                || Worth.Of(quiver, quiver.Rolls[2]) != Worth.Demand.Wanted
+                || Worth.Of(quiver, quiver.Rolls[3]) != Worth.Demand.Wanted)
+                throw new Exception("Worth.Of Quiver drivers failed");
+
+            var sceptre = Gear.Read("Item Class: Sceptres\nRarity: Rare\nSacred Sceptre\nOmen Sceptre\n--------\n{ Prefix Modifier \"Spiritual\" (Tier: 2) }\n+25% increased Spirit\n{ Prefix Modifier \"Elemental\" (Tier: 4) }\n+30% increased Elemental Damage with Attacks");
+            if (sceptre.Slot != "Main hand"
+                || Worth.Of(sceptre, sceptre.Rolls[0]) != Worth.Demand.Prized
+                || Worth.Of(sceptre, sceptre.Rolls[1]) != Worth.Demand.Wanted)
+                throw new Exception("Worth.Of Sceptre drivers failed");
+
+            var attrRing = Gear.Read("Item Class: Rings\nRarity: Rare\nOmni Band\nGold Ring\n--------\n+14 to all Attributes");
+            if (Worth.Of(attrRing, attrRing.Rolls[0]) != Worth.Demand.Wanted)
+                throw new Exception("Worth.Of # to all attributes failed");
+
+            // 5. Knowledge.IsExchangeItem, ExchangeCategoriesFor, negative Inscribed Ultimatum, and TradeFixture new categories
+            foreach (var (rawItem, expectedCat) in new (string Raw, string Cat)[]
+            {
+                ("Item Class: Omens\nRarity: Currency\nOmen of Whittling\n--------\nStack Size: 1/10", "Ritual"),
+                ("Item Class: Misc\nRarity: Normal\nOmen of Sinistral Erasure\n--------\nActive while in inventory", "Ritual"),
+                ("Item Class: Socketable\nRarity: Normal\nIron Rune\n--------\nStack Size: 2/10", "Runes"),
+                ("Item Class: Misc\nRarity: Normal\nLesser Rune of Alacrity\n--------\nStack Size: 1/10", "Runes"),
+                ("Item Class: Soul Cores\nRarity: Normal\nSoul Core of Tacati\n--------\nStack Size: 1/10", "SoulCores"),
+                ("Item Class: Idols\nRarity: Normal\nIdol of Egrin\n--------\nStack Size: 1/10", "Idols"),
+                ("Item Class: Misc\nRarity: Normal\nFox Idol\n--------\nStack Size: 1/10", "Idols"),
+                ("Item Class: Misc\nRarity: Normal\nPreserved Jawbone\n--------\nStack Size: 1/10", "Abyss"),
+                ("Item Class: Misc\nRarity: Normal\nAbyssal Collarbone\n--------\nStack Size: 1/10", "Abyss"),
+                ("Item Class: Misc\nRarity: Normal\nPreserved Cranium\n--------\nStack Size: 1/10", "Abyss"),
+                ("Item Class: Misc\nRarity: Normal\nGnawed Rib\n--------\nStack Size: 1/10", "Abyss"),
+                ("Item Class: Misc\nRarity: Normal\nKurgal's Gaze\n--------\nStack Size: 1/10", "Abyss"),
+                ("Item Class: Expedition\nRarity: Normal\nExpedition Logbook\n--------\nArea Level: 79", "Expedition"),
+                ("Item Class: Misc\nRarity: Normal\nExotic Coinage\n--------\nStack Size: 10/1000", "Expedition"),
+                ("Item Class: Misc\nRarity: Normal\nBlack Scythe Artifact\n--------\nStack Size: 25/1000", "Expedition"),
+            })
+            {
+                var g = Gear.Read(rawItem);
+                if (!Knowledge.IsExchangeItem(g) || Knowledge.ExchangeCategoriesFor(g)[0] != expectedCat)
+                    throw new Exception($"Exchange routing failed for '{g.Title}': isEx={Knowledge.IsExchangeItem(g)}, cat={Knowledge.ExchangeCategoriesFor(g)[0]} (expected {expectedCat})");
+            }
+
+            var ultimatum = Gear.Read("Item Class: Inscribed Ultimatums\nRarity: Normal\nInscribed Ultimatum\n--------\nArea Level: 75");
+            if (ultimatum.Slot != "" || Knowledge.IsExchangeItem(ultimatum))
+                throw new Exception("Inscribed Ultimatum must NOT be classified as an exchange item");
+
+            var fxKnow = new Knowledge(new HttpClient(new TradeFixture()));
+            var fxRitual = fxKnow.Table("Standard", "Ritual").GetAwaiter().GetResult();
+            var fxRunes = fxKnow.Table("Standard", "Runes").GetAwaiter().GetResult();
+            var fxCores = fxKnow.Table("Standard", "SoulCores").GetAwaiter().GetResult();
+            var fxIdols = fxKnow.Table("Standard", "Idols").GetAwaiter().GetResult();
+            var fxAbyss = fxKnow.Table("Standard", "Abyss").GetAwaiter().GetResult();
+            var fxExp = fxKnow.Table("Standard", "Expedition").GetAwaiter().GetResult();
+            if (fxRitual["Omen of Whittling"].Value != 1.2m || fxRitual["Omen of Whittling"].Unit != "divine"
+                || fxRunes["Iron Rune"].Value != 0.01m || fxCores["Soul Core of Tacati"].Value != 0.15m
+                || fxIdols["Fox Idol"].Value != 0.18m || fxAbyss["Kurgal's Gaze"].Value != 0.6m
+                || fxExp["Expedition Logbook"].Value != 0.22m)
+                throw new Exception("TradeFixture exchange category tables failed");
+
+            // 6. GameLog: multi-word/apostrophe/plural currencies, MapRuns, and SummarizeSession(..., since:)
+            var m1LogPath = Path.Combine(Path.GetTempPath(), "ember-m1-gamelog.txt");
+            File.WriteAllText(m1LogPath, string.Join("\n",
+            [
+                "2026/12/13 04:00:00 1 1 [DEBUG Client 10] Generating level 70 area \"OldMap\"",
+                "2026/12/13 04:00:01 2 1 [INFO Client 10] : You have entered Mire.",
+                "2026/12/13 04:04:01 3 1 [INFO Client 10] : You have entered Hideout.",
+                "2026/12/13 05:00:00 4 1 [DEBUG Client 20] Generating level 75 area \"MapMire\"",
+                "2026/12/13 05:00:00 5 1 [INFO Client 20] : You have entered Mire.",
+                "2026/12/13 05:04:00 6 1 [INFO Client 20] : You have entered Hideout.",
+                "2026/12/13 05:06:00 7 1 [INFO Client 20] @From BuyerA: Hi, I would like to buy your Item1 listed for 10 Exalted Orbs in Standard",
+                "2026/12/13 05:10:00 8 1 [DEBUG Client 20] Generating level 80 area \"MapSteppe\"",
+                "2026/12/13 05:10:00 9 1 [INFO Client 20] : You have entered Steppe.",
+                "2026/12/13 05:16:00 10 1 [INFO Client 20] : You have entered Hideout.",
+                "2026/12/13 05:17:00 11 1 [INFO Client 20] @From BuyerB: Hi, I would like to buy your Item2 listed for 5 Orb of Alchemy in Standard",
+                "2026/12/13 05:18:00 12 1 [INFO Client 20] @From BuyerC: Hi, I would like to buy your Item3 listed for 10 Orbs of Alchemy in Standard",
+                "2026/12/13 05:19:00 13 1 [INFO Client 20] @From BuyerD: Hi, I would like to buy your Item4 listed for 2 Mirror of Kalandra in Standard",
+                "2026/12/13 05:20:00 14 1 [INFO Client 20] @From BuyerE: Hi, I would like to buy your Item5 listed for 3 Gemcutter's Prism in Standard",
+                "2026/12/13 05:21:00 15 1 [INFO Client 20] @From BuyerF: Hi, I would like to buy your Item6 listed for 10 Exalted Orbs in Standard"
+            ]));
+            var m1Log = GameLog.Read(m1LogPath);
+            File.Delete(m1LogPath);
+
+            if (m1Log.MapRuns.Count != 2
+                || m1Log.MapRuns[0].Zone != "Mire" || m1Log.MapRuns[0].Zone.Contains("Area level") || m1Log.MapRuns[0].AreaLevel != 75 || m1Log.MapRuns[0].Duration != TimeSpan.FromMinutes(4)
+                || m1Log.MapRuns[1].Zone != "Steppe" || m1Log.MapRuns[1].AreaLevel != 80 || m1Log.MapRuns[1].Duration != TimeSpan.FromMinutes(6))
+                throw new Exception($"GameLog.MapRuns failed: {string.Join(", ", m1Log.MapRuns)}");
+
+            if (m1Log.Whispers.Count != 6
+                || m1Log.Whispers[0].Currency != "exalted"
+                || m1Log.Whispers[1].Currency != "orb of alchemy"
+                || m1Log.Whispers[2].Currency != "orb of alchemy"
+                || m1Log.Whispers[3].Currency != "mirror of kalandra"
+                || m1Log.Whispers[4].Currency != "gemcutter's prism"
+                || m1Log.Whispers[5].Currency != "exalted")
+                throw new Exception($"GameLog multi-word/apostrophe/plural whisper currency failed: {string.Join(", ", m1Log.Whispers.Select(w => w.Currency))}");
+
+            var m1Rates = new Dictionary<string, QuoteValue>
+            {
+                ["Exalted Orb"] = new(0.01m, "divine"),
+                ["Orb of Alchemy"] = new(0.002m, "divine"),
+                ["Gemcutter's Prism"] = new(0.01m, "divine")
+            };
+            var m1Cutoff = new DateTime(2026, 12, 13, 5, 10, 0);
+            var m1Now = new DateTime(2026, 12, 13, 5, 40, 0);
+            var m1Pace = GameLog.SummarizeSession(m1Log, m1Log.Whispers.Select(w => w.Id).ToHashSet(), m1Rates, nowOverride: m1Now, since: m1Cutoff);
+            if (m1Pace.MapsRun != 1 || m1Pace.AvgMapTime != TimeSpan.FromMinutes(6) || m1Pace.MapsPerHour != 2.0
+                || m1Pace.SoldCount != 5 || m1Pace.SoldExalted != 16m || m1Pace.ExaltedPerHour != 32m
+                || m1Pace.UnconvertedSummary != "2 mirror of kalandra")
+                throw new Exception($"SummarizeSession(since:) failed: {m1Pace}");
+
+            // 7. RegexBuilder.WaystoneJuice and new WaystoneAvoid options
+            var juiceIds = RegexBuilder.WaystoneJuice.Select(o => o.Id).ToHashSet();
+            if (!new[] { "rarity", "quant", "pack", "rare", "waystone", "magic" }.All(juiceIds.Contains))
+                throw new Exception("RegexBuilder.WaystoneJuice options incomplete");
+            var juiceRx = RegexBuilder.Build(RegexBuilder.WaystoneJuice.Where(o => o.DefaultOn).Select(o => o.Token), []);
+            if (juiceRx != "\"rarity of items|quantity of items\"")
+                throw new Exception($"WaystoneJuice default regex failed: {juiceRx}");
+
+            var avoidById = RegexBuilder.WaystoneAvoid.ToDictionary(o => o.Id);
+            if (avoidById["reflect"].Token != "reflect" || avoidById["reflect"].DefaultOn
+                || avoidById["recovery"].Token != "less recovery" || avoidById["recovery"].DefaultOn
+                || avoidById["cooldown"].Token != "cooldown" || avoidById["cooldown"].DefaultOn)
+                throw new Exception("RegexBuilder.WaystoneAvoid reflect/less recovery/cooldown options mismatch");
+            var avoidNewRx = RegexBuilder.Build([], [avoidById["reflect"].Token, avoidById["recovery"].Token, avoidById["cooldown"].Token]);
+            if (avoidNewRx != "\"!reflect|less recovery|cooldown\"")
+                throw new Exception($"WaystoneAvoid new options regex failed: {avoidNewRx}");
+
+            // 8. ExportBundleJson / ImportBundleJson without opening Trade first + Inventory.Location isolation
+            var bundleDir = Directory.CreateTempSubdirectory("EmberBundleTest");
+            var prevStorage = Profile.StorageFolder;
+            try
+            {
+                Profile.StorageFolder = bundleDir.FullName;
+                var stashLoc = Inventory.Location("@stash", "BundleLeague");
+                var realLocalApp = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "EmberPoE2", "Inventory");
+                if (!stashLoc.StartsWith(bundleDir.FullName, StringComparison.OrdinalIgnoreCase) || stashLoc.StartsWith(realLocalApp, StringComparison.OrdinalIgnoreCase))
+                    throw new Exception($"Inventory.Location did not isolate to Profile.StorageFolder: {stashLoc}");
+
+                var sampleBundle = new MainWindow.ProfileBundle(
+                    1,
+                    new Dictionary<string, BuildData> { ["Ranger"] = new(Skills: "Lightning Arrow") },
+                    [new SavedSearch("b1", "Bundle Ring", "Gold Ring", "Rare", 80, 5, "divine", true, [new("+50 to maximum Life", "explicit.stat_3299347043", 40)])],
+                    ["Temporal Chains"],
+                    ["a1-beira"],
+                    [new RegexPreset("rp1", "Juice", "juice", ["rarity", "quant"], "")]);
+                var bundleJson = System.Text.Json.JsonSerializer.Serialize(sampleBundle);
+
+                var importWin = new MainWindow(
+                    new Profile(Secret: Profile.Protect("dummy"), Log: Path.Combine(bundleDir.FullName, "none.txt"), Options: new(League: "BundleLeague")),
+                    new Journal(bundleDir.FullName),
+                    new Router(new HttpClient(new Check())))
+                { RefreshModels = false, PersistBounds = false, Startup = new NoopStartupRegistration(), ShowActivated = false, ShowInTaskbar = false, Left = -5000 };
+                importWin.Show();
+                int importedCount = importWin.ImportBundleJson(bundleJson);
+                importWin.Close();
+                if (importedCount < 4 || !File.Exists(stashLoc))
+                    throw new Exception($"ImportBundleJson without opening Trade failed: count={importedCount}, exists={File.Exists(stashLoc)}");
+
+                var exportWin = new MainWindow(
+                    Profile.Load() with { Log = Path.Combine(bundleDir.FullName, "none.txt") },
+                    new Journal(bundleDir.FullName),
+                    new Router(new HttpClient(new Check())))
+                { RefreshModels = false, PersistBounds = false, Startup = new NoopStartupRegistration(), ShowActivated = false, ShowInTaskbar = false, Left = -5000 };
+                exportWin.Show();
+                var exportedJson = exportWin.ExportBundleJson();
+                exportWin.Close();
+                var exportedBundle = System.Text.Json.JsonSerializer.Deserialize<MainWindow.ProfileBundle>(exportedJson)!;
+                if (exportedBundle.Searches?.Count != 1 || exportedBundle.Searches[0].Name != "Bundle Ring"
+                    || exportedBundle.RegexPresets?.Single().Name != "Juice"
+                    || exportedBundle.Builds?.ContainsKey("Ranger") != true
+                    || exportedBundle.CampaignDone?.Contains("a1-beira") != true
+                    || exportedBundle.MutedHazards?.Contains("Temporal Chains") != true)
+                    throw new Exception($"ExportBundleJson without opening Trade dropped data: {exportedJson}");
+            }
+            finally
+            {
+                Profile.StorageFolder = prevStorage;
+                bundleDir.Delete(true);
+            }
         }
         app.Shutdown();
         Console.WriteLine("PASS");

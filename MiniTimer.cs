@@ -17,13 +17,17 @@ public partial class MainWindow
     bool miniTimerTickHooked;
     Point? miniTimerDragStart;
 
-    internal static (string timer, bool inMap, string mapsRate, string exRate) FormatMiniTimer(GameLog log, SessionPace pace, DateTime now)
+    internal static (string timer, bool inMap, string mapsRate, string exRate) FormatMiniTimer(GameLog log, SessionPace pace, DateTime now) =>
+        FormatMiniTimerSince(log, pace, now, null);
+
+    internal static (string timer, bool inMap, string mapsRate, string exRate) FormatMiniTimerSince(GameLog log, SessionPace pace, DateTime now, DateTime? since)
     {
         string timer;
         bool inMap;
         if (log.AreaEntered != default && !log.InTown && log.Area != "")
         {
-            var elapsed = now > log.AreaEntered ? now - log.AreaEntered : TimeSpan.Zero;
+            var start = since is DateTime cutoff && log.AreaEntered < cutoff ? cutoff : log.AreaEntered;
+            var elapsed = now > start ? now - start : TimeSpan.Zero;
             timer = elapsed.TotalHours >= 1
                 ? $"{(int)elapsed.TotalHours}:{elapsed.Minutes:00}:{elapsed.Seconds:00}"
                 : $"{(int)elapsed.TotalMinutes:00}:{elapsed.Seconds:00}";
@@ -172,8 +176,8 @@ public partial class MainWindow
         if (miniTimerView == null) return;
         if (soldWhispers.Count > 0 && game.Whispers.Any(w => w.Incoming && soldWhispers.Contains(w.Id) && !IsExaltedCurrency(w.Currency)))
             MaybeEnsureWhisperRates();
-        var pace = GameLog.SummarizeSession(game, soldWhispers, whisperCurrencyRates);
-        var (timer, inMap, mapsRate, exRate) = FormatMiniTimer(game, pace, DateTime.Now);
+        var pace = GameLog.SummarizeSession(game, soldWhispers, whisperCurrencyRates, since: sessionResetAt);
+        var (timer, inMap, mapsRate, exRate) = FormatMiniTimerSince(game, pace, DateTime.Now, sessionResetAt);
         miniTimerView.PillMapTimer.Text = timer;
         miniTimerView.PillMapsPerHour.Text = mapsRate;
         miniTimerView.PillExPerHour.Text = exRate;

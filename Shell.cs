@@ -55,7 +55,7 @@ public partial class MainWindow
         SplitInput.TextChanged += (_, _) => UpdateSplit(); CopySplitButton.Click += CopySplit;
         SaveSearchButton.Click += SaveCurrentSearch; SearchName.TextChanged += (_, _) => SearchNameHint.Visibility = Shown(SearchName.Text == "");
         ResetHazards.Click += (_, _) => { gearStore.MutedHazards.Clear(); Commit(gearStore, gearPath); DrawItems(); };
-        RegexMode.ItemsSource = new[] { new Option("waystone", "Waystone safety (exclude)"), new Option("vendor", "Vendor gear (highlight)") };
+        RegexMode.ItemsSource = new[] { new Option("waystone", "Waystone safety (exclude)"), new Option("juice", "Waystone juice (highlight)"), new Option("vendor", "Vendor gear (highlight)") };
         RegexMode.SelectedIndex = 0;
         RegexMode.SelectionChanged += (_, _) => { if (!loadingRegexPreset) DrawRegexOptions(); };
         RegexExpander.Expanded += (_, _) => { if (RegexOptions.Children.Count == 0) DrawRegexOptions(); DrawRegexPresets(); };
@@ -69,7 +69,7 @@ public partial class MainWindow
         RuneKind.SelectedIndex = 0;
         RuneKind.SelectionChanged += (_, _) => DrawRunes();
         RuneSearch.TextChanged += (_, _) => { RuneSearchHint.Visibility = Shown(RuneSearch.Text == ""); DrawRunes(); };
-        RunesExpander.Expanded += (_, _) => DrawRunes();
+        RunesExpander.Expanded += (_, _) => { DrawRunes(); EnsureRunePrices(); };
         OmenKind.ItemsSource = new[] { "All", "Omen", "Essence" }.Select(x => new Option(x, x));
         OmenKind.SelectedIndex = 0;
         OmenKind.SelectionChanged += (_, _) => DrawOmens();
@@ -81,8 +81,9 @@ public partial class MainWindow
         BaseRarity.ItemsSource = new[] { "Normal", "Magic", "Either" }.Select(x => new Option(x, x)); BaseRarity.SelectedIndex = 0;
         ReviewPrice.Click += ReadImage; ReviewStacks.Click += ReadImage;
         EstimateButton.Click += EstimateRare;
+        ManualValue.TextChanged += (_, _) => ManualValueHint.Visibility = Shown(ManualValue.Text == "");
         AddStash.Click += AddHolding; AddStacks.Click += BulkStacks; SnapshotButton.Click += Reprice;
-        TallyAdd.Click += AddTallyItems; TallyClear.Click += ClearTally;
+        TallyAdd.Click += AddTallyItems; TallyClear.Click += ClearTally; TallyCopy.Click += CopyTally; TallyToStash.Click += CommitTallyToStash;
         Watch(Quote, QuoteCard); Watch(Delta, DeltaCard); Watch(EstimateLabel, EstimateCard); Watch(TradePendingText, TradePending);
 
         // Context
@@ -92,6 +93,14 @@ public partial class MainWindow
         AtlasGroupBox.SelectionChanged += (_, _) => DrawAtlas();
         AtlasExpander.Expanded += (_, _) => DrawAtlas();
         WhispersExpander.Expanded += (_, _) => DrawWhispers();
+        ResetSessionButton.Click += (_, _) =>
+        {
+            sessionResetAt = DateTime.Now;
+            soldWhispers.Clear();
+            RenderInspector();
+            if (WhispersExpander.IsExpanded) DrawWhispers();
+            UpdateMiniTimer();
+        };
 
         // Build
         Discard.Click += Cancel; SaveProfile.Click += SaveBuild; AddProfileButton.Click += AddProfile; Profiles.SelectionChanged += SwitchDraft;

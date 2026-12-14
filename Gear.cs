@@ -8,8 +8,8 @@ namespace Ember;
 public record Roll(string Text, string Side = "", string Name = "", int? Tier = null, string Range = "", string Group = "")
 {
     static readonly Regex Interval = new(@"\((-?\d+(?:\.\d+)?)\s*[-–—]\s*(-?\d+(?:\.\d+)?)\)");
-    static readonly Regex Number = new(@"\d+(?:\.\d+)?");
-    public static string Plain(string s) => Regex.Replace(Interval.Replace(s, ""), @"\s*\((implicit|enchant|rune|crafted|fractured|augmented)\)", "", RegexOptions.IgnoreCase).Trim();
+    static readonly Regex Number = new(@"(?<!\d)-?\d+(?:\.\d+)?");
+    public static string Plain(string s) => Regex.Replace(Interval.Replace(s, ""), @"\s*\((implicit|enchant|rune|crafted|fractured|augmented|desecrated)\)", "", RegexOptions.IgnoreCase).Trim();
     public static string Key(string s) => Regex.Replace(Number.Replace(Plain(s), "#"), @"\s+", " ").Trim().ToLowerInvariant();
     public static decimal[] Values(string s) => Number.Matches(Plain(s)).Select(m => decimal.TryParse(m.Value, CultureInfo.InvariantCulture, out var d) ? d : 0).ToArray();
     public static string Ranges(string s) => string.Join(", ", Interval.Matches(s).Select(m => m.Groups[1].Value + "–" + m.Groups[2].Value));
@@ -64,10 +64,12 @@ public record Gear(string Raw, string Title, string Base, string Rarity, string 
                     group = line;
                     continue;
                 }
-                if (Regex.IsMatch(line, @"^(?:[A-Za-z %]+:|Note:|Corrupted$|Mirrored$|Unidentified$|Requires |Place |Right click|Shift click|Stack Size|Talisman Tier)") || line.StartsWith('(')) continue;
-                if (!line.Any(char.IsDigit) && group == "" && !Regex.IsMatch(line, @"(?i)^(?:Players |Monsters |Area |Cannot |Patches of )")) continue;
+                bool isGrantsSkill = line.StartsWith("Grants Skill:", StringComparison.OrdinalIgnoreCase);
+                if (!isGrantsSkill && (Regex.IsMatch(line, @"^(?:[A-Za-z %]+:|Note:|Corrupted$|Mirrored$|Unidentified$|Requires |Place |Right click|Shift click|Stack Size|Talisman Tier)") || line.StartsWith('('))) continue;
+                if (!isGrantsSkill && !line.Any(char.IsDigit) && group == "" && !Regex.IsMatch(line, @"(?i)^(?:Players |Monsters |Area |Cannot |Patches of )")) continue;
                 var kind = Regex.Match(line, @"(?i)\((implicit|enchant|rune)\)").Groups[1].Value;
-                rolls.Add(new(line, kind != "" ? kind : side, name, tier, Roll.Ranges(line), group));
+                var effectiveSide = kind != "" ? kind : (isGrantsSkill && side == "" ? "Implicit" : side);
+                rolls.Add(new(line, effectiveSide, name, tier, Roll.Ranges(line), group));
             }
         }
         return new(raw, title, header.Last(), rarity, type, level, qty, rolls);
@@ -83,9 +85,8 @@ public record Gear(string Raw, string Title, string Base, string Rarity, string 
         }
         return this with { Rolls = Rolls.Select(ResolveOne).ToList() };
     }
-    static readonly Regex RollInterval = new(@"\((-?\d+(?:\.\d+)?)\s*[-–—]\s*(-?\d+(?:\.\d+)?)\)");
-    static readonly Regex SignedNumber = new(@"-?\d+(?:\.\d+)?");
-    static readonly Regex InvertedStat = new(@"(?i)(?:increased|more)\s+(?:\w+\s+){0,3}(?:damage taken|cost|cooldown|attribute requirements|mana cost|life cost|spirit reservation)|(?:reduced|less)\s+(?:maximum life|maximum mana|energy shield|armour|evasion|movement speed|attack speed|cast speed|rarity|resistances?)");
+    static readonly Regex GradedRoll = new(@"(?<!\d)(-?\d+(?:\.\d+)?)\s*\((-?\d+(?:\.\d+)?)\s*[-–—]\s*(-?\d+(?:\.\d+)?)\)");
+    static readonly Regex InvertedStat = new(@"(?i)(?:increased|more)\s+(?:\w+\s+){0,3}(?:damage taken|cost|cooldown|attribute requirements|mana cost|life cost|spirit reservation)|(?:reduced|less)\s+(?:maximum life|maximum mana|energy shield|armour|evasion|movement speed|attack speed|cast speed|rarity|resistances?)|slower start of energy shield recharge|reduced flask charges gained|less recovery rate");
     /// Local roll grading for unique items copied with Ctrl+Alt+C (which includes exact min–max roll intervals).
     public ItemGrade? Grade()
     {
@@ -96,21 +97,19 @@ public record Gear(string Raw, string Title, string Base, string Rarity, string 
         {
             if (r.Side.ToLowerInvariant() is "enchant" or "rune") continue;
             total++;
-            var limits = RollInterval.Matches(r.Text);
-            if (limits.Count == 0) continue;
+            var matches = GradedRoll.Matches(r.Text);
+            if (matches.Count == 0) continue;
             var plain = Roll.Plain(r.Text);
-            var nums = SignedNumber.Matches(plain).Select(m => decimal.TryParse(m.Value, CultureInfo.InvariantCulture, out var d) ? d : 0m).ToArray();
-            if (nums.Length < limits.Count) continue;
             bool inverted = InvertedStat.IsMatch(plain);
             var scores = new List<decimal>();
             decimal firstVal = 0, firstMin = 0, firstMax = 0;
-            for (int i = 0; i < limits.Count; i++)
+            foreach (Match m in matches)
             {
-                if (!decimal.TryParse(limits[i].Groups[1].Value, CultureInfo.InvariantCulture, out var lo)) continue;
-                if (!decimal.TryParse(limits[i].Groups[2].Value, CultureInfo.InvariantCulture, out var hi)) continue;
+                if (!decimal.TryParse(m.Groups[1].Value, CultureInfo.InvariantCulture, out var val)) continue;
+                if (!decimal.TryParse(m.Groups[2].Value, CultureInfo.InvariantCulture, out var lo)) continue;
+                if (!decimal.TryParse(m.Groups[3].Value, CultureInfo.InvariantCulture, out var hi)) continue;
                 var min = Math.Min(lo, hi); var max = Math.Max(lo, hi);
                 if (max <= min) continue;
-                var val = nums[i];
                 var pct = Math.Clamp((val - min) / (max - min), 0m, 1m);
                 if (inverted) pct = 1m - pct;
                 if (scores.Count == 0) { firstVal = val; firstMin = min; firstMax = max; }
@@ -136,7 +135,8 @@ public record Gear(string Raw, string Title, string Base, string Rarity, string 
             var values = Roll.Values(line[(colon + 1)..]);
             if (values.Length == 0) continue;
             if (key == "Attacks per Second") aps = values[0];
-            if (key is "Armour" or "Energy Shield" or "Evasion Rating" or "Block chance" or "Critical Hit Chance" or "Attacks per Second") result[key] = values[0];
+            var normalizedKey = key.Equals("Block chance", StringComparison.OrdinalIgnoreCase) ? "Block chance" : key;
+            if (normalizedKey is "Armour" or "Energy Shield" or "Evasion Rating" or "Block chance" or "Critical Hit Chance" or "Attacks per Second") result[normalizedKey] = values[0];
             if (key is "Physical Damage" or "Elemental Damage" or "Chaos Damage" or "Fire Damage" or "Cold Damage" or "Lightning Damage")
             {
                 if (values.Length % 2 == 0) damage += values.Sum() / 2;
@@ -180,9 +180,33 @@ public record Gear(string Raw, string Title, string Base, string Rarity, string 
         if (result.TryGetValue("Energy Shield", out var es)) result["Energy Shield"] = Math.Round(es * factor, 0, MidpointRounding.AwayFromZero);
         return result;
     }
+    public (decimal PhysDps, decimal NonPhysDps) DamageBreakdown(bool normalizeQuality = false)
+    {
+        decimal aps = 0, physDamage = 0, nonPhysDamage = 0;
+        foreach (var line in Raw.Replace("\r", "").Split('\n'))
+        {
+            int colon = line.IndexOf(':');
+            if (colon < 0) continue;
+            var key = line[..colon];
+            var values = Roll.Values(line[(colon + 1)..]);
+            if (values.Length == 0) continue;
+            if (key == "Attacks per Second") aps = values[0];
+            if (key == "Physical Damage" && values.Length % 2 == 0) physDamage += values.Sum() / 2;
+            if (key is "Elemental Damage" or "Chaos Damage" or "Fire Damage" or "Cold Damage" or "Lightning Damage" && values.Length % 2 == 0)
+                nonPhysDamage += values.Sum() / 2;
+        }
+        if (aps <= 0) return (0m, 0m);
+        if (normalizeQuality)
+        {
+            int q = QualityPercent();
+            if (q >= 0 && q < 20 && !IsCorrupted())
+                physDamage *= (1m + 20m / 100m) / (1m + q / 100m);
+        }
+        return (Math.Round(aps * physDamage, 2), Math.Round(aps * nonPhysDamage, 2));
+    }
     public static string Delta(Gear a, Gear b, bool normalizeQuality = false)
     {
-        Dictionary<string, decimal> Totals(Gear g) => g.Rolls.Where(m => Roll.Values(m.Text).Length == 1).GroupBy(m => Roll.Key(m.Text)).ToDictionary(gr => gr.Key, gr => gr.Sum(r => Roll.Values(r.Text)[0]));
+        Dictionary<string, decimal> Totals(Gear g) => g.Rolls.Where(m => Roll.Values(m.Text).Length == 1).GroupBy(m => Roll.Key(m.Text).TrimStart('+', '-')).ToDictionary(gr => gr.Key, gr => gr.Sum(r => Roll.Values(r.Text)[0]));
         var x = Totals(a); var y = Totals(b);
         var diffs = x.Keys.Union(y.Keys).Select(k => (k, v: x.GetValueOrDefault(k) - y.GetValueOrDefault(k))).Where(d => d.v != 0).OrderByDescending(d => Math.Abs(d.v))
             .Select(d => $"{d.v:+0.##;-0.##}" + (d.k.Contains("#%") ? "%" : "") + " " + d.k.Replace("+#", "").Replace("#", "").Replace("%", "").Trim());

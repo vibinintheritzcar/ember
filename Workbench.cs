@@ -126,6 +126,8 @@ public partial class MainWindow
         if (TradeLeague.SelectedValue == null) return;
         Quote.Text = ""; Asks.Clear(); ManualValue.Clear(); StackInput.Clear();
         leagueRates = null; deliriumRates = null; ratesLeague = ""; deliriumLeague = ""; selectedRate = ""; itemQuote = null;
+        omenPrices = null; essencePrices = null; omenLeague = "";
+        runePrices = null; soulCorePrices = null; runeLeague = "";
         RateRows.Children.Clear(); RateHistory.Children.Clear(); RateHistory.Visibility = Visibility.Collapsed;
         vaultPath = Inventory.Location("@stash", currentLeague);
         LeagueLine.Text = currentLeague;
@@ -134,6 +136,8 @@ public partial class MainWindow
         DrawEstimate(); DrawStash(); DrawSavedSearches();
         if (RatesExpander.IsExpanded) EnsureRates();
         else UpdateSplit(fetchIfMissing: false);
+        if (OmensExpander.IsExpanded) EnsureOmenPrices();
+        if (RunesExpander.IsExpanded) EnsureRunePrices();
     }
     void DrawEstimate()
     {
@@ -350,6 +354,7 @@ public partial class MainWindow
         StashTitle.Text = (currentLeague == "" ? "League not loaded yet" : currentLeague) + " · Change it under Trade";
         AddStash.IsEnabled = stashReady && candidate != null; AddStacks.IsEnabled = stashReady; SnapshotButton.IsEnabled = stashReady && vault.Stash.Count > 0;
         AddStash.Content = candidate == null ? "Paste A under Compare first" : $"Add {candidate.Quantity} × {candidate.Title}";
+        ManualValueHint.Visibility = Shown(ManualValue.Text == "");
         HoldingRows.Children.Clear(); Snapshots.Children.Clear(); HistoryHeading.Visibility = Shown(vault.History.Count > 0);
         var last = vault.History.LastOrDefault();
         NetWorth.Text = last == null ? "" : $"{last.Total:0.##}"; NetWorthUnit.Text = last?.Unit ?? "";
@@ -806,8 +811,13 @@ public partial class MainWindow
     void DrawRegexOptions(string[]? selectedIds = null)
     {
         RegexOptions.Children.Clear(); regexChecks.Clear();
-        bool waystone = (RegexMode.SelectedValue as string ?? "waystone") == "waystone";
-        var source = waystone ? RegexBuilder.WaystoneAvoid : RegexBuilder.VendorWant;
+        string mode = RegexMode.SelectedValue as string ?? "waystone";
+        var source = mode switch
+        {
+            "vendor" => RegexBuilder.VendorWant,
+            "juice" => RegexBuilder.WaystoneJuice,
+            _ => RegexBuilder.WaystoneAvoid
+        };
         foreach (var opt in source)
         {
             bool isChecked = selectedIds != null ? selectedIds.Contains(opt.Id) : opt.DefaultOn;
@@ -821,9 +831,10 @@ public partial class MainWindow
     }
     void UpdateRegexOutput()
     {
-        bool waystone = (RegexMode.SelectedValue as string ?? "waystone") == "waystone";
+        string mode = RegexMode.SelectedValue as string ?? "waystone";
+        bool include = mode is "vendor" or "juice";
         var picked = regexChecks.Where(x => x.box.IsChecked == true).Select(x => x.opt.Token).ToArray();
-        var result = waystone ? RegexBuilder.Build([], picked, RegexCustom.Text) : RegexBuilder.Build(picked, [], RegexCustom.Text);
+        var result = include ? RegexBuilder.Build(picked, [], RegexCustom.Text) : RegexBuilder.Build([], picked, RegexCustom.Text);
         RegexOutput.Text = result;
         RegexCount.Text = result == ""
             ? "Select one or more modifiers above."
@@ -838,10 +849,15 @@ public partial class MainWindow
     }
     static string BuildPresetRegex(RegexPreset preset)
     {
-        bool vendor = preset.Mode == "vendor";
-        var source = vendor ? RegexBuilder.VendorWant : RegexBuilder.WaystoneAvoid;
+        bool include = preset.Mode is "vendor" or "juice";
+        var source = preset.Mode switch
+        {
+            "vendor" => RegexBuilder.VendorWant,
+            "juice" => RegexBuilder.WaystoneJuice,
+            _ => RegexBuilder.WaystoneAvoid
+        };
         var tokens = source.Where(o => preset.SelectedIds.Contains(o.Id)).Select(o => o.Token).ToArray();
-        return vendor
+        return include
             ? RegexBuilder.Build(tokens, [], preset.CustomFilter)
             : RegexBuilder.Build([], tokens, preset.CustomFilter);
     }
@@ -858,7 +874,7 @@ public partial class MainWindow
         }
         string name = RegexPresetName.Text.Trim();
         if (name == "")
-            name = custom != "" ? custom : $"{(mode == "vendor" ? "Vendor" : "Waystone")} preset ({selectedIds.Length})";
+            name = custom != "" ? custom : $"{(mode == "vendor" ? "Vendor" : mode == "juice" ? "Juice" : "Waystone")} preset ({selectedIds.Length})";
         var preset = new RegexPreset(Guid.NewGuid().ToString("N")[..8], name, mode, selectedIds, custom);
         var list = profile.RegexPresets == null ? new List<RegexPreset>() : new List<RegexPreset>(profile.RegexPresets);
         int idx = list.FindIndex(p => p.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
@@ -936,7 +952,7 @@ public partial class MainWindow
             var text = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 6, 0) };
             text.Children.Add(Theme.Sized(new TextBlock { Text = preset.Name, FontWeight = FontWeights.Medium, TextTrimming = TextTrimming.CharacterEllipsis }, "BodySize"));
             var filterLen = BuildPresetRegex(preset).Length;
-            var meta = $"{(preset.Mode == "vendor" ? "Vendor" : "Waystone")} · {filterLen} chars";
+            var meta = $"{(preset.Mode == "vendor" ? "Vendor" : preset.Mode == "juice" ? "Juice" : "Waystone")} · {filterLen} chars";
             text.Children.Add(Theme.Sized(new TextBlock { Text = meta, Foreground = Palette.Muted, TextTrimming = TextTrimming.CharacterEllipsis }, "SmallSize"));
             row.Children.Add(text);
             RegexPresetRows.Children.Add(row);
@@ -1021,6 +1037,65 @@ public partial class MainWindow
             : $"{-left} Spirit over budget · {used} of {max} reserved";
         SpiritResult.Foreground = left >= 0 ? Palette.Gain : Palette.Warn;
     }
+    Dictionary<string, QuoteValue>? runePrices;
+    Dictionary<string, QuoteValue>? soulCorePrices;
+    string runeLeague = "";
+    bool loadingRunePrices;
+    async void EnsureRunePrices()
+    {
+        var league = currentLeague == "" ? "Standard" : currentLeague;
+        if (runeLeague == league && runePrices != null && soulCorePrices != null && leagueRates != null && ratesLeague == league)
+        {
+            if (RunesExpander.IsExpanded) DrawRunes();
+            return;
+        }
+        if (loadingRunePrices) return;
+        loadingRunePrices = true;
+        try
+        {
+            if (runeLeague != league)
+            {
+                runePrices = null;
+                soulCorePrices = null;
+                runeLeague = league;
+            }
+            if (leagueRates == null || ratesLeague != league)
+            {
+                try
+                {
+                    var cur = await knowledge.Table(league, "Currency", CancellationToken.None);
+                    if ((currentLeague == "" ? "Standard" : currentLeague) != league) return;
+                    leagueRates = cur;
+                    ratesLeague = league;
+                }
+                catch { }
+            }
+            try
+            {
+                if (runePrices == null)
+                {
+                    var runes = await knowledge.Table(league, "Runes", CancellationToken.None);
+                    if ((currentLeague == "" ? "Standard" : currentLeague) != league) return;
+                    runePrices = runes;
+                }
+            }
+            catch { }
+            try
+            {
+                if (soulCorePrices == null)
+                {
+                    var cores = await knowledge.Table(league, "SoulCores", CancellationToken.None);
+                    if ((currentLeague == "" ? "Standard" : currentLeague) != league) return;
+                    soulCorePrices = cores;
+                }
+            }
+            catch { }
+            if ((currentLeague == "" ? "Standard" : currentLeague) != league) return;
+            if (RunesExpander.IsExpanded) DrawRunes();
+        }
+        catch { }
+        finally { loadingRunePrices = false; }
+    }
     void DrawRunes()
     {
         if (RuneRows == null) return;
@@ -1039,6 +1114,7 @@ public partial class MainWindow
         System.Windows.Documents.Typography.SetNumeralAlignment(RuneCount, FontNumeralAlignment.Tabular);
         if (matches.Count == 0) return;
 
+        var exInDiv = leagueRates != null && leagueRates.TryGetValue("Exalted Orb", out var exQ) && exQ.Value > 0 ? exQ.Value : 0m;
         foreach (var entry in matches)
         {
             var card = new Border
@@ -1051,23 +1127,30 @@ public partial class MainWindow
                 Margin = new Thickness(0, 2, 0, 2)
             };
             var stack = new StackPanel();
-            var top = new DockPanel { Margin = new Thickness(0, 0, 0, 3) };
-            string badgeText = string.IsNullOrEmpty(entry.tier) || entry.tier.Equals(entry.kind, StringComparison.OrdinalIgnoreCase)
-                ? entry.kind
-                : $"{entry.tier} · {entry.kind}";
-            var badge = new Border
+            var top = new DockPanel { Margin = new Thickness(0, 0, 0, 1) };
+            QuoteValue? q = null;
+            if (entry.kind.Equals("Soul Core", StringComparison.OrdinalIgnoreCase))
+                soulCorePrices?.TryGetValue(entry.name, out q);
+            else
             {
-                Background = Palette.Raised,
-                BorderBrush = Palette.Seam,
-                BorderThickness = new Thickness(1),
-                CornerRadius = new CornerRadius(4),
-                Padding = new Thickness(6, 1, 6, 1),
-                Margin = new Thickness(8, 0, 0, 0),
-                VerticalAlignment = VerticalAlignment.Center,
-                Child = Theme.Sized(new TextBlock { Text = badgeText, Foreground = Palette.Muted }, "SmallSize")
-            };
-            DockPanel.SetDock(badge, Dock.Right);
-            top.Children.Add(badge);
+                runePrices?.TryGetValue(entry.name, out q);
+                if (q == null) soulCorePrices?.TryGetValue(entry.name, out q);
+            }
+            if (q != null)
+            {
+                var price = Theme.Sized(new TextBlock
+                {
+                    Text = FormatRate(q.Value, exInDiv),
+                    Foreground = Palette.Gain,
+                    FontWeight = FontWeights.SemiBold,
+                    TextAlignment = TextAlignment.Right,
+                    Margin = new Thickness(8, 0, 0, 0),
+                    VerticalAlignment = VerticalAlignment.Center
+                }, "SmallSize");
+                System.Windows.Documents.Typography.SetNumeralAlignment(price, FontNumeralAlignment.Tabular);
+                DockPanel.SetDock(price, Dock.Right);
+                top.Children.Add(price);
+            }
             top.Children.Add(Theme.Sized(new TextBlock
             {
                 Text = entry.name,
@@ -1077,6 +1160,15 @@ public partial class MainWindow
                 VerticalAlignment = VerticalAlignment.Center
             }, "SmallSize"));
             stack.Children.Add(top);
+            string subtitleText = string.IsNullOrEmpty(entry.tier) || entry.tier.Equals(entry.kind, StringComparison.OrdinalIgnoreCase)
+                ? entry.kind
+                : $"{entry.tier} · {entry.kind}";
+            stack.Children.Add(Theme.Sized(new TextBlock
+            {
+                Text = subtitleText,
+                Foreground = Palette.Muted,
+                Margin = new Thickness(0, 0, 0, 3)
+            }, "SmallSize"));
 
             void AddSlot(string label, string effect)
             {
@@ -1116,16 +1208,58 @@ public partial class MainWindow
 
     Dictionary<string, QuoteValue>? omenPrices;
     Dictionary<string, QuoteValue>? essencePrices;
+    string omenLeague = "";
     bool loadingOmenPrices;
     async void EnsureOmenPrices()
     {
-        if (loadingOmenPrices || (omenPrices != null && essencePrices != null)) return;
+        var league = currentLeague == "" ? "Standard" : currentLeague;
+        if (omenLeague == league && omenPrices != null && essencePrices != null && leagueRates != null && ratesLeague == league)
+        {
+            if (OmensExpander.IsExpanded) DrawOmens();
+            return;
+        }
+        if (loadingOmenPrices) return;
         loadingOmenPrices = true;
         try
         {
-            var league = currentLeague == "" ? "Standard" : currentLeague;
-            try { omenPrices ??= await knowledge.Table(league, "Ritual", CancellationToken.None); } catch { }
-            try { essencePrices ??= await knowledge.Table(league, "Essences", CancellationToken.None); } catch { }
+            if (omenLeague != league)
+            {
+                omenPrices = null;
+                essencePrices = null;
+                omenLeague = league;
+            }
+            if (leagueRates == null || ratesLeague != league)
+            {
+                try
+                {
+                    var cur = await knowledge.Table(league, "Currency", CancellationToken.None);
+                    if ((currentLeague == "" ? "Standard" : currentLeague) != league) return;
+                    leagueRates = cur;
+                    ratesLeague = league;
+                }
+                catch { }
+            }
+            try
+            {
+                if (omenPrices == null)
+                {
+                    var ritual = await knowledge.Table(league, "Ritual", CancellationToken.None);
+                    if ((currentLeague == "" ? "Standard" : currentLeague) != league) return;
+                    omenPrices = ritual;
+                }
+            }
+            catch { }
+            try
+            {
+                if (essencePrices == null)
+                {
+                    var ess = await knowledge.Table(league, "Essences", CancellationToken.None);
+                    if ((currentLeague == "" ? "Standard" : currentLeague) != league) return;
+                    essencePrices = ess;
+                }
+            }
+            catch { }
+            if ((currentLeague == "" ? "Standard" : currentLeague) != league) return;
             if (OmensExpander.IsExpanded) DrawOmens();
         }
         catch { }
@@ -1147,6 +1281,7 @@ public partial class MainWindow
                 ? $"Showing {matches.Count} of {totalInKind} · search to filter all"
                 : $"{matches.Count} {(matches.Count == 1 ? "match" : "matches")}";
         System.Windows.Documents.Typography.SetNumeralAlignment(OmenCount, FontNumeralAlignment.Tabular);
+        var exInDiv = leagueRates != null && leagueRates.TryGetValue("Exalted Orb", out var exQ) && exQ.Value > 0 ? exQ.Value : 0m;
         foreach (var entry in matches)
         {
             var card = new Border
@@ -1167,12 +1302,13 @@ public partial class MainWindow
                 essencePrices.TryGetValue(entry.name, out q);
                 if (q == null) essencePrices.TryGetValue("Lesser " + entry.name, out q);
             }
-            string rightText = q != null ? $"{(q.Value < 10 ? q.Value.ToString("0.#") : q.Value.ToString("0"))} ex" : entry.target;
+            string rightText = q != null ? FormatRate(q.Value, exInDiv) : entry.target;
             var badge = Theme.Sized(new TextBlock
             {
                 Text = rightText,
                 Foreground = q != null ? Palette.Gain : Palette.Muted,
                 FontWeight = q != null ? FontWeights.SemiBold : FontWeights.Normal,
+                TextAlignment = TextAlignment.Right,
                 Margin = new Thickness(8, 0, 0, 0),
                 VerticalAlignment = VerticalAlignment.Center
             }, "SmallSize");
@@ -1199,19 +1335,23 @@ public partial class MainWindow
         }
     }
 
-    readonly List<(string Name, int Qty, decimal? UnitEx)> lootTally = [];
+    readonly List<(string Name, int Qty, decimal? UnitEx, decimal? UnitDiv, string Category)> lootTally = [];
     async void AddTallyItems(object sender, RoutedEventArgs e)
     {
         var raw = TallyInput.Text.Trim();
         if (raw == "") { Warn("Paste currency lines (e.g. 12 Exalted Orb) or a copied item first."); return; }
         Warn();
-        var added = new List<(string Name, int Qty)>();
+        var added = new List<(string Name, int Qty, string[]? Categories)>();
         if (raw.Contains("Rarity:") && raw.Contains("--------"))
         {
             try
             {
                 var g = Gear.Read(raw);
-                added.Add((g.Base == "" ? g.Title : g.Base, Math.Max(1, g.Quantity)));
+                string itemName = g.Rarity == "Unique" || g.Base == "" ? g.Title : g.Base;
+                string[] cats = g.Rarity == "Unique"
+                    ? [Knowledge.Category(raw)]
+                    : Knowledge.ExchangeCategoriesFor(g);
+                added.Add((itemName, Math.Max(1, g.Quantity), cats));
             }
             catch { Warn("Could not read that item text."); return; }
         }
@@ -1221,33 +1361,76 @@ public partial class MainWindow
             {
                 var m = Regex.Match(line, @"^(\d{1,7})\s+(?:[x×]\s+)?([^\d].{1,90})$");
                 if (!m.Success || int.Parse(m.Groups[1].Value) <= 0) { Warn("Use one quantity and name per line, e.g. 12 Exalted Orb."); return; }
-                added.Add((m.Groups[2].Value.Trim(), int.Parse(m.Groups[1].Value)));
+                added.Add((m.Groups[2].Value.Trim(), int.Parse(m.Groups[1].Value), null));
             }
         }
         var league = currentLeague == "" ? "Standard" : currentLeague;
-        Dictionary<string, QuoteValue>? cur = null, del = null, ess = null;
+        Dictionary<string, QuoteValue>? cur = null;
         try { cur = await knowledge.Table(league, "Currency", CancellationToken.None); } catch { }
-        foreach (var (name, qty) in added)
+        decimal exInDiv = cur != null && cur.TryGetValue("Exalted Orb", out var exQ) && exQ.Value > 0 ? exQ.Value : 0m;
+        var tables = new Dictionary<string, Dictionary<string, QuoteValue>?>(StringComparer.OrdinalIgnoreCase) { ["Currency"] = cur };
+        async Task<Dictionary<string, QuoteValue>?> GetTable(string cat)
         {
-            decimal? unit = null;
-            if (name.Equals("Exalted Orb", StringComparison.OrdinalIgnoreCase)) unit = 1m;
-            else if (cur != null && cur.TryGetValue(name, out var q)) unit = q.Value;
+            if (tables.TryGetValue(cat, out var cached)) return cached;
+            Dictionary<string, QuoteValue>? loaded = null;
+            try { loaded = await knowledge.Table(league, cat, CancellationToken.None); } catch { }
+            tables[cat] = loaded;
+            return loaded;
+        }
+        foreach (var (name, qty, hintCats) in added)
+        {
+            decimal? unitEx = null, unitDiv = null;
+            string category = hintCats is { Length: > 0 } ? hintCats[0] : "Manual";
+            if (name.Equals("Exalted Orb", StringComparison.OrdinalIgnoreCase))
+            {
+                unitEx = 1m;
+                unitDiv = exInDiv > 0 ? exInDiv : null;
+                category = "Currency";
+            }
             else
             {
-                if (name.Contains("Liquid ", StringComparison.OrdinalIgnoreCase) || name.Contains("Distilled ", StringComparison.OrdinalIgnoreCase))
+                string[] candidates = hintCats ?? Knowledge.ExchangeCategoriesFor(new("", name, name, "Normal", "", 0, 1, []));
+                QuoteValue? matchedQuote = null;
+                if ((hintCats == null || candidates.Contains("Currency", StringComparer.OrdinalIgnoreCase))
+                    && cur != null && cur.TryGetValue(name, out var cq))
                 {
-                    try { del ??= await knowledge.Table(league, "Delirium", CancellationToken.None); } catch { }
-                    if (del != null && del.TryGetValue(name, out var dq)) unit = dq.Value;
+                    matchedQuote = cq;
+                    category = "Currency";
                 }
-                else if (name.Contains("Essence", StringComparison.OrdinalIgnoreCase))
+                else
                 {
-                    try { ess ??= await knowledge.Table(league, "Essences", CancellationToken.None); } catch { }
-                    if (ess != null && ess.TryGetValue(name, out var eq)) unit = eq.Value;
+                    foreach (var cat in candidates)
+                    {
+                        var tbl = await GetTable(cat);
+                        if (tbl != null && tbl.TryGetValue(name, out var q))
+                        {
+                            matchedQuote = q;
+                            category = cat;
+                            break;
+                        }
+                    }
+                }
+                if (matchedQuote != null)
+                {
+                    unitDiv = matchedQuote.Unit == "divine" ? matchedQuote.Value : null;
+                    unitEx = matchedQuote.Unit == "exalted" ? matchedQuote.Value : (exInDiv > 0 ? matchedQuote.Value / exInDiv : null);
                 }
             }
             int idx = lootTally.FindIndex(x => x.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
-            if (idx >= 0) lootTally[idx] = (lootTally[idx].Name, lootTally[idx].Qty + qty, unit ?? lootTally[idx].UnitEx);
-            else lootTally.Add((name, qty, unit));
+            if (idx >= 0)
+            {
+                var prev = lootTally[idx];
+                lootTally[idx] = (
+                    prev.Name,
+                    prev.Qty + qty,
+                    unitEx ?? prev.UnitEx,
+                    unitDiv ?? prev.UnitDiv,
+                    category != "Manual" ? category : prev.Category);
+            }
+            else
+            {
+                lootTally.Add((name, qty, unitEx, unitDiv, category));
+            }
         }
         TallyInput.Clear();
         DrawTally(cur);
@@ -1258,28 +1441,93 @@ public partial class MainWindow
         TallyInput.Clear();
         DrawTally(null);
     }
+    void CopyTally(object sender, RoutedEventArgs e)
+    {
+        if (string.IsNullOrWhiteSpace(TallyTotal.Text)) return;
+        try
+        {
+            Clipboard.SetText(TallyTotal.Text);
+            TallyCopy.Content = "✓";
+            Dispatcher.BeginInvoke(async () => { await Task.Delay(1200); TallyCopy.Content = "Copy"; });
+        }
+        catch { Warn("Could not copy tally to clipboard."); }
+    }
+    void CommitTallyToStash(object sender, RoutedEventArgs e)
+    {
+        if (lootTally.Count == 0) return;
+        if (!stashReady) { Warn("Choose a league under Trade first."); return; }
+        Warn();
+        foreach (var entry in lootTally)
+            vault.Add(new Holding(entry.Name, entry.Category, entry.Qty));
+        lootTally.Clear();
+        DrawTally(null);
+        PersistVault();
+    }
     void DrawTally(Dictionary<string, QuoteValue>? cur)
     {
         if (TallyRows == null) return;
         TallyRows.Children.Clear();
-        if (lootTally.Count == 0) { TallyTotal.Visibility = Visibility.Collapsed; return; }
-        decimal totalEx = 0; int unpriced = 0;
+        if (lootTally.Count == 0)
+        {
+            TallyTotal.Visibility = Visibility.Collapsed;
+            TallyActions.Visibility = Visibility.Collapsed;
+            return;
+        }
+        decimal totalEx = 0, totalDivDirect = 0;
+        int unpriced = 0;
         foreach (var entry in lootTally)
         {
-            if (entry.UnitEx is decimal u) totalEx += u * entry.Qty; else unpriced++;
+            if (entry.UnitEx is decimal u) totalEx += u * entry.Qty;
+            else if (entry.UnitDiv is decimal d) totalDivDirect += d * entry.Qty;
+            else unpriced++;
+
             var row = new DockPanel { Margin = new Thickness(0, 2, 0, 2) };
-            var valText = entry.UnitEx is decimal uv ? $"{(uv * entry.Qty < 10 ? (uv * entry.Qty).ToString("0.#") : (uv * entry.Qty).ToString("0"))} ex" : "—";
-            var val = Theme.Sized(new TextBlock { Text = valText, Foreground = entry.UnitEx != null ? Palette.Gain : Palette.Faint, Margin = new Thickness(8, 0, 0, 0), TextAlignment = TextAlignment.Right }, "SmallSize");
+            string valText;
+            if (entry.UnitEx is decimal uv)
+            {
+                decimal lineEx = uv * entry.Qty;
+                valText = $"{(lineEx < 10 ? lineEx.ToString("0.#", CultureInfo.InvariantCulture) : lineEx.ToString("0", CultureInfo.InvariantCulture))} ex";
+            }
+            else if (entry.UnitDiv is decimal dv)
+            {
+                decimal lineDiv = dv * entry.Qty;
+                valText = $"{lineDiv.ToString("0.##", CultureInfo.InvariantCulture)} div";
+            }
+            else valText = "—";
+
+            bool hasPrice = entry.UnitEx != null || entry.UnitDiv != null;
+            var val = Theme.Sized(new TextBlock { Text = valText, Foreground = hasPrice ? Palette.Gain : Palette.Faint, Margin = new Thickness(8, 0, 0, 0), TextAlignment = TextAlignment.Right }, "SmallSize");
             System.Windows.Documents.Typography.SetNumeralAlignment(val, FontNumeralAlignment.Tabular);
             DockPanel.SetDock(val, Dock.Right);
             row.Children.Add(val);
-            row.Children.Add(Theme.Sized(new TextBlock { Text = $"{entry.Qty:N0}× {entry.Name}", Foreground = Palette.Text, TextTrimming = TextTrimming.CharacterEllipsis }, "SmallSize"));
+            var itemLabel = Theme.Sized(new TextBlock { Text = $"{entry.Qty:N0}× {entry.Name}", Foreground = Palette.Text, TextTrimming = TextTrimming.CharacterEllipsis }, "SmallSize");
+            System.Windows.Documents.Typography.SetNumeralAlignment(itemLabel, FontNumeralAlignment.Tabular);
+            row.Children.Add(itemLabel);
             TallyRows.Children.Add(row);
         }
-        decimal divRate = cur != null && cur.TryGetValue("Divine Orb", out var dq) && dq.Value > 0 ? dq.Value : 0;
-        string divPart = divRate > 0 ? $" · {totalEx / divRate:0.##} div" : "";
+        decimal exInDiv = cur != null && cur.TryGetValue("Exalted Orb", out var exQ) && exQ.Value > 0 ? exQ.Value : 0m;
+        decimal divInDiv = cur != null && cur.TryGetValue("Divine Orb", out var divQ) && divQ.Value > 0 ? divQ.Value : 1m;
+        decimal divRate = exInDiv > 0 ? divInDiv / exInDiv : 0m;
         string unpricedPart = unpriced > 0 ? $" · {unpriced} unpriced" : "";
-        TallyTotal.Text = $"Run total: {(totalEx < 10 ? totalEx.ToString("0.#") : totalEx.ToString("0"))} ex{divPart}{unpricedPart}";
+        if (exInDiv <= 0 && totalDivDirect > 0)
+        {
+            if (totalEx > 0)
+            {
+                string exStr = totalEx < 10 ? totalEx.ToString("0.#", CultureInfo.InvariantCulture) : totalEx.ToString("0", CultureInfo.InvariantCulture);
+                TallyTotal.Text = string.Create(CultureInfo.InvariantCulture, $"Run total: {exStr} ex + {totalDivDirect:0.##} div{unpricedPart}");
+            }
+            else
+            {
+                TallyTotal.Text = string.Create(CultureInfo.InvariantCulture, $"Run total: {totalDivDirect:0.##} div{unpricedPart}");
+            }
+        }
+        else
+        {
+            string divPart = divRate > 0 ? string.Create(CultureInfo.InvariantCulture, $" · {totalEx / divRate:0.##} div") : "";
+            string exStr = totalEx < 10 ? totalEx.ToString("0.#", CultureInfo.InvariantCulture) : totalEx.ToString("0", CultureInfo.InvariantCulture);
+            TallyTotal.Text = $"Run total: {exStr} ex{divPart}{unpricedPart}";
+        }
         TallyTotal.Visibility = Visibility.Visible;
+        TallyActions.Visibility = Visibility.Visible;
     }
 }

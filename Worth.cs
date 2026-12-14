@@ -15,13 +15,17 @@ public static class Worth
         ("#% to all elemental resistances", ["Ring", "Amulet"]),
         ("#% increased movement speed", ["Boots"]),
         ("# to spirit", ["Amulet", "Body", "Main hand"]),
+        ("#% increased spirit", ["Main hand"]),
         ("to level of all", ["Amulet", "Helmet", "Main hand", "Off hand"]),
         ("#% increased rarity of items found", ["Ring", "Amulet", "Helmet", "Boots", "Gloves"]),
         ("# to maximum energy shield", ["Ring", "Amulet", "Belt", "Helmet", "Body", "Gloves", "Boots", "Off hand"]),
         ("#% increased energy shield", ["Helmet", "Body", "Gloves", "Boots", "Off hand"]),
-        ("#% increased attack speed", ["Ring", "Gloves", "Main hand", "Amulet"]),
+        ("#% increased attack speed", ["Ring", "Gloves", "Main hand", "Amulet", "Off hand"]),
+        ("#% increased projectile speed", ["Off hand"]),
+        ("#% increased damage with bow skills", ["Off hand"]),
         ("#% increased cast speed", ["Ring", "Amulet", "Main hand", "Off hand"]),
         ("#% increased physical damage", ["Main hand"]),
+        ("#% increased elemental damage with attacks", ["Main hand", "Ring", "Belt", "Off hand"]),
         ("adds # to # physical damage", ["Main hand", "Ring", "Gloves"]),
         ("adds # to # fire damage", ["Main hand", "Ring", "Gloves"]),
         ("adds # to # cold damage", ["Main hand", "Ring", "Gloves"]),
@@ -32,6 +36,7 @@ public static class Worth
         ("# to strength", ["Ring", "Amulet", "Belt", "Gloves", "Helmet"]),
         ("# to dexterity", ["Ring", "Amulet", "Belt", "Gloves", "Boots"]),
         ("# to intelligence", ["Ring", "Amulet", "Belt", "Gloves", "Helmet"]),
+        ("# to all attributes", ["Ring", "Amulet", "Belt", "Gloves", "Helmet", "Boots"]),
     ];
     /// Wanted: the modifier usually matters to buyers on this slot. Prized: also rolled in its top two tiers.
     public static Demand Of(Gear g, Roll r)
