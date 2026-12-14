@@ -142,3 +142,11 @@ Run with the Windows .NET 10 SDK.
 
 - UI layout: `MainWindow.xaml` is the shell (rail, header, notice). Each panel is a UserControl in `Views/`. Colors, fonts, icons and densities live in `Theme/Palette.cs`, and styles in `Theme/Theme.xaml`. After adding or renaming named controls in a view, run `python tools/accessors.py`. The Barlow fonts in `Fonts/` are under the SIL Open Font License (`Fonts/OFL.txt`).
 - Website: static site source lives in `site/` (self-hosted Barlow fonts, Obsidian Ember assets, interactive PoE 2 Regex Builder & Amulet Anoints tools), deployed to Cloudflare Workers Static Assets at `https://ember.ritzcar.dev` (`ember-site`).
+
+## License
+
+Ember's source code, tests, tools, documentation, bundled data files and artwork are released under the [MIT License](LICENSE).
+
+- The Barlow fonts in `Fonts/` keep their own [SIL Open Font License](Fonts/OFL.txt).
+- NuGet dependencies (Markdig, HtmlAgilityPack) are under their own licenses.
+- Ember is an unofficial fan project. It is not affiliated with or endorsed by Grinding Gear Games. Path of Exile and its game names, items and data are trademarks or property of Grinding Gear Games.
