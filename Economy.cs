@@ -26,7 +26,7 @@ public sealed partial class Knowledge
     }
     public async Task<Dictionary<string, QuoteValue>> Table(string league, string category, CancellationToken ct = default)
     {
-        bool exchange = category is "Currency" or "Delirium" or "Essences" or "Breach" or "Fragments" or "Ritual" or "Expedition" or "Runes" or "SoulCores" or "Idols" or "Abyss";
+        bool exchange = category is "Currency" or "Delirium" or "Essences" or "Breach" or "Fragments" or "Ritual" or "Expedition" or "Runes" or "SoulCores" or "Idols" or "Abyss" or "Verisium" or "Forgemarks" or "UncutGems" or "LineageSupportGems";
         var path = exchange ? "exchange/current" : "stash/current/item";
         var url = Ninja + "api/economy/" + path + "/overview?league=" + Uri.EscapeDataString(league) + "&type=" + Uri.EscapeDataString(category);
         using var doc = JsonDocument.Parse(await Get(url, ct));
@@ -300,6 +300,7 @@ public class Inventory
     public Dictionary<string, List<Band>> PriceHistory { get; set; } = [];
     public List<SavedSearch> Searches { get; set; } = [];
     public HashSet<string> CampaignDone { get; set; } = [];
+    public HashSet<string> AtlasDone { get; set; } = [];
     public HashSet<string> MutedHazards { get; set; } = [];
     public void SaveSearch(SavedSearch search)
     {
@@ -324,18 +325,74 @@ public class Inventory
         var key = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(character + "\0" + league)));
         return Path.Combine(Profile.StorageFolder, "Inventory", key + ".json");
     }
-    public static Inventory Read(string path) => File.Exists(path) ? JsonSerializer.Deserialize<Inventory>(File.ReadAllText(path)) ?? new() : new();
+    /// Set when a corrupt inventory was recovered or preserved. The workbench shows it once.
+    public static string LastNotice { get; private set; } = "";
+    static Inventory? TryRead(string path)
+    {
+        try
+        {
+            if (!File.Exists(path)) return null;
+            var text = File.ReadAllText(path);
+            if (string.IsNullOrWhiteSpace(text)) return null;
+            var inventory = JsonSerializer.Deserialize<Inventory>(text);
+            if (inventory == null) return null;
+            inventory.Equipped ??= [];
+            inventory.Stash ??= [];
+            inventory.History ??= [];
+            inventory.Bands ??= [];
+            inventory.PriceHistory ??= [];
+            inventory.Searches ??= [];
+            inventory.CampaignDone ??= [];
+            inventory.AtlasDone ??= [];
+            inventory.MutedHazards ??= [];
+            return inventory;
+        }
+        catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException or NotSupportedException)
+        {
+            return null;
+        }
+    }
+    static void TryCopy(string from, string to)
+    {
+        try { File.Copy(from, to, true); } catch { /* a backup must never block trading */ }
+    }
+    public static Inventory Read(string path)
+    {
+        LastNotice = "";
+        var primary = TryRead(path);
+        if (primary != null)
+        {
+            TryCopy(path, path + ".bak");
+            return primary;
+        }
+        var backup = TryRead(path + ".bak");
+        if (backup != null)
+        {
+            LastNotice = "Saved inventory was recovered from the last good backup.";
+            TryCopy(path + ".bak", path);
+            return backup;
+        }
+        if (File.Exists(path) || File.Exists(path + ".bak"))
+        {
+            var stamp = DateTime.Now.ToString("yyyyMMdd-HHmmss");
+            try { if (File.Exists(path)) File.Move(path, path + ".corrupt-" + stamp, true); } catch { }
+            try { if (File.Exists(path + ".bak")) File.Move(path + ".bak", path + ".corrupt-" + stamp + ".bak", true); } catch { }
+            LastNotice = "Saved inventory could not be read. A copy was kept beside it.";
+        }
+        return new();
+    }
     public void Save(string path)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        if (File.Exists(path)) TryCopy(path, path + ".bak");
         File.WriteAllText(path + ".tmp", JsonSerializer.Serialize(this));
         File.Move(path + ".tmp", path, true);
     }
     public static string Identity(Gear g) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(g.Raw)));
     public void Add(Holding row)
     {
-        int i = Stash.FindIndex(h => h.Name.Equals(row.Name, StringComparison.OrdinalIgnoreCase) && h.Category == row.Category && h.Manual == row.Manual);
-        if (i < 0) Stash.Add(row); else Stash[i] = row with { Count = checked(Stash[i].Count + row.Count) };
+        int i = Stash.FindIndex(h => h.Name.Equals(row.Name, StringComparison.OrdinalIgnoreCase) && h.Category == row.Category);
+        if (i < 0) Stash.Add(row); else Stash[i] = Stash[i] with { Count = checked(Stash[i].Count + row.Count), Manual = row.Manual ?? Stash[i].Manual };
     }
     public static Holding FromItem(Gear gear, decimal? manual = null) => new(gear.Title, gear.Rarity == "Unique" ? Knowledge.Category(gear.Raw) : Knowledge.IsExchangeItem(gear) ? Knowledge.ExchangeCategoriesFor(gear)[0] : "Manual", gear.Quantity, manual);
     public Snapshot Value(Dictionary<string, Dictionary<string, QuoteValue>> tables, string unit)

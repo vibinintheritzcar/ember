@@ -1,0 +1,175 @@
+<UserControl x:Class="Ember.Views.ContinuityView" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:e="clr-namespace:Ember">
+ <DockPanel Margin="{DynamicResource PanelPad}">
+  <StackPanel DockPanel.Dock="Top">
+   <DockPanel Margin="0,0,0,8">
+    <TextBlock x:Name="JournalSubtitle" DockPanel.Dock="Right" Style="{StaticResource Hint}" VerticalAlignment="Bottom" Margin="8,0,0,3" Text="Local only"/>
+    <TextBlock Style="{StaticResource Head}" Text="Journal"/>
+   </DockPanel>
+   <Border Background="{x:Static e:Palette.Field}" BorderBrush="{x:Static e:Palette.Seam}" BorderThickness="1" CornerRadius="8" Padding="3" Margin="0,0,0,12">
+    <UniformGrid x:Name="JournalTabs" Columns="4">
+     <Button x:Name="JournalTab0" Style="{StaticResource Tab}" Content="Session" Tag="on"/>
+     <Button x:Name="JournalTab1" Style="{StaticResource Tab}" Content="History"/>
+     <Button x:Name="JournalTab2" Style="{StaticResource Tab}" Content="Trades"/>
+     <Button x:Name="JournalTab3" Style="{StaticResource Tab}" Content="Progress"/>
+    </UniformGrid>
+   </Border>
+  </StackPanel>
+  <ScrollViewer x:Name="JournalScroll" Style="{StaticResource Overlay}">
+   <StackPanel>
+    <Border x:Name="JournalBanner" Visibility="Collapsed" Background="{x:Static e:Palette.Raised}" BorderBrush="{x:Static e:Palette.Edge}" BorderThickness="1" CornerRadius="8" Padding="10,8" Margin="0,0,0,12">
+     <StackPanel>
+      <DockPanel>
+       <e:Icon x:Name="JournalBannerIcon" Kind="alert" Width="14" Height="14" DockPanel.Dock="Left" VerticalAlignment="Top" Margin="0,2,8,0" TextElement.Foreground="{x:Static e:Palette.Amber}"/>
+       <TextBlock x:Name="JournalBannerText" Foreground="{x:Static e:Palette.Text}" FontSize="{DynamicResource SmallSize}" TextWrapping="Wrap" LineHeight="18"/>
+      </DockPanel>
+      <Button x:Name="JournalOffSettings" Style="{StaticResource Small}" Content="Open Settings" HorizontalAlignment="Left" Margin="22,8,0,0" Visibility="Collapsed" ToolTip="Turn on Remember session and trade history" AutomationProperties.Name="Open Settings from Journal"/>
+     </StackPanel>
+    </Border>
+
+    <StackPanel x:Name="JournalSessionPage">
+     <ContentControl Style="{StaticResource Label}">
+      <StackPanel>
+       <DockPanel Margin="0,0,0,6">
+        <Button x:Name="JournalCopyRecap" DockPanel.Dock="Right" Style="{StaticResource Primary}" Content="Copy recap" Margin="8,0,0,0" ToolTip="Copy this session summary for Discord. No seller names." AutomationProperties.Name="Copy Journal recap"/>
+        <TextBlock x:Name="JournalSessionCardTitle" Text="This session" FontWeight="SemiBold" Foreground="{x:Static e:Palette.Text}" VerticalAlignment="Center"/>
+       </DockPanel>
+       <TextBlock x:Name="JournalSessionHeadline" Foreground="{x:Static e:Palette.Text}" FontSize="{DynamicResource SmallSize}" TextWrapping="Wrap" LineHeight="19" Typography.NumeralAlignment="Tabular"/>
+       <TextBlock x:Name="JournalSessionDetail" Style="{StaticResource Hint}" Margin="0,3,0,0"/>
+       <TextBlock x:Name="JournalSessionProgress" Style="{StaticResource Hint}" Margin="0,2,0,0" Typography.NumeralAlignment="Tabular"/>
+       <TextBlock x:Name="JournalSessionState" Style="{StaticResource Hint}" Margin="0,4,0,0"/>
+      </StackPanel>
+     </ContentControl>
+     <TextBlock Style="{StaticResource Section}" Text="Where the facts come from"/>
+     <TextBlock x:Name="JournalProvenanceLegend" Style="{StaticResource Hint}" TextWrapping="Wrap" Text="Detected · from Client.txt and Ember's own actions. User-confirmed · your Mark sold, Cancel or End choice. User-edited · an actual price you recorded. User-entered · manual trades and notes. Inferred · the next objective suggestion, never a claim about the game."/>
+     <TextBlock Style="{StaticResource Section}" Text="Session note"/>
+     <TextBox x:Name="JournalNote" Height="58" AcceptsReturn="True" MaxLength="1000" VerticalScrollBarVisibility="Auto" TextWrapping="Wrap" ToolTip="A local note for the open session" AutomationProperties.Name="Journal session note"/>
+     <DockPanel Margin="0,2,0,0">
+      <Button x:Name="JournalSaveNote" DockPanel.Dock="Left" Style="{StaticResource Small}" Content="Save note" ToolTip="Save this note locally" AutomationProperties.Name="Save Journal note"/>
+      <TextBlock x:Name="JournalNoteStatus" Style="{StaticResource Hint}" VerticalAlignment="Center" Margin="8,0,0,0" TextWrapping="Wrap"/>
+     </DockPanel>
+     <TextBlock x:Name="JournalEndHint" Style="{StaticResource Hint}" Visibility="Collapsed" Margin="0,8,0,0" Text="Click again to end this session. It stays in History."/>
+     <WrapPanel Margin="0,8,0,0">
+      <Button x:Name="JournalEndSession" Style="{StaticResource Small}" Content="End session" Margin="0,0,8,8" ToolTip="Close the open session and start a fresh pace. It stays in History." AutomationProperties.Name="End Journal session"/>
+      <Button x:Name="JournalOpenContext" Style="{StaticResource Small}" Content="Open Game context" Margin="0,0,0,8" ToolTip="See live maps, campaign and whispers" AutomationProperties.Name="Open Game context from Journal"/>
+     </WrapPanel>
+     <TextBlock x:Name="JournalSessionStatus" Style="{StaticResource Hint}" TextWrapping="Wrap" Margin="0,0,0,4"/>
+    </StackPanel>
+
+    <StackPanel x:Name="JournalHistoryPage" Visibility="Collapsed">
+     <ContentControl Style="{StaticResource Label}">
+      <StackPanel>
+       <TextBlock x:Name="JournalHistoryHeadline" FontWeight="SemiBold" Foreground="{x:Static e:Palette.Text}" TextWrapping="Wrap" Typography.NumeralAlignment="Tabular"/>
+       <StackPanel x:Name="JournalHistoryComparison" Margin="0,5,0,0"/>
+       <DockPanel Margin="0,8,0,0">
+        <StackPanel x:Name="JournalSparkHost" DockPanel.Dock="Left" Margin="0,2,12,0" VerticalAlignment="Center"/>
+        <TextBlock x:Name="JournalTrendLabel" Style="{StaticResource Hint}" VerticalAlignment="Center" TextWrapping="Wrap"/>
+       </DockPanel>
+      </StackPanel>
+     </ContentControl>
+     <WrapPanel Margin="0,2,0,8">
+      <Button x:Name="JournalExport" Style="{StaticResource Primary}" Content="Export" Margin="0,0,8,8" ToolTip="Save the Journal as JSON. It contains the same local history (character, maps, trades, checks, notes); no seller names." AutomationProperties.Name="Export Journal"/>
+      <Button x:Name="JournalImport" Style="{StaticResource Small}" Content="Import" Margin="0,0,8,8" ToolTip="Replace the Journal from a JSON file after a backup" AutomationProperties.Name="Import Journal"/>
+      <Button x:Name="JournalClear" Style="{StaticResource Small}" Content="Clear all" Margin="0,0,8,8" ToolTip="Delete saved Journal history for every character" AutomationProperties.Name="Clear all Journal history"/>
+      <Button x:Name="JournalClearCharacter" Style="{StaticResource Small}" Content="Clear character" Margin="0,0,8,8" ToolTip="Delete saved Journal history for the filtered character" AutomationProperties.Name="Clear character Journal history"/>
+     </WrapPanel>
+     <TextBlock x:Name="JournalHistoryActionStatus" Style="{StaticResource Hint}" TextWrapping="Wrap" Margin="0,0,0,6"/>
+     <TextBlock Style="{StaticResource Section}" Text="Sessions"/>
+     <ComboBox x:Name="JournalHistoryLeague" SelectedValuePath="id" AutomationProperties.Name="Journal history league"/>
+     <ComboBox x:Name="JournalHistoryFilter" SelectedValuePath="id" AutomationProperties.Name="Journal history character"/>
+     <TextBlock x:Name="JournalHistoryStatus" Style="{StaticResource Hint}" TextWrapping="Wrap" Margin="0,0,0,6" Typography.NumeralAlignment="Tabular"/>
+     <StackPanel x:Name="JournalHistoryRows"/>
+     <Button x:Name="JournalLoadOlder" Style="{StaticResource Small}" Content="Load older" HorizontalAlignment="Left" Margin="0,8,0,0" Visibility="Collapsed" ToolTip="Show the next 100 saved sessions" AutomationProperties.Name="Load older sessions"/>
+    </StackPanel>
+
+    <StackPanel x:Name="JournalTradesPage" Visibility="Collapsed">
+     <ContentControl Style="{StaticResource Label}">
+      <StackPanel>
+       <TextBlock x:Name="JournalTradeSummary" FontWeight="SemiBold" Foreground="{x:Static e:Palette.Text}" TextWrapping="Wrap" Typography.NumeralAlignment="Tabular"/>
+       <TextBlock x:Name="JournalTradeConfirmedValue" Style="{StaticResource Hint}" TextWrapping="Wrap" Margin="0,3,0,0" Typography.NumeralAlignment="Tabular"/>
+       <TextBlock x:Name="JournalTradeWhisperValue" Style="{StaticResource Hint}" TextWrapping="Wrap" Margin="0,2,0,0" Typography.NumeralAlignment="Tabular"/>
+       <TextBlock x:Name="JournalTradeRate" Style="{StaticResource Hint}" TextWrapping="Wrap" Margin="0,3,0,0" Typography.NumeralAlignment="Tabular"/>
+      </StackPanel>
+     </ContentControl>
+     <TextBlock Style="{StaticResource Section}" Text="Trades"/>
+     <Button x:Name="JournalAddOpen" Style="{StaticResource Primary}" Content="Add trade" HorizontalAlignment="Left" Margin="0,0,0,8" ToolTip="Record a sale or purchase that had no whisper" AutomationProperties.Name="Open manual trade form"/>
+     <ComboBox x:Name="JournalTradeFilterLeague" SelectedValuePath="id" AutomationProperties.Name="Journal trade league"/>
+     <ComboBox x:Name="JournalTradeFilterStatus" SelectedValuePath="id" AutomationProperties.Name="Journal trade status"/>
+     <ComboBox x:Name="JournalTradeFilterDirection" SelectedValuePath="id" AutomationProperties.Name="Journal trade direction"/>
+     <ComboBox x:Name="JournalTradeFilterCharacter" SelectedValuePath="id" AutomationProperties.Name="Journal trade character"/>
+     <TextBlock x:Name="JournalTradeStatus" Style="{StaticResource Hint}" TextWrapping="Wrap" Margin="0,2,0,6" Typography.NumeralAlignment="Tabular"/>
+     <StackPanel x:Name="JournalTradeRows"/>
+     <Button x:Name="JournalTradeLoadMore" Style="{StaticResource Small}" Content="Load more" HorizontalAlignment="Left" Margin="0,8,0,0" Visibility="Collapsed" ToolTip="Show the next 100 trades" AutomationProperties.Name="Load more trades"/>
+     <Border x:Name="JournalTradeEditPanel" Visibility="Collapsed" Background="{x:Static e:Palette.Field}" BorderBrush="{x:Static e:Palette.Amber}" BorderThickness="1" CornerRadius="8" Padding="10,8" Margin="0,12,0,0">
+      <StackPanel>
+       <TextBlock x:Name="JournalTradeEditLabel" FontWeight="SemiBold" Foreground="{x:Static e:Palette.Text}" TextWrapping="Wrap"/>
+       <TextBlock Style="{StaticResource Hint}" TextWrapping="Wrap" Margin="0,2,0,0" Text="A detected whisper price stays on the row. Record what you actually got or paid; it is labelled User-edited."/>
+       <UniformGrid Columns="2" Margin="0,2,0,0">
+        <StackPanel Margin="0,0,4,0">
+         <TextBlock Style="{StaticResource Field}" Text="Actual amount"/>
+         <TextBox x:Name="JournalTradeEditAmount" MaxLength="12" TextWrapping="NoWrap" TextAlignment="Right" Typography.NumeralAlignment="Tabular" ToolTip="What you actually received or paid; leave blank to clear" AutomationProperties.Name="Actual trade amount"/>
+        </StackPanel>
+        <StackPanel Margin="4,0,0,0">
+         <TextBlock Style="{StaticResource Field}" Text="Currency"/>
+         <TextBox x:Name="JournalTradeEditCurrency" MaxLength="40" TextWrapping="NoWrap" ToolTip="Exalted Orb, Divine Orb, ..." AutomationProperties.Name="Actual trade currency"/>
+        </StackPanel>
+       </UniformGrid>
+       <TextBlock Style="{StaticResource Field}" Text="Item"/>
+       <TextBox x:Name="JournalTradeEditItem" MaxLength="120" TextWrapping="NoWrap" AutomationProperties.Name="Trade item"/>
+       <TextBlock Style="{StaticResource Field}" Text="Note (optional)"/>
+       <TextBox x:Name="JournalTradeEditNote" MaxLength="240" TextWrapping="Wrap" AutomationProperties.Name="Trade note"/>
+       <WrapPanel Margin="0,8,0,0">
+        <Button x:Name="JournalTradeEditSave" Style="{StaticResource Small}" Content="Save actual price" Margin="0,0,8,0" AutomationProperties.Name="Save actual trade price"/>
+        <Button x:Name="JournalTradeEditCancel" Style="{StaticResource Small}" Content="Cancel"/>
+       </WrapPanel>
+       <TextBlock x:Name="JournalTradeEditStatus" Style="{StaticResource Hint}" TextWrapping="Wrap" Margin="0,4,0,0"/>
+      </StackPanel>
+     </Border>
+     <Expander x:Name="JournalAddExpander" Header="Add a trade" IsExpanded="True" Margin="0,12,0,0">
+      <StackPanel>
+       <TextBlock Style="{StaticResource Hint}" TextWrapping="Wrap" Text="For a trade with no whisper. Manual trades count in totals and recorded values, never in the whisper completion rate."/>
+       <ComboBox x:Name="JournalAddDirection" SelectedValuePath="id" AutomationProperties.Name="New trade direction"/>
+       <TextBlock Style="{StaticResource Field}" Text="Item"/>
+       <TextBox x:Name="JournalAddItem" MaxLength="120" TextWrapping="NoWrap" ToolTip="Item name only; no seller names or chat text" AutomationProperties.Name="New trade item"/>
+       <UniformGrid Columns="2" Margin="0,2,0,0">
+        <StackPanel Margin="0,0,4,0">
+         <TextBlock Style="{StaticResource Field}" Text="Amount"/>
+         <TextBox x:Name="JournalAddAmount" MaxLength="12" TextWrapping="NoWrap" TextAlignment="Right" Typography.NumeralAlignment="Tabular" AutomationProperties.Name="New trade amount"/>
+        </StackPanel>
+        <StackPanel Margin="4,0,0,0">
+         <TextBlock Style="{StaticResource Field}" Text="Currency"/>
+         <TextBox x:Name="JournalAddCurrency" MaxLength="40" TextWrapping="NoWrap" AutomationProperties.Name="New trade currency"/>
+        </StackPanel>
+       </UniformGrid>
+       <TextBlock Style="{StaticResource Field}" Text="Note (optional)"/>
+       <TextBox x:Name="JournalAddNote" MaxLength="240" TextWrapping="Wrap" AutomationProperties.Name="New trade note"/>
+       <WrapPanel Margin="0,8,0,0">
+        <Button x:Name="JournalAddButton" Style="{StaticResource Small}" Content="Save trade" Margin="0,0,8,0" ToolTip="Save a manual trade you entered yourself" AutomationProperties.Name="Add manual trade"/>
+        <TextBlock x:Name="JournalAddStatus" Style="{StaticResource Hint}" VerticalAlignment="Center" TextWrapping="Wrap"/>
+       </WrapPanel>
+      </StackPanel>
+     </Expander>
+    </StackPanel>
+
+    <StackPanel x:Name="JournalProgressPage" Visibility="Collapsed">
+     <ComboBox x:Name="JournalProgressCharacter" SelectedValuePath="id" AutomationProperties.Name="Journal progress character"/>
+     <ContentControl Style="{StaticResource Label}" Margin="0,4,0,10">
+      <StackPanel>
+       <TextBlock x:Name="JournalProgressCampaign" FontWeight="SemiBold" Foreground="{x:Static e:Palette.Text}" TextWrapping="Wrap" Typography.NumeralAlignment="Tabular"/>
+       <TextBlock x:Name="JournalProgressAtlas" Style="{StaticResource Hint}" TextWrapping="Wrap" Margin="0,3,0,0" Typography.NumeralAlignment="Tabular"/>
+       <TextBlock x:Name="JournalProgressNext" Foreground="{x:Static e:Palette.Text}" TextWrapping="Wrap" Margin="0,6,0,0"/>
+       <TextBlock x:Name="JournalProgressGoals" Style="{StaticResource Hint}" TextWrapping="Wrap" Margin="0,4,0,0" Typography.NumeralAlignment="Tabular"/>
+       <TextBlock x:Name="JournalProgressStatus" Style="{StaticResource Hint}" TextWrapping="Wrap" Margin="0,4,0,0"/>
+      </StackPanel>
+     </ContentControl>
+     <WrapPanel Margin="0,0,0,8">
+      <Button x:Name="JournalOpenCampaign" Style="{StaticResource Primary}" Content="Open campaign guide" Margin="0,0,8,8" ToolTip="Campaign steps still change in Game context" AutomationProperties.Name="Open campaign guide"/>
+      <Button x:Name="JournalOpenBuild" Style="{StaticResource Small}" Content="Open My build" Margin="0,0,0,8" ToolTip="Checklist goals still change in My build" AutomationProperties.Name="Open My build from Journal"/>
+     </WrapPanel>
+     <TextBlock Style="{StaticResource Section}" Text="Progress by session"/>
+     <TextBlock Style="{StaticResource Hint}" TextWrapping="Wrap" Text="Snapshots from your saved sessions. Deltas compare each session with the one before it; they are not auto-detected quest, Atlas or build progress."/>
+     <StackPanel x:Name="JournalProgressTimeline" Margin="0,4,0,0"/>
+    </StackPanel>
+   </StackPanel>
+  </ScrollViewer>
+ </DockPanel>
+</UserControl>

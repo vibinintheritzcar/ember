@@ -227,6 +227,7 @@ public partial class MainWindow
         DeltaHeading.Text = qualityApplied ? "A minus B · projected at 20% quality" : "A minus B · listed changes";
         Delta.Text = delta == "" ? "" : (qualityApplied ? "A versus B · projected at 20% quality\n" : "A versus B · listed changes\n") + delta;
         DrawDelta(delta);
+        DrawVerdict(candidate, other, normalizeQuality);
         if (candidate is { Rarity: "Unique" } uniq && DeltaCard.Visibility != Visibility.Visible)
         {
             var g = uniq.Grade();
@@ -317,22 +318,95 @@ public partial class MainWindow
         DrawSlots(); TradeForm();
         if (StashPage.IsVisible) DrawStash();
         if (candidate == null || candidate.Slot == "" || !profile.Prefs.Research) return;
+        void RollStatusSet(string text) { RollStatus.Text = text; RollStatus.Visibility = Shown(text != ""); }
         try
         {
-            RollStatus.Text = "Checking the modifier pool…";
+            RollStatusSet("Checking the modifier pool…");
             var pool = await knowledge.Affixes(candidate.Page, default);
             if (version != renderNumber || candidate == null) return;
-            if (pool.Count == 0) { RollStatus.Text = candidate.Rolls.Any(r=>r.Tier!=null)?"Tiers and ranges from the in-game description.":candidate.Raw.Contains("Unidentified")?"Unidentified · hidden modifiers cannot be evaluated.":"Use advanced copy to show available tiers and ranges."; return; }
+            if (pool.Count == 0) { RollStatusSet(candidate.Rolls.Any(r=>r.Tier!=null)?"Tiers and ranges from the in-game description.":candidate.Raw.Contains("Unidentified")?"Unidentified · hidden modifiers cannot be evaluated.":"Use advanced copy to show available tiers and ranges."); return; }
             candidate = candidate.Resolve(pool);
             Panel(FirstItem, candidate);
             if (other?.Page == candidate.Page) Panel(SecondItem, other.Resolve(pool));
             ShowCraft(candidate.Craft(pool));
             PoolLink.Inlines.Add(RichAnswer.Link("Modifier pool · PoE2DB", "https://poe2db.tw/us/" + candidate.Page));
-            RollStatus.Text = "Game tiers take priority. Matched normal tiers use T1 for the highest bracket.";
+            RollStatusSet("Game tiers take priority. Matched normal tiers use T1 for the highest bracket.");
         }
-        catch { if (version == renderNumber) RollStatus.Text = "Modifier table unavailable. Showing copied values."; }
+        catch { if (version == renderNumber) RollStatusSet("Modifier table unavailable. Showing copied values."); }
     }
     /// The label leads with the first listed change at display size; every change gets a drawn up or down marker.
+    void DrawVerdict(Gear? candidate, Gear? equipped, bool normalizeQuality)
+    {
+        var assessment = candidate != null && equipped != null ? Upgrade.Compare(candidate, equipped, Current.Tracker, normalizeQuality) : null;
+        VerdictCard.Visibility = Shown(assessment != null);
+        if (assessment == null) return;
+        VerdictHeading.Text = $"{assessment.Label} · {candidate!.Title} vs {equipped!.Title}";
+        VerdictFigure.Text = assessment.Score.ToString("+0;-0;0");
+        VerdictFigure.Foreground = assessment.Call switch
+        {
+            UpgradeCall.Upgrade => Palette.Gain,
+            UpgradeCall.Downgrade => Palette.Warn,
+            _ => Palette.Muted
+        };
+        VerdictUnit.Foreground = VerdictFigure.Foreground;
+        var caveat = candidate.Rarity == "Unique" || equipped.Rarity == "Unique" ? " Unique effects are not scored." : "";
+        var comparedWith = savedSlot == null ? "the second item" : "your equipped " + savedSlot.ToLowerInvariant();
+        VerdictSummary.Text = $"Compared with {comparedWith}.{caveat}";
+        VerdictRows.Children.Clear();
+        if (assessment.Reasons.Count == 0)
+        {
+            VerdictRows.Children.Add(Theme.Sized(new TextBlock
+            {
+                Text = "No meaningful difference in the listed life, resistance, defence, DPS or speed values.",
+                Foreground = Palette.Muted,
+                TextWrapping = TextWrapping.Wrap
+            }, "SmallSize"));
+            return;
+        }
+        foreach (var reason in assessment.Reasons)
+        {
+            var row = new DockPanel { Margin = new Thickness(0, 2, 0, 2) };
+            var icon = new Icon(reason.Positive ? "up" : "down", 12)
+            {
+                Margin = new Thickness(0, 3, 8, 0),
+                VerticalAlignment = VerticalAlignment.Top
+            };
+            TextElement.SetForeground(icon, reason.Positive ? Palette.Gain : Palette.Warn);
+            DockPanel.SetDock(icon, Dock.Left);
+            row.Children.Add(icon);
+            row.Children.Add(Theme.Sized(new TextBlock
+            {
+                Text = reason.Text,
+                Foreground = Palette.Text,
+                TextWrapping = TextWrapping.Wrap
+            }, "SmallSize"));
+            VerdictRows.Children.Add(row);
+        }
+    }
+    /// One local Journal row per distinct candidate B, at the action boundary (hotkey, paste or saved slot).
+    /// DrawItems/DrawVerdict only render, so they never record an evaluation.
+    void RecordCompareEvaluation(string candidateRaw, string equippedRaw)
+    {
+        if (!profile.Prefs.SaveItemEvaluations) return;
+        if (candidateRaw == "" || equippedRaw == "") return;
+        try
+        {
+            var candidateGear = Gear.Read(candidateRaw);
+            var equippedGear = Gear.Read(equippedRaw);
+            var assessment = Upgrade.Compare(candidateGear, equippedGear, Current.Tracker, CompareQuality20.IsChecked == true);
+            var evaluation = new LedgerEvaluation
+            {
+                Kind = EvaluationKind.Compare,
+                Item = Context.ItemTitle(candidateRaw),
+                BaseType = candidateGear.Base == "" ? null : candidateGear.Base,
+                Slot = candidateGear.Slot == "" ? null : candidateGear.Slot,
+                Result = assessment?.Label ?? "No verdict",
+                Note = "vs " + Context.ItemTitle(equippedRaw)
+            };
+            RecordLedger(() => ledger.RecordEvaluation(LedgerOwner(), evaluation, DateTime.Now));
+        }
+        catch (Exception ex) { Diagnostics.Write("Session ledger", ex); }
+    }
     void DrawDelta(string delta)
     {
         DeltaRows.Children.Clear(); DeltaFigure.Text = DeltaUnit.Text = "";
@@ -368,7 +442,7 @@ public partial class MainWindow
         {
             var raw = Clipboard.GetText().Trim();
             Context.ItemTitle(raw);
-            if (s == PasteLeft) SetItem(raw); else { comparison = raw; savedSlot = null; }
+            if (s == PasteLeft) SetItem(raw); else { comparison = raw; savedSlot = null; RecordCompareEvaluation(item, raw); }
             Warn(); DrawItems();
         }
         catch (ArgumentException ex) { Warn(ex.Message); }

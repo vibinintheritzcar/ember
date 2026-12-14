@@ -123,7 +123,7 @@ public partial class MainWindow
         StepAnalyze.Text = $"Press Alt+{p.Analyze}";
         CompareHint.Text = $"Press Alt+{p.Analyze} over an item in game, or copy it with Ctrl+Alt+C and paste it here. A compares with your saved slot unless you paste a second item.";
         CraftEmptyText.Text = $"Crafting checks need an item. Press Alt+{p.Analyze} over one in game, or paste one under Compare.";
-        KeyHint.Text = $"Alt+{p.Price} checks live trade prices for the hovered item, without AI. Alt+{p.Analyze} copies the hovered item with the game's Ctrl+Alt+C. Alt+{p.Capture} attaches a game screenshot. Alt+{p.Toggle} hides Ember. Check attachments before sending. Ctrl+1 to Ctrl+7 switch panels.";
+        KeyHint.Text = $"Alt+{p.Price} checks live trade prices for the hovered item, without AI. Alt+{p.Analyze} copies the hovered item with the game's Ctrl+Alt+C. Alt+{p.Capture} attaches a game screenshot. Alt+{p.Toggle} hides Ember. Check attachments before sending. Ctrl+1 to Ctrl+8 switch panels.";
         ToolsHint.Text = $"Alt+{p.Capture} captures the game window. Screenshots are sent once with your question.";
     }
     void ConfigureKeys()
@@ -133,7 +133,11 @@ public partial class MainWindow
         if (handle == 0) return;
         for (int i = 1; i <= 5; i++) UnregisterHotKey(handle, i);
         failedHotkeys.Clear();
-        var keys = new[] { p.Toggle, p.Capture, p.Analyze, p.Pass, p.Price };
+        var requested = new[] { p.Toggle, p.Capture, p.Analyze, p.Pass, p.Price }
+            .Select(k => (k ?? "").Trim().ToUpperInvariant()).ToArray();
+        bool valid = requested.All(k => k.Length == 1 && k[0] >= 'A' && k[0] <= 'Z') && requested.Distinct().Count() == 5;
+        var keys = valid ? requested : ["Q", "S", "D", "P", "W"];
+        if (!valid) Warn("Shortcut settings were invalid. Using Q/S/D/P/W until you save new letters in Settings.");
         var failed = new List<string>();
         for (int i = 0; i < 5; i++) if ((i == 0 || i == 3 || inGame) && !RegisterHotKey(handle, i + 1, 0x4001, keys[i][0]))
         {
@@ -193,6 +197,13 @@ public partial class MainWindow
             HotkeyWarningText.Text = "";
             HotkeyWarning.Visibility = Visibility.Collapsed;
         }
+    }
+    /// Restores the shipped letters without saving; the player still confirms with Save settings.
+    void ResetHotkeyDefaults(object s, RoutedEventArgs e)
+    {
+        ToggleKey.Text = "Q"; CaptureKey.Text = "S"; ItemKey.Text = "D"; PriceKey.Text = "W"; PassKey.Text = "P";
+        UpdateHotkeyStatus();
+        Warn("Shortcut letters reset. Save settings to apply.");
     }
     void PassThrough(bool enable)
     {
@@ -408,6 +419,10 @@ public partial class MainWindow
         if (!p.MiniTimer) HideMiniTimer();
     }
     bool SafeStartupIsEnabled() { try { return Startup.IsEnabled(); } catch { return false; } }
+    static readonly int[] RetentionChoices = [50, 100, 250, 500];
+    record RetentionChoice(string Label, int Value);
+    /// Retention is one of four documented choices; anything else is rounded down to the nearest choice.
+    internal static int ClampRetention(int value) => value >= 500 ? 500 : value >= 250 ? 250 : value >= 100 ? 100 : 50;
     void LoadPreferences()
     {
         var p = profile.Prefs;
@@ -416,6 +431,13 @@ public partial class MainWindow
         StyleChoice.SelectedValue = p.Style; DetailChoice.SelectedValue = p.Length;
         SaveHistory.IsChecked = p.SaveChats; Live.IsChecked = p.Research; League.Text = p.League; ShareTools.IsChecked = p.ShareTools;
         Alpha.Value = p.Opacity; Small.IsChecked = p.Compact; Float.IsChecked = p.Floating; MiniTimer.IsChecked = p.MiniTimer; StartWithWindows.IsChecked = SafeStartupIsEnabled(); WhisperToast.IsChecked = p.WhisperToast; WhisperSound.IsChecked = p.WhisperSound;
+        UpdateOnStartup.IsChecked = p.UpdateOnStartup;
+        SaveSessionHistory.IsChecked = p.SaveSessionHistory;
+        SaveTradeHistory.IsChecked = p.SaveTradeHistory;
+        SaveItemEvaluations.IsChecked = p.SaveItemEvaluations;
+        SaveSessionNotes.IsChecked = p.SaveSessionNotes;
+        HistoryRetention.ItemsSource = RetentionChoices.Select(v => new RetentionChoice(v + " sessions", v)).ToList();
+        HistoryRetention.SelectedValue = ClampRetention(p.HistoryRetentionSessions);
         ReplyBusy.Text = BusyReplyText(); ReplyThanks.Text = ThanksReplyText();
         ToggleKey.Text = p.Toggle; CaptureKey.Text = p.Capture; ItemKey.Text = p.Analyze; PassKey.Text = p.Pass; PriceKey.Text = p.Price;
         UpdateHotkeyStatus();
@@ -449,6 +471,12 @@ public partial class MainWindow
             WhisperToast = WhisperToast.IsChecked == true,
             WhisperSound = WhisperSound.IsChecked == true,
             MiniTimer = MiniTimer.IsChecked == true,
+            UpdateOnStartup = UpdateOnStartup.IsChecked == true,
+            SaveSessionHistory = SaveSessionHistory.IsChecked == true,
+            SaveTradeHistory = SaveTradeHistory.IsChecked == true,
+            SaveItemEvaluations = SaveItemEvaluations.IsChecked == true,
+            SaveSessionNotes = SaveSessionNotes.IsChecked == true,
+            HistoryRetentionSessions = HistoryRetention.SelectedValue is int keep ? ClampRetention(keep) : ClampRetention(profile.Prefs.HistoryRetentionSessions),
             ReplyBusy = string.IsNullOrWhiteSpace(ReplyBusy.Text) ? "One moment, finishing a map!" : ReplyBusy.Text.Trim(),
             ReplyThanks = string.IsNullOrWhiteSpace(ReplyThanks.Text) ? "Thanks for the trade, gl!" : ReplyThanks.Text.Trim()
         };

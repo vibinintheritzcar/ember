@@ -188,9 +188,33 @@ public partial class MainWindow
         return row;
     }
 
+    /// One local Journal row per explicit price check, at the action boundary. A repeated check of the
+    /// same item updates that row (the ledger dedupes by item and kind) instead of adding another one.
+    void RecordPriceEvaluation(Gear gear, PriceResult result)
+    {
+        if (!profile.Prefs.SaveItemEvaluations) return;
+        var title = Context.ItemTitle(gear.Raw);
+        if (title == "") return;
+        string? summary = result.Band is { } band
+            ? $"{FormatCardFigure(band.Median)} {band.Currency} median of {band.Samples}"
+            : result.Listings.Count > 0
+                ? $"{(result.Total > 0 ? result.Total : result.Listings.Count)} listings, no median"
+                : "No online listings";
+        var evaluation = new LedgerEvaluation
+        {
+            Kind = EvaluationKind.PriceCheck,
+            Item = title,
+            BaseType = gear.Base == "" ? null : gear.Base,
+            Slot = gear.Slot == "" ? null : gear.Slot,
+            Result = summary
+        };
+        RecordLedger(() => ledger.RecordEvaluation(LedgerOwner(), evaluation, DateTime.Now));
+    }
+
     async Task RenderCardResult(Gear gear, string title, string league, PriceResult result, Dictionary<string, QuoteValue>? rates, CancellationToken ct)
     {
         lastPrice = result; cardUrl = result.Url; RememberPrice(gear.Raw, league, result);
+        RecordPriceEvaluation(gear, result);
         if (result.Listings.Count == 0)
         {
             cardDenom = null;
@@ -250,7 +274,7 @@ public partial class MainWindow
             cardView.CardFilterRows.Children.Add(cb); cardFilters.Add((cb, pstat));
         }
         if (cardFilters.Count == 0) cardView.CardFiltersExpander.Visibility = Visibility.Collapsed;
-        else cardView.CardFiltersExpander.ClearValue(UIElement.VisibilityProperty);
+        else cardView.CardFiltersExpander.SetResourceReference(UIElement.VisibilityProperty, "RoomyVis");
     }
     async void RecheckCard()
     {

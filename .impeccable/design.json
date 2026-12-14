@@ -1,515 +1,185 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-13T07:23:20+00:00",
-  "title": "Design System: Ember",
+  "generatedAt": "2026-12-13T19:57:00Z",
+  "title": "Design System: Obsidian Ember",
   "extensions": {
     "colorMeta": {
-      "rail-glass": {
+      "rail": {
         "role": "neutral",
-        "displayName": "Rail Glass",
-        "canonical": "#0B1411",
-        "tonalRamp": [
-          "#202D28",
-          "#355148",
-          "#497869",
-          "#5AA28A",
-          "#81B4A3",
-          "#A9C7BD",
-          "#CEDCD8",
-          "#F1F4F3"
-        ]
+        "displayName": "Obsidian Rail",
+        "canonical": "#0B0D10",
+        "tonalRamp": ["#07080A", "#0B0D10", "#14181F", "#222936", "#394457", "#636E7E", "#96A0B0", "#F2F4F8"]
       },
-      "ground-glass": {
+      "ground": {
         "role": "neutral",
-        "displayName": "Ground Glass",
-        "canonical": "#0F1A17",
-        "tonalRamp": [
-          "#202C29",
-          "#365049",
-          "#4A776B",
-          "#5C9F8D",
-          "#83B2A5",
-          "#AAC6BE",
-          "#CEDCD8",
-          "#F1F4F3"
-        ]
+        "displayName": "Obsidian Ground",
+        "canonical": "#0F1216",
+        "tonalRamp": ["#090B0E", "#0F1216", "#181D24", "#27303D", "#3F4B5E", "#697589", "#9CA6B7", "#F2F4F8"]
       },
-      "raised-glass": {
+      "raised": {
         "role": "neutral",
-        "displayName": "Raised Glass",
-        "canonical": "#16241F",
-        "tonalRamp": [
-          "#212C28",
-          "#384F47",
-          "#4D7466",
-          "#609C86",
-          "#86B0A1",
-          "#ABC5BC",
-          "#CFDBD7",
-          "#F1F4F3"
-        ]
+        "displayName": "Raised Slate",
+        "canonical": "#161B22",
+        "tonalRamp": ["#0D1015", "#161B22", "#202833", "#313D4D", "#4A596E", "#738297", "#A4B0C0", "#F2F4F8"]
       },
-      "hover-glass": {
+      "hover": {
         "role": "neutral",
-        "displayName": "Hover Glass",
-        "canonical": "#1C2E28",
-        "tonalRamp": [
-          "#212C28",
-          "#384F47",
-          "#4C7567",
-          "#5F9C88",
-          "#86B0A2",
-          "#ABC5BC",
-          "#CFDBD7",
-          "#F1F4F3"
-        ]
+        "displayName": "Hover Slate",
+        "canonical": "#1E2530",
+        "tonalRamp": ["#11151B", "#1E2530", "#2A3443", "#3C495E", "#56667F", "#7E8EA6", "#ADB8C8", "#F2F4F8"]
       },
-      "field-glass": {
+      "field": {
         "role": "neutral",
-        "displayName": "Field Glass",
-        "canonical": "#122019",
-        "tonalRamp": [
-          "#202C26",
-          "#365143",
-          "#497861",
-          "#5BA17E",
-          "#82B39B",
-          "#A9C7B8",
-          "#CEDCD5",
-          "#F1F4F2"
-        ]
+        "displayName": "Input Field",
+        "canonical": "#12161C",
+        "tonalRamp": ["#0A0D10", "#12161C", "#1C222B", "#2D3645", "#465368", "#6F7C91", "#A1ABB9", "#F2F4F8"]
       },
       "seam": {
         "role": "neutral",
-        "displayName": "Seam",
-        "canonical": "#24362F",
-        "tonalRamp": [
-          "#222B27",
-          "#3A4D46",
-          "#507164",
-          "#659783",
-          "#89AC9F",
-          "#AEC2BA",
-          "#D0DAD6",
-          "#F1F3F3"
-        ]
+        "displayName": "Hairline Seam",
+        "canonical": "#1F2630",
+        "tonalRamp": ["#11151B", "#1F2630", "#2C3645", "#3E4C61", "#596982", "#8190A7", "#B0BAC9", "#F2F4F8"]
       },
       "edge": {
         "role": "neutral",
-        "displayName": "Edge",
-        "canonical": "#37504A",
-        "tonalRamp": [
-          "#222A28",
-          "#3A4C48",
-          "#517068",
-          "#67958A",
-          "#8BABA3",
-          "#AEC2BD",
-          "#D0DAD8",
-          "#F1F3F3"
-        ]
+        "displayName": "Card Edge",
+        "canonical": "#2B3442",
+        "tonalRamp": ["#151A22", "#2B3442", "#3A4659", "#4F5E76", "#6B7C96", "#91A0B6", "#BCC5D3", "#F2F4F8"]
       },
       "text": {
         "role": "neutral",
-        "displayName": "Text",
-        "canonical": "#E7E4DA",
-        "tonalRamp": [
-          "#2B2922",
-          "#4E4939",
-          "#726A4F",
-          "#988C63",
-          "#ADA588",
-          "#C3BEAD",
-          "#DAD8D0",
-          "#F3F3F1"
-        ]
+        "displayName": "Primary Ink",
+        "canonical": "#F2F4F8",
+        "tonalRamp": ["#1B1F27", "#343B48", "#515B6D", "#737F94", "#9AA5B8", "#C2CAD8", "#E1E5ED", "#F2F4F8"]
       },
       "muted": {
         "role": "neutral",
-        "displayName": "Muted",
-        "canonical": "#A3B3AC",
-        "tonalRamp": [
-          "#242827",
-          "#3F4844",
-          "#596862",
-          "#728A7F",
-          "#93A39C",
-          "#B3BDB9",
-          "#D3D7D5",
-          "#F2F3F2"
-        ]
+        "displayName": "Muted Ink",
+        "canonical": "#96A0B0",
+        "tonalRamp": ["#1A1F26", "#313946", "#4B5668", "#6B788E", "#96A0B0", "#B5BDCB", "#D8DDE6", "#F2F4F8"]
       },
       "faint": {
         "role": "neutral",
-        "displayName": "Faint",
-        "canonical": "#83968F",
-        "tonalRamp": [
-          "#242827",
-          "#3F4744",
-          "#5A6762",
-          "#738880",
-          "#94A29D",
-          "#B4BCB9",
-          "#D3D7D6",
-          "#F2F3F2"
-        ]
-      },
-      "paper": {
-        "role": "secondary",
-        "displayName": "Label Paper",
-        "canonical": "#EADFC8",
-        "tonalRamp": [
-          "#302A1C",
-          "#594B2E",
-          "#856E3C",
-          "#B59146",
-          "#C2A974",
-          "#CFC0A1",
-          "#E0D9CA",
-          "#F5F3F0"
-        ]
-      },
-      "ink": {
-        "role": "secondary",
-        "displayName": "Label Ink",
-        "canonical": "#1E1A16",
-        "tonalRamp": [
-          "#2A2623",
-          "#4B433C",
-          "#6D6154",
-          "#917E6B",
-          "#A89B8D",
-          "#C0B8B0",
-          "#D9D5D1",
-          "#F3F2F1"
-        ]
-      },
-      "ink-soft": {
-        "role": "secondary",
-        "displayName": "Faded Ink",
-        "canonical": "#5A5045",
-        "tonalRamp": [
-          "#292623",
-          "#4A443D",
-          "#6B6156",
-          "#8E7E6D",
-          "#A69B8F",
-          "#BFB8B1",
-          "#D8D5D2",
-          "#F3F2F1"
-        ]
-      },
-      "ink-rule": {
-        "role": "secondary",
-        "displayName": "Ink Rule",
-        "canonical": "#B9AD95",
-        "tonalRamp": [
-          "#2B2822",
-          "#4D473A",
-          "#716650",
-          "#978664",
-          "#ADA189",
-          "#C3BCAD",
-          "#DAD7D0",
-          "#F3F3F1"
-        ]
+        "displayName": "Faint Ink",
+        "canonical": "#636E7E",
+        "tonalRamp": ["#151920", "#28303B", "#404B5B", "#636E7E", "#838E9E", "#A9B2C0", "#D1D7E0", "#F2F4F8"]
       },
       "amber": {
         "role": "primary",
-        "displayName": "Amber Glass",
-        "canonical": "#C98A35",
-        "tonalRamp": [
-          "#332819",
-          "#604827",
-          "#916830",
-          "#C68835",
-          "#CEA268",
-          "#D6BC9A",
-          "#E4D7C7",
-          "#F6F3EF"
-        ]
+        "displayName": "Ember Amber",
+        "canonical": "#E88B38",
+        "tonalRamp": ["#281D13", "#4F3116", "#814D1E", "#B66A26", "#E88B38", "#F1A967", "#F7CA9F", "#FDF0E4"]
       },
       "amber-tint": {
         "role": "primary",
-        "displayName": "Amber Smoke",
-        "canonical": "#2E2413",
-        "tonalRamp": [
-          "#2F291D",
-          "#57492F",
-          "#83693E",
-          "#B18B4A",
-          "#BFA477",
-          "#CEBEA2",
-          "#DFD8CB",
-          "#F5F3F0"
-        ]
+        "displayName": "Ember Tint",
+        "canonical": "#281D13",
+        "tonalRamp": ["#18110B", "#281D13", "#46311E", "#6F4C2D", "#9D6B3D", "#C89566", "#E6C5A5", "#F9EFE5"]
       },
-      "oxblood": {
-        "role": "tertiary",
-        "displayName": "Oxblood",
-        "canonical": "#8A2E25",
-        "tonalRamp": [
-          "#331C19",
-          "#5F2C27",
-          "#903931",
-          "#C64336",
-          "#CD7168",
-          "#D69F9A",
-          "#E4C9C7",
-          "#F6EFEF"
-        ]
+      "gain": {
+        "role": "secondary",
+        "displayName": "Emerald Gain",
+        "canonical": "#4CC38A",
+        "tonalRamp": ["#13261E", "#1E4634", "#2B6F50", "#3A9A6E", "#4CC38A", "#7BD5AA", "#B0E6CC", "#E6F7EF"]
       },
       "warn": {
         "role": "tertiary",
-        "displayName": "Warn",
-        "canonical": "#E58A78",
-        "tonalRamp": [
-          "#351C17",
-          "#642D23",
-          "#983B29",
-          "#D24529",
-          "#D67360",
-          "#DBA095",
-          "#E6CAC4",
-          "#F6F0EE"
-        ]
+        "displayName": "Coral Warning",
+        "canonical": "#F06A6A",
+        "tonalRamp": ["#261518", "#502327", "#84353A", "#BA4C51", "#F06A6A", "#F59393", "#F9BFBF", "#FDECEC"]
+      },
+      "warn-tint": {
+        "role": "tertiary",
+        "displayName": "Warning Tint",
+        "canonical": "#261518",
+        "tonalRamp": ["#170D0F", "#261518", "#47252B", "#713942", "#9F515E", "#C67E8A", "#E3B4BC", "#F8E9EC"]
       }
     },
     "typographyMeta": {
-      "display": {
-        "displayName": "Figure",
-        "purpose": "The one key figure on a label; ink on paper; compact 44px."
-      },
-      "unit": {
-        "displayName": "Unit",
-        "purpose": "All-small-caps unit beside a figure."
-      },
-      "headline": {
-        "displayName": "Panel title",
-        "purpose": "Sentence-case panel title; compact 18px."
-      },
-      "label-verdict": {
-        "displayName": "Label verdict",
-        "purpose": "Heading line on a label: an answer's first heading, the Craft item name."
-      },
-      "title": {
-        "displayName": "Section",
-        "purpose": "Sentence-case group heading inside a panel."
-      },
-      "label": {
-        "displayName": "Label print",
-        "purpose": "Default text on paper; workbench tabs."
-      },
-      "body": {
-        "displayName": "Body",
-        "purpose": "Running text on glass; compact 13.5px."
-      },
-      "body-strong": {
-        "displayName": "Body medium",
-        "purpose": "Buttons and field captions."
-      },
-      "small": {
-        "displayName": "Hint",
-        "purpose": "Muted hints, small buttons, captions; compact 12px."
-      }
+      "display": { "displayName": "Display", "purpose": "Key price figures, stat deltas, and hero headlines." },
+      "headline": { "displayName": "Headline", "purpose": "Panel titles and section headings." },
+      "title": { "displayName": "Title", "purpose": "Card titles and sub-headers." },
+      "body": { "displayName": "Body", "purpose": "Item modifiers, chat answers, and prose." },
+      "label": { "displayName": "Label", "purpose": "Uppercase metadata and tabular column headers." }
     },
     "shadows": [],
-    "motion": [],
-    "density": {
-      "comfortable": {
-        "window": "440x720",
-        "BodySize": 14.5,
-        "SmallSize": 12.5,
-        "HeadSize": 22,
-        "FigureSize": 60,
-        "RailSize": 56,
-        "PanelPad": "20,16,20,16",
-        "LabelPad": "16,6,16,10",
-        "RoomyVis": "Visible"
-      },
-      "compact": {
-        "window": "360x520",
-        "BodySize": 13.5,
-        "SmallSize": 12,
-        "HeadSize": 18,
-        "FigureSize": 44,
-        "RailSize": 44,
-        "PanelPad": "12,10,12,10",
-        "LabelPad": "12,4,12,8",
-        "RoomyVis": "Collapsed"
-      }
-    },
-    "focus": {
-      "ring": "1.5px Amber (#C98A35), 3px outside the control, 5px radius; fields swap their border to Amber instead"
-    },
-    "icons": {
-      "grid": 24,
-      "stroke": 1.8,
-      "caps": "round",
-      "joins": "round",
-      "sizes": {
-        "default": 18,
-        "control": "14-16",
-        "marker": 12
-      },
-      "source": "Theme/Palette.cs Icon.Paths (outlines after Lucide, ISC)"
-    },
-    "windowOpacity": {
-      "min": 0.45,
-      "max": 1,
-      "step": 0.05
-    }
+    "motion": [
+      { "name": "hover-fast", "value": "140ms ease", "purpose": "Button, link, and chip state transitions." }
+    ],
+    "breakpoints": [
+      { "name": "compact", "value": "360px" },
+      { "name": "comfortable", "value": "440px" },
+      { "name": "mobile", "value": "600px" },
+      { "name": "tablet", "value": "960px" }
+    ]
   },
   "components": [
-    {
-      "name": "Secondary Button",
-      "kind": "button",
-      "refersTo": "button-secondary",
-      "description": "Default button on glass; most actions.",
-      "html": "<button class=\"ds-btn\">Paste item A</button>",
-      "css": ".ds-btn{border-radius:4px;border:1px solid;padding:8px 14px;font-family:Barlow,'Segoe UI',sans-serif;font-size:14.5px;font-weight:500;cursor:pointer;background:#16241F;border-color:#37504A;color:#E7E4DA;} .ds-btn:hover{background:#1C2E28;border-color:#A3B3AC;} .ds-btn:active{opacity:.8;} .ds-btn:focus-visible{outline:1.5px solid #C98A35;outline-offset:3px;}"
-    },
     {
       "name": "Primary Button",
       "kind": "button",
       "refersTo": "button-primary",
-      "description": "The single amber action of a panel.",
-      "html": "<button class=\"ds-btn-primary\">Reprice and save snapshot</button>",
-      "css": ".ds-btn-primary{border-radius:4px;border:1px solid;padding:8px 14px;font-family:Barlow,'Segoe UI',sans-serif;font-size:14.5px;font-weight:500;cursor:pointer;background:#C98A35;border-color:#C98A35;color:#1E1A16;font-weight:600;} .ds-btn-primary:hover{opacity:.88;} .ds-btn-primary:active{opacity:.8;} .ds-btn-primary:focus-visible{outline:1.5px solid #C98A35;outline-offset:3px;}"
+      "description": "Single primary action per panel in Ember amber with obsidian ink.",
+      "html": "<button class=\"ds-btn-primary\">Open in workbench</button>",
+      "css": ".ds-btn-primary { background: #E88B38; color: #0B0D10; border: 1px solid #E88B38; border-radius: 6px; padding: 8px 16px; font-family: Barlow, sans-serif; font-size: 14px; font-weight: 600; cursor: pointer; transition: background-color 140ms ease; } .ds-btn-primary:hover { background: #F29A4B; } .ds-btn-primary:focus-visible { outline: 2px solid #E88B38; outline-offset: 2px; }"
     },
     {
-      "name": "Danger Button",
+      "name": "Secondary Button",
       "kind": "button",
-      "refersTo": "button-danger",
-      "description": "Destructive action: oxblood outline, warn text, drawn trash icon, set apart by 14px.",
-      "html": "<button class=\"ds-btn-danger\"><svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3,6 L21,6 M19,6 L19,20 A2,2 0 0 1 17,22 L7,22 A2,2 0 0 1 5,20 L5,6 M8,6 L8,4 A2,2 0 0 1 10,2 L14,2 A2,2 0 0 1 16,4 L16,6\"/></svg><span>Remove</span></button>",
-      "css": ".ds-btn-danger{display:inline-flex;align-items:center;gap:5px;margin-left:14px;border-radius:4px;border:1px solid #8A2E25;background:transparent;color:#E58A78;padding:6px 8px;font-family:Barlow,'Segoe UI',sans-serif;font-size:12px;font-weight:500;cursor:pointer;} .ds-btn-danger:hover{background:#1C2E28;} .ds-btn-danger:focus-visible{outline:1.5px solid #C98A35;outline-offset:3px;}"
+      "refersTo": "button-secondary",
+      "description": "Elevated obsidian action button with hairline border.",
+      "html": "<button class=\"ds-btn-secondary\">Trade site</button>",
+      "css": ".ds-btn-secondary { background: #161B22; color: #F2F4F8; border: 1px solid #2B3442; border-radius: 6px; padding: 8px 16px; font-family: Barlow, sans-serif; font-size: 14px; font-weight: 600; cursor: pointer; transition: background-color 140ms ease, border-color 140ms ease; } .ds-btn-secondary:hover { background: #1E2530; border-color: #636E7E; } .ds-btn-secondary:focus-visible { outline: 2px solid #E88B38; outline-offset: 2px; }"
     },
     {
-      "name": "Text Field",
-      "kind": "input",
-      "refersTo": "input",
-      "description": "Field glass input; amber border on keyboard focus.",
-      "html": "<input class=\"ds-input\" placeholder=\"Market league\">",
-      "css": ".ds-input{background:#122019;color:#E7E4DA;border:1px solid #37504A;border-radius:4px;padding:6px 8px;min-height:34px;box-sizing:border-box;font-family:Barlow,'Segoe UI',sans-serif;font-size:14.5px;caret-color:#EADFC8;} .ds-input::placeholder{color:#83968F;} .ds-input::selection{background:#C98A35;} .ds-input:focus-visible{outline:none;border-color:#C98A35;}"
-    },
-    {
-      "name": "Figure Label",
+      "name": "Elevated Card",
       "kind": "card",
-      "refersTo": "label-card",
-      "description": "The paper label: double ink rule, caption naming the figure, bold condensed figure with small-caps unit, ruled lines.",
-      "html": "<div class=\"ds-label\"><div class=\"ds-label-in\"><div class=\"ds-label-cap\">STASH VALUE · LATEST SNAPSHOT</div><div class=\"ds-label-fig\"><span class=\"ds-figure\">2.29</span><span class=\"ds-unit\">Divine</span></div><div class=\"ds-label-line\">Last snapshot · 0 unpriced lines excluded</div></div></div>",
-      "css": ".ds-label{background:#EADFC8;color:#1E1A16;border:1.5px solid #1E1A16;border-radius:2px;padding:3px;max-width:320px;} .ds-label-in{border:.75px solid #1E1A16;padding:6px 16px 10px;font-family:'Barlow Condensed','Arial Narrow',sans-serif;font-size:15px;font-weight:500;} .ds-label-fig{display:flex;align-items:flex-end;margin:2px 0 6px;} .ds-figure{font-size:60px;font-weight:700;line-height:60px;font-variant-numeric:tabular-nums;} .ds-unit{font-size:20px;font-weight:700;font-variant-caps:all-small-caps;margin:0 0 7px 10px;} .ds-label-line{border-top:1px solid #B9AD95;padding:7px 0 4px;}"
+      "refersTo": "card",
+      "description": "Primary obsidian container with 1px hairline border and tabular figure readout.",
+      "html": "<div class=\"ds-card\"><div class=\"ds-card-label\">MEDIAN ASK</div><div class=\"ds-card-fig\">3 EXALTED</div></div>",
+      "css": ".ds-card { background: #161B22; color: #F2F4F8; border: 1px solid #2B3442; border-radius: 10px; padding: 16px; font-family: Barlow, sans-serif; } .ds-card-label { font-size: 12px; font-weight: 600; letter-spacing: 0.04em; color: #96A0B0; } .ds-card-fig { font-family: 'Barlow Condensed', Barlow, sans-serif; font-size: 32px; font-weight: 700; font-variant-numeric: tabular-nums; margin-top: 4px; }"
     },
     {
-      "name": "Numbered Label Rows",
-      "kind": "custom",
-      "refersTo": "label-card",
-      "description": "Row style: numbered only for a true sequence; last row drops its rule.",
-      "html": "<div class=\"ds-label\"><div class=\"ds-label-in\"><div class=\"ds-row\"><b>01</b>HOVER AN ITEM IN GAME</div><div class=\"ds-row\"><b>02</b>PRESS ALT+D</div><div class=\"ds-row ds-last\"><b>03</b>COMPARE, CRAFT OR PRICE IT IN THE WORKBENCH</div></div></div>",
-      "css": ".ds-label{background:#EADFC8;color:#1E1A16;border:1.5px solid #1E1A16;border-radius:2px;padding:3px;max-width:320px;} .ds-label-in{border:.75px solid #1E1A16;padding:6px 16px 10px;font-family:'Barlow Condensed','Arial Narrow',sans-serif;font-size:15px;font-weight:500;} .ds-row{display:flex;border-bottom:1px solid #B9AD95;padding:7px 0 6px;} .ds-row b{width:30px;flex:none;color:#5A5045;font-weight:500;} .ds-last{border-bottom:0;}"
-    },
-    {
-      "name": "Icon Rail",
-      "kind": "nav",
-      "refersTo": "rail-item",
-      "description": "Rail with paper monogram; active item amber with leading tick.",
-      "html": "<nav class=\"ds-rail\"><div class=\"ds-mono\"><span>E</span></div><button class=\"ds-rail-item on\" aria-label=\"Chat\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M21,15 A2,2 0 0 1 19,17 L7,17 L3,21 L3,5 A2,2 0 0 1 5,3 L19,3 A2,2 0 0 1 21,5 Z\"/></svg></button><button class=\"ds-rail-item\" aria-label=\"Item workbench\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M14.7,6.3 A1,1 0 0 0 14.7,7.7 L16.3,9.3 A1,1 0 0 0 17.7,9.3 L21.47,5.53 A6,6 0 0 1 13.53,13.47 L6.62,20.38 A2.12,2.12 0 0 1 3.62,17.38 L10.53,10.47 A6,6 0 0 1 18.47,2.53 L14.71,6.29 Z\"/></svg></button><button class=\"ds-rail-item\" aria-label=\"Chat history\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3,12 A9,9 0 1 0 12,3 A9.75,9.75 0 0 0 5.26,5.74 L3,8 M3,3 L3,8 L8,8 M12,7 L12,12 L16,14\"/></svg></button></nav>",
-      "css": ".ds-rail{width:56px;background:#0B1411;border-right:1px solid #24362F;padding-bottom:8px;} .ds-mono{height:58px;display:grid;place-items:center;} .ds-mono span{width:26px;height:26px;display:grid;place-items:center;background:#EADFC8;color:#1E1A16;border:1px solid #1E1A16;outline:.75px solid #1E1A16;outline-offset:-3.5px;border-radius:2px;font-family:'Barlow Condensed','Arial Narrow',sans-serif;font-weight:700;font-size:18px;padding:2px;} .ds-rail-item{position:relative;display:grid;place-items:center;width:56px;height:44px;background:none;border:0;color:#A3B3AC;cursor:pointer;} .ds-rail-item svg{padding:10px;border-radius:6px;} .ds-rail-item:hover{color:#E7E4DA;} .ds-rail-item:hover svg{background:#1C2E28;} .ds-rail-item.on{color:#C98A35;} .ds-rail-item.on svg{background:#2E2413;} .ds-rail-item.on::before{content:'';position:absolute;left:0;top:10px;width:3px;height:24px;background:#C98A35;} .ds-rail-item:focus-visible{outline:1.5px solid #C98A35;outline-offset:3px;}"
-    },
-    {
-      "name": "Workbench Tabs",
-      "kind": "nav",
-      "refersTo": "tab",
-      "description": "Condensed tabs over a seam; amber 2px underline when active.",
-      "html": "<div class=\"ds-tabs\"><button class=\"ds-tab on\">Compare</button><button class=\"ds-tab\">Craft</button><button class=\"ds-tab\">Trade</button><button class=\"ds-tab\">Stash</button></div>",
-      "css": ".ds-tabs{display:grid;grid-template-columns:repeat(4,1fr);background:#0F1A17;} .ds-tab{background:none;border:0;border-bottom:1px solid #24362F;padding:9px 4px;color:#A3B3AC;font-family:'Barlow Condensed','Arial Narrow',sans-serif;font-size:15px;font-weight:500;cursor:pointer;} .ds-tab:hover{color:#E7E4DA;} .ds-tab.on{color:#E7E4DA;border-bottom:2px solid #C98A35;} .ds-tab:focus-visible{outline:1.5px solid #C98A35;outline-offset:3px;}"
-    },
-    {
-      "name": "Composer",
+      "name": "Text Input",
       "kind": "input",
       "refersTo": "input",
-      "description": "Chat composer with the amber Send action.",
-      "html": "<div class=\"ds-composer\"><textarea rows=\"1\" placeholder=\"Ask about Path of Exile 2…\"></textarea><button aria-label=\"Send\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M5,12 L12,5 L19,12 M12,19 L12,5\"/></svg></button></div>",
-      "css": ".ds-composer{display:flex;align-items:flex-end;gap:4px;background:#122019;border:1px solid #37504A;border-radius:5px;padding:4px;max-width:340px;} .ds-composer:focus-within{border-color:#C98A35;} .ds-composer textarea{flex:1;resize:none;background:transparent;border:0;outline:0;color:#E7E4DA;font-family:Barlow,'Segoe UI',sans-serif;font-size:14.5px;padding:8px 5px;caret-color:#EADFC8;} .ds-composer textarea::placeholder{color:#83968F;} .ds-composer button{width:36px;height:36px;display:grid;place-items:center;background:#C98A35;color:#1E1A16;border:0;border-radius:4px;cursor:pointer;} .ds-composer button:hover{opacity:.88;} .ds-composer button:focus-visible{outline:1.5px solid #C98A35;outline-offset:3px;}"
+      "description": "Recessed dark input field with amber focus ring.",
+      "html": "<input class=\"ds-input\" type=\"text\" placeholder=\"Filter currencies...\" />",
+      "css": ".ds-input { background: #12161C; color: #F2F4F8; border: 1px solid #2B3442; border-radius: 6px; padding: 8px 12px; font-family: Barlow, sans-serif; font-size: 14px; } .ds-input::placeholder { color: #636E7E; } .ds-input:focus-visible { outline: 2px solid #E88B38; outline-offset: 2px; }"
     },
     {
-      "name": "Marked Lines and Notice",
-      "kind": "custom",
-      "refersTo": "",
-      "description": "Gains and losses with drawn markers; warnings with the alert icon. Color never stands alone.",
-      "html": "<div class=\"ds-glass\"><div class=\"ds-mark\"><svg width=\"12\" height=\"12\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12,5 L20,18 L4,18 Z\"/></svg><span>+25 to maximum life</span></div><div class=\"ds-mark ds-loss\"><svg width=\"12\" height=\"12\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12,19 L20,6 L4,6 Z\"/></svg><span>-2% to fire resistance</span></div><div class=\"ds-notice\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M10.29,3.86 L1.82,18 A2,2 0 0 0 3.53,21 L20.47,21 A2,2 0 0 0 22.18,18 L13.71,3.86 A2,2 0 0 0 10.29,3.86 Z M12,9 L12,13 M12,17 L12.01,17\"/></svg><span>No answer returned. Try again or change models.</span></div></div>",
-      "css": ".ds-glass{background:#0F1A17;color:#E7E4DA;font-family:Barlow,'Segoe UI',sans-serif;font-size:14px;padding:12px;max-width:340px;} .ds-mark{display:flex;gap:9px;align-items:flex-start;margin:3px 0;} .ds-mark svg{color:#A3B3AC;margin-top:4px;flex:none;} .ds-loss svg{color:#E58A78;} .ds-notice{display:flex;gap:8px;border-top:1px solid #24362F;margin-top:10px;padding:9px 6px 0;font-size:12.5px;} .ds-notice svg{color:#E58A78;flex:none;}"
+      "name": "Segmented Pill",
+      "kind": "chip",
+      "refersTo": "pill-active",
+      "description": "Active tab or filter chip using Ember tint and amber label.",
+      "html": "<div class=\"ds-seg\"><button class=\"ds-pill is-active\">Price check</button><button class=\"ds-pill\">Compare</button></div>",
+      "css": ".ds-seg { display: inline-flex; gap: 4px; padding: 4px; background: #0B0D10; border: 1px solid #1F2630; border-radius: 8px; } .ds-pill { background: transparent; color: #96A0B0; border: 1px solid transparent; border-radius: 6px; padding: 6px 12px; font-family: Barlow, sans-serif; font-size: 13px; font-weight: 600; cursor: pointer; } .ds-pill.is-active { background: #281D13; color: #E88B38; border-color: rgba(232,139,56,0.42); }"
     }
   ],
   "narrative": {
-    "northStar": "The Dispensary Over the Dungeon",
-    "overview": "Ember is a narrow overlay that floats on top of Path of Exile 2. Each key readout is a printed paper label pasted onto dark bottle glass. The glass is a green-black ground with a slightly lighter raised step. Panels are divided by 1px hairline seams and nothing casts a shadow. The label is the one light surface in the window. It holds the panel's key figure in heavy condensed numerals, with a double ink rule around it, so a player can read it in under a second mid-map.\n\nColor carries meaning, not decoration. Amber is the glow behind the active thing: the selected rail icon, the selected tab, the focused field and the one primary action. Oxblood and its lighter Warn tone mark warnings and losses, and they always appear beside a drawn icon, so meaning never rests on hue alone. Everything else is glass, text and paper.\n\nComfortable and compact are one system at two densities. Compact steps each size down by a whole value and removes the roomy layer (secondary hints, prompt suggestions, extra header lines), so each panel leads with its label. The world rejects the genre's gold-on-black gothic ornament and the generic dark SaaS card grid.",
+    "northStar": "Obsidian Ember HUD",
+    "overview": "Ember is a dark native Windows overlay floating over Path of Exile 2, paired with its static companion site. Instead of clashing light cards or dense spreadsheet tables, every surface belongs to one cohesive dark obsidian-slate hierarchy (rail -> ground -> raised -> hover), accented by warm burnished Ember (amber), crisp Emerald (gain) for upgrades and safe states, and Coral (warn on warn-tint) for severe hazards.",
     "keyCharacteristics": [
-      "Bottle-glass ground in three tonal steps, divided by 1px seams, with no shadows.",
-      "One paper label per readout, with a 1.5px outer and 0.75px inner ink rule 3px apart.",
-      "Barlow Condensed for figures, labels, headings and tabs; Barlow regular for body text.",
-      "Amber only for selection, focus and the single primary action.",
-      "Oxblood/Warn only for warnings and losses, always next to a drawn icon.",
-      "Drawn line icons on a 24-unit grid with one stroke weight (1.8).",
-      "Compact density hides roomy content and keeps the label first."
+      "Unified dark obsidian surfaces with 1 px hairline borders and zero bright/beige cards.",
+      "Custom faceted obsidian-and-gold emblem and matte atmospheric header backdrop.",
+      "Calm progressive disclosure via single-row headers, segmented pill tabs, and expanders.",
+      "Tabular, right-aligned numeric figures across prices, percentages, and counts.",
+      "Two overlay densities: comfortable (440 x 720) and compact (360 x 520)."
     ],
     "rules": [
-      {
-        "name": "The Paper Is For Labels Rule",
-        "body": "Paper is a fill only on labels (and the monogram, which is a label). Never use it as a button, banner, card or panel background. If a second paper surface appears in a view, one of the two is not a label.",
-        "section": "colors"
-      },
-      {
-        "name": "The One Amber Rule",
-        "body": "Amber is reserved for selection, focus and the single primary action of a panel. A panel has at most one amber button. Highlighting, headings, badges and decoration never use amber.",
-        "section": "colors"
-      },
-      {
-        "name": "The Marked Loss Rule",
-        "body": "Oxblood and Warn appear only for warnings, losses and destructive actions, and always next to a drawn icon: the alert triangle, the down triangle or the trash can. Never use color alone.",
-        "section": "colors"
-      },
-      {
-        "name": "The Sentence Case Group Rule",
-        "body": "Panel titles and section headings are sentence case in condensed SemiBold. Capitals belong only to text printed on a label: captions, numbered steps and units.",
-        "section": "typography"
-      },
-      {
-        "name": "The No Kicker Rule",
-        "body": "No eyebrow kickers: never put a small capitalized category line above a panel title, a section heading or a label. A label's caption sits inside the paper and names the figure beneath it; it is not a kicker.",
-        "section": "typography"
-      },
-      {
-        "name": "The Whole Cell Rule",
-        "body": "Compact density steps each size down by a whole value (body 14.5→13.5, small 12.5→12, headline 22→18, figure 60→44, rail 56→44, label padding 16/6/16/10→12/4/12/8). It never rescales by a fraction. Anything bound to RoomyVis (hint prose, prompt suggestions, the zone and league lines in the header, the hotkey line) collapses in compact, so the header shrinks to one line and each panel leads with its label.",
-        "section": "layout"
-      },
-      {
-        "name": "The Seam Not Shadow Rule",
-        "body": "To separate two regions, use a 1px Seam or a step in glass tone. Never use a drop shadow, glow or blur.",
-        "section": "elevation"
-      }
+      { "name": "The One Amber Rule", "body": "Ember amber marks only selection, keyboard focus, and the single primary action per panel.", "section": "colors" },
+      { "name": "The Marked Loss Rule", "body": "Coral warnings always pair with a drawn icon (alert, down, or trash), never color alone.", "section": "colors" },
+      { "name": "The Tabular Figures Rule", "body": "All prices, percentages, counts, and character counters use tabular numerals aligned to a clean right edge.", "section": "typography" },
+      { "name": "The Flat-By-Default Rule", "body": "Cards declare elevation once via tonal step and 1 px edge border; never stack wide soft shadows under bordered cards.", "section": "elevation" }
     ],
     "dos": [
-      "**Do** put each panel's key fact on one paper label, as a condensed Bold Figure with an all-small-caps Unit.",
-      "**Do** keep amber to selection, focus and one primary action per panel.",
-      "**Do** pair every Oxblood or Warn use with a drawn icon (alert, down triangle or trash).",
-      "**Do** use numbered label rows only for true sequences; use unnumbered Lines for everything else.",
-      "**Do** set panel titles and section headings in sentence-case Barlow Condensed SemiBold.",
-      "**Do** bind sizes to the density resources (BodySize, SmallSize, HeadSize, FigureSize, RailSize, PanelPad, LabelPad) and mark secondary prose RoomyVis, so compact stays a glance form.",
-      "**Do** separate regions with 1px Seams and glass tone steps.",
-      "**Do** draw new icons on the 24-unit grid at a stroke of 1.8, added to Icon.Paths."
+      "Do keep all surfaces within the dark obsidian hierarchy and reserve amber for selection, focus, and the single primary action.",
+      "Do pair every warn coral state with a drawn 24-unit SVG icon (1.8 stroke).",
+      "Do right-align numeric columns with tabular figures and verify both comfortable (440 px) and compact (360 px) densities."
     ],
     "donts": [
-      "**Don't** use Paper as a fill for anything that is not a label.",
-      "**Don't** add a second amber button, amber headings or amber decoration.",
-      "**Don't** signal a warning or loss with color alone.",
-      "**Don't** number rows that are not a sequence.",
-      "**Don't** put eyebrow kickers above titles, sections or labels.",
-      "**Don't** use drop shadows, glows, gradients or blur.",
-      "**Don't** bring back gold-on-black gothic ornament or a generic dark card grid.",
-      "**Don't** use emoji or font glyphs as icons."
+      "Don't introduce bright/beige light cards or clashing surfaces.",
+      "Don't use gradient text, emoji icon stand-ins, or wide drop shadows under 1 px bordered cards.",
+      "Don't place kickers or eyebrows above headings."
     ]
   }
 }

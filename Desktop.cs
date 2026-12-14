@@ -157,12 +157,12 @@ public partial class MainWindow
         try { vault = Inventory.Read(vaultPath); stashReady = true; }
         catch { vault = new(); stashReady = false; }
     }
-    public record ProfileBundle(int Version, Dictionary<string, BuildData>? Builds, List<SavedSearch>? Searches, HashSet<string>? MutedHazards, HashSet<string>? CampaignDone, List<RegexPreset>? RegexPresets = null);
+    public record ProfileBundle(int Version, Dictionary<string, BuildData>? Builds, List<SavedSearch>? Searches, HashSet<string>? MutedHazards, HashSet<string>? CampaignDone, List<RegexPreset>? RegexPresets = null, HashSet<string>? AtlasDone = null);
     public string ExportBundleJson()
     {
         EnsureGear();
         EnsureVault();
-        var bundle = new ProfileBundle(1, profile.Builds, vault.Searches, gearStore.MutedHazards, gearStore.CampaignDone, profile.RegexPresets);
+        var bundle = new ProfileBundle(1, profile.Builds, vault.Searches, gearStore.MutedHazards, gearStore.CampaignDone, profile.RegexPresets, gearStore.AtlasDone);
         return JsonSerializer.Serialize(bundle, new JsonSerializerOptions { WriteIndented = true });
     }
     public int ImportBundleJson(string json)
@@ -193,6 +193,7 @@ public partial class MainWindow
         EnsureGear();
         if (bundle.MutedHazards != null) { foreach (var h in bundle.MutedHazards) { gearStore.MutedHazards.Add(h); count++; } Commit(gearStore, gearPath); }
         if (bundle.CampaignDone != null) { foreach (var c in bundle.CampaignDone) { gearStore.CampaignDone.Add(c); count++; } Commit(gearStore, gearPath); }
+        if (bundle.AtlasDone != null) { foreach (var a in bundle.AtlasDone) { gearStore.AtlasDone.Add(a); count++; } Commit(gearStore, gearPath); }
         if (bundle.Searches != null && stashReady) { foreach (var s in bundle.Searches) { vault.SaveSearch(s); count++; } Commit(vault, vaultPath); DrawSavedSearches(); }
         return count;
     }
@@ -238,34 +239,86 @@ public partial class MainWindow
         "https://api.github.com/repos/vibinintheritzcar/ember/releases/latest"
     ];
 
+    async Task<(bool hasUpdate, string message, string? url)> CheckForUpdateAsync()
+    {
+        var current = System.Reflection.Assembly.GetExecutingAssembly().GetName().Version ?? new Version(1, 0, 0);
+        foreach (var source in ReleaseSources)
+        {
+            try
+            {
+                using var req = new HttpRequestMessage(HttpMethod.Get, source);
+                req.Headers.UserAgent.ParseAdd("EmberPoE2/1.0");
+                using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(8));
+                using var res = await client.SendAsync(req, cts.Token);
+                if (!res.IsSuccessStatusCode) continue;
+                var body = await res.Content.ReadAsStringAsync(cts.Token);
+                var (hasUpdate, message, url) = ParseReleaseCheck(body, current);
+                if (message.Contains("unreadable")) continue;
+                return (hasUpdate, message, url);
+            }
+            catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException) { }
+        }
+        return (false, $"v{current.ToString(3)} installed · could not reach the update server right now.", null);
+    }
+
     async void CheckForUpdates(object sender, RoutedEventArgs e)
     {
         CheckUpdatesButton.IsEnabled = false;
         UpdateStatus.Text = "Checking for updates…";
-        var current = System.Reflection.Assembly.GetExecutingAssembly().GetName().Version ?? new Version(1, 0, 0);
         try
         {
-            foreach (var source in ReleaseSources)
-            {
-                try
-                {
-                    using var req = new HttpRequestMessage(HttpMethod.Get, source);
-                    req.Headers.UserAgent.ParseAdd("EmberPoE2/1.0");
-                    using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(8));
-                    using var res = await client.SendAsync(req, cts.Token);
-                    if (!res.IsSuccessStatusCode) continue;
-                    var body = await res.Content.ReadAsStringAsync(cts.Token);
-                    var (hasUpdate, message, url) = ParseReleaseCheck(body, current);
-                    if (message.Contains("unreadable")) continue;
-                    UpdateStatus.Text = message;
-                    if (hasUpdate && !string.IsNullOrWhiteSpace(url) && Uri.TryCreate(url, UriKind.Absolute, out var uri) && uri.Scheme == "https")
-                        Warn($"Ember update ready: {message} Download it from ember.ritzcar.dev.");
-                    return;
-                }
-                catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException) { }
-            }
-            UpdateStatus.Text = $"v{current.ToString(3)} installed · could not reach the update server right now.";
+            var (hasUpdate, message, url) = await CheckForUpdateAsync();
+            UpdateStatus.Text = message;
+            if (hasUpdate && !string.IsNullOrWhiteSpace(url) && Uri.TryCreate(url, UriKind.Absolute, out var uri) && uri.Scheme == "https")
+                Warn($"Ember update ready: {message} Download it from ember.ritzcar.dev.");
         }
         finally { CheckUpdatesButton.IsEnabled = true; }
+    }
+
+    /// Opt-in only (off by default): one manifest request at launch, shown as a notice when a newer version exists.
+    async Task CheckForUpdatesAtStartup()
+    {
+        var (hasUpdate, message, _) = await CheckForUpdateAsync();
+        if (!hasUpdate) return;
+        UpdateStatus.Text = message;
+        Warn($"Ember update ready: {message} Download it from ember.ritzcar.dev.");
+    }
+
+    void Settings(object s, RoutedEventArgs e)
+    {
+        // The tray calls this directly, bypassing rail navigation: never hide My build with unsaved drafts.
+        if (Options.IsVisible || Editor.IsVisible) return;
+        if (pending != null) { Warn("Stop the current request before editing settings."); return; }
+        reading?.Cancel(); Library.Visibility = Toolkit.Visibility = Inspector.Visibility = Editor.Visibility = Visibility.Collapsed;
+        Warn();
+        try { ApiKey.Password = profile.Key(); } catch { ApiKey.Clear(); Warn("Could not decrypt key. Enter a new one."); }
+        VisionOnly.IsChecked = shot != null; LoadModels(); LoadPreferences(); ShareCharacter.IsChecked = profile.IncludeCharacter; Log.Text = profile.Log; Include.IsChecked = profile.IncludeArea;
+        Chat.Visibility = Visibility.Collapsed; Options.Visibility = Visibility.Visible;
+        ApiKey.Focus();
+    }
+
+    void Save(object s, RoutedEventArgs e)
+    {
+        var modelId = chosen;
+        if (modelId == "") { Warn("Choose a model from the list."); return; }
+        var prefs = ReadPreferences(); if (prefs == null) return;
+        bool compactToggled = prefs.Compact != profile.Prefs.Compact;
+        if (compactToggled)
+            prefs = prefs with { WindowWidth = null, WindowHeight = null, WindowCompact = prefs.Compact };
+        string startupWarning = "";
+        string ledgerNotice = "";
+        try { Startup.SetEnabled(StartWithWindows.IsChecked == true); }
+        catch { startupWarning = "Settings saved, but Windows startup could not be updated."; }
+        try { ledger.Configure(prefs.SaveSessionHistory, LedgerPolicy.From(prefs)); ledgerNotice = ledger.LastNotice; }
+        catch { ledgerNotice = "Session history could not be opened. It stays off until you try again."; }
+        try
+        {
+            var next = profile with { Options = prefs, Model = modelId, Secret = Profile.Protect(ApiKey.Password.Trim()), Log = Log.Text.Trim(), IncludeArea = Include.IsChecked == true, IncludeCharacter = ShareCharacter.IsChecked == true };
+            next.Save(); profile = next; Refresh(); Cancel(s, e); ApplyDisplay();
+            if (compactToggled && ShouldPersistBounds()) PersistWindowBounds();
+            if (startupWarning != "") Warn(startupWarning);
+            else if (ledgerNotice != "") Warn(ledgerNotice);
+        }
+        catch { Warn("Could not save the profile in Local AppData."); }
     }
 }

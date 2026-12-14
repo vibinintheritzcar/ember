@@ -18,7 +18,7 @@ public sealed partial class Knowledge(HttpClient http)
     {
         if (cache.TryGetValue(url, out var found) && found.time > DateTime.UtcNow) return found.data;
         using var req = new HttpRequestMessage(HttpMethod.Get, url);
-        req.Headers.UserAgent.ParseAdd("EmberPoE2/2.0 (desktop game companion)");
+        req.Headers.UserAgent.ParseAdd(Ember.Market.Agent);
         using var response = await http.SendAsync(req, ct);
         response.EnsureSuccessStatusCode();
         string data = await response.Content.ReadAsStringAsync(ct);
@@ -114,7 +114,11 @@ public sealed partial class Knowledge(HttpClient http)
             || cls.Contains("Soul Core", StringComparison.OrdinalIgnoreCase)
             || cls.Contains("Socketable", StringComparison.OrdinalIgnoreCase)
             || cls.Contains("Idol", StringComparison.OrdinalIgnoreCase)
-            || cls.Contains("Expedition", StringComparison.OrdinalIgnoreCase))
+            || cls.Contains("Expedition", StringComparison.OrdinalIgnoreCase)
+            || cls.Contains("Uncut", StringComparison.OrdinalIgnoreCase)
+            || cls.Contains("Lineage", StringComparison.OrdinalIgnoreCase)
+            || cls.Contains("Verisium", StringComparison.OrdinalIgnoreCase)
+            || cls.Contains("Forgemark", StringComparison.OrdinalIgnoreCase))
             return true;
         if (gear.Rarity == "Normal" && gear.Slot == "")
         {
@@ -140,6 +144,10 @@ public sealed partial class Knowledge(HttpClient http)
                 || t.EndsWith(" Flux", StringComparison.OrdinalIgnoreCase)
                 || t.Equals("Expedition Logbook", StringComparison.OrdinalIgnoreCase)
                 || t.Equals("Exotic Coinage", StringComparison.OrdinalIgnoreCase)
+                || t.StartsWith("Uncut ", StringComparison.OrdinalIgnoreCase)
+                || t.Contains("Lineage", StringComparison.OrdinalIgnoreCase)
+                || t.Contains("Verisium", StringComparison.OrdinalIgnoreCase)
+                || t.Contains("Forgemark", StringComparison.OrdinalIgnoreCase)
                 || t.EndsWith(" Artifact", StringComparison.OrdinalIgnoreCase))
                 return true;
         }
@@ -158,6 +166,15 @@ public sealed partial class Knowledge(HttpClient http)
         if (t.StartsWith("Omen of ", StringComparison.OrdinalIgnoreCase)
             || cls.Contains("Omen", StringComparison.OrdinalIgnoreCase))
             return ["Ritual", "Currency"];
+        if (t.StartsWith("Uncut ", StringComparison.OrdinalIgnoreCase)
+            || cls.Contains("Uncut", StringComparison.OrdinalIgnoreCase))
+            return ["UncutGems", "Currency"];
+        if (t.Contains("Lineage", StringComparison.OrdinalIgnoreCase)
+            || cls.Contains("Lineage", StringComparison.OrdinalIgnoreCase))
+            return ["LineageSupportGems", "UncutGems", "Currency"];
+        if (t.Contains("Verisium", StringComparison.OrdinalIgnoreCase)
+            || cls.Contains("Verisium", StringComparison.OrdinalIgnoreCase))
+            return ["Verisium", "Currency"];
         if (t.Contains("Soul Core", StringComparison.OrdinalIgnoreCase)
             || cls.Contains("Soul Core", StringComparison.OrdinalIgnoreCase))
             return ["SoulCores", "Runes", "Currency"];
@@ -189,7 +206,7 @@ public sealed partial class Knowledge(HttpClient http)
             || t.Contains("Fragment", StringComparison.OrdinalIgnoreCase)
             || cls.Contains("Map Fragment", StringComparison.OrdinalIgnoreCase))
             return ["Fragments", "Breach", "Delirium", "Currency"];
-        return ["Currency", "Delirium", "Essences", "Breach", "Fragments", "Ritual", "Expedition", "Runes", "SoulCores", "Idols", "Abyss"];
+        return ["Currency", "Delirium", "Essences", "Breach", "Fragments", "Ritual", "Expedition", "Runes", "SoulCores", "Idols", "Abyss", "Verisium", "Forgemarks", "UncutGems", "LineageSupportGems"];
     }
     public static string Category(string raw)
     {

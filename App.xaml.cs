@@ -17,6 +17,25 @@ public partial class App : Application
 
     protected override void OnStartup(StartupEventArgs e)
     {
+        DispatcherUnhandledException += (_, args) =>
+        {
+            Diagnostics.Write("UI thread", args.Exception);
+            args.Handled = true;
+            MessageBox.Show(
+                "Ember hit an unexpected error. Details were saved locally in:\n\n" + Diagnostics.LogPath +
+                "\n\nThe window is still open. If something looks wrong, restart Ember.",
+                "Ember", MessageBoxButton.OK, MessageBoxImage.Warning);
+        };
+        AppDomain.CurrentDomain.UnhandledException += (_, args) =>
+        {
+            if (args.ExceptionObject is Exception error) Diagnostics.Write("AppDomain", error);
+        };
+        TaskScheduler.UnobservedTaskException += (_, args) =>
+        {
+            Diagnostics.Write("Background task", args.Exception);
+            args.SetObserved();
+        };
+
         singleInstance = new Mutex(true, InstanceMutexName, out bool isFirst);
         if (!isFirst)
         {

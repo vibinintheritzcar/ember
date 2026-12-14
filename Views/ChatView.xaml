@@ -35,7 +35,7 @@
    </Border>
    <TextBlock x:Name="Shortcut" Style="{StaticResource Roomy}" HorizontalAlignment="Center" Margin="0,9,0,0"/>
   </StackPanel>
-  <ScrollViewer x:Name="Scroll" Style="{StaticResource Overlay}">
+  <ScrollViewer x:Name="Scroll" Style="{StaticResource Overlay}" Margin="0,0,11,0">
    <StackPanel Margin="{DynamicResource PanelPad}">
     <StackPanel x:Name="Welcome">
      <Border BorderBrush="{x:Static e:Palette.Edge}" BorderThickness="1" CornerRadius="10" ClipToBounds="True">

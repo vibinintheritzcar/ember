@@ -15,7 +15,7 @@ public record BuildData(string Skills = "", string Equipment = "", string Passiv
     public bool IsEmpty => Skills == "" && Equipment == "" && Passives == "" && Goals == "" && GuideUrl == "" && (Checklist == null || Checklist.Count == 0) && (Tracker == null || Tracker.IsEmpty);
 }
 public record TradeWhisper(DateTime At, bool Incoming, string Player, string Item, decimal Amount, string Currency, string Id);
-public record MapRun(string Zone, int AreaLevel, TimeSpan Duration, DateTime FinishedAt);
+public record MapRun(string Zone, int AreaLevel, TimeSpan Duration, DateTime FinishedAt, string Key = "");
 public record SessionPace(int MapsRun, TimeSpan AvgMapTime, double MapsPerHour, int SoldCount, decimal SoldExalted, decimal ExaltedPerHour, string UnconvertedSummary);
 public record GameCharacter(string Class, int Level)
 {
@@ -37,6 +37,12 @@ public class GameLog
     public TimeSpan AvgMapTime { get; private set; }
     public DateTime SessionStart { get; private set; }
     public DateTime SessionEnd { get; private set; }
+    /// The parsed client process id for the current log session; changes only on a PID change.
+    public string Client { get; private set; } = "";
+    /// Timestamp of the last `Closing game gracefully` line for the current client process.
+    public DateTime SessionClosedAt { get; private set; }
+    /// True when the current client process logged a graceful shutdown.
+    public bool SessionClosed { get; private set; }
     public DateTime AreaEntered { get; private set; }
     public bool InTown { get; private set; }
     public string LastEvent { get; private set; } = "";
@@ -62,7 +68,7 @@ public class GameLog
     static readonly Regex Ding = new(@"^: ([\p{L}\p{M}\d_]{1,64}) \(([\p{L} '-]{1,48})\) is now level (\d{1,3})$");
     static readonly Regex Generate = new("^Generating level (\\d+) area \"([^\"]+)\"(?: with seed (\\d+))?");
     static readonly Regex Scene = new(@"^(?:\[SCENE\] Set Source \[([^\[\]()]{1,90})\]|: You have entered (.{1,90})\.)$");
-    static readonly Regex Whisper = new(@"^@(From|To)\s+(?:<[^>]+>\s+)?([^:]{1,64}):\s+Hi,\s+I\s+(?:would\s+like|'d\s+like)\s+to\s+buy\s+your\s+(.+?)\s+listed\s+for\s+(\d+(?:\.\d+)?)\s+([A-Za-z'][A-Za-z' ]{0,40}?)(?=\s+in\s+|\s*\(|$)", RegexOptions.IgnoreCase);
+    static readonly Regex Whisper = new(@"^@(From|To)\s+(?:<[^>]+>\s+)?([^:]{1,64}):\s+Hi,\s+I(?:\s+would|'d)\s+like\s+to\s+buy\s+your\s+(.+?)\s+listed\s+for\s+(\d+(?:\.\d+)?)\s+([A-Za-z'][A-Za-z' ]{0,40}?)(?=\s+in\s+|\s*\(|$)", RegexOptions.IgnoreCase);
 
     public static GameLog Read(string path)
     {
@@ -72,7 +78,7 @@ public class GameLog
         var state = new GameLog();
         while (reader.ReadLine() is string line)
         {
-            if (line.Contains("Generating level ") || line.Contains(" is now level ") || line.Contains("Set Source [") || line.Contains("You have entered ") || line.Contains("to buy your ")) state.Parse(line);
+            if (line.Contains("Generating level ") || line.Contains(" is now level ") || line.Contains("Set Source [") || line.Contains("You have entered ") || line.Contains("to buy your ") || line.Contains("Closing game gracefully")) state.Parse(line);
         }
         return state;
     }
@@ -81,8 +87,9 @@ public class GameLog
         if (session == pid) return;
         Visits = Levels = MapsRun = 0;
         mapDurations.Clear(); MapRuns.Clear(); AvgMapTime = TimeSpan.Zero; AreaEntered = default; InTown = false;
-        SessionStart = default; SessionEnd = default;
+        SessionStart = default; SessionEnd = default; SessionClosedAt = default; SessionClosed = false;
         session = pid;
+        Client = pid;
         level = chapter = zoneName = areaId = seed = zoneId = zoneSeed = lastRunKey = "";
         zoneLevel = 0;
     }
@@ -100,6 +107,18 @@ public class GameLog
         var pid = entry.Groups["pid"].Value;
         var dateText = entry.Groups["date"].Value;
         DateTime? lineAt = DateTime.TryParse(dateText, System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var parsedDt) ? parsedDt : null;
+        if (body.Trim() == "Closing game gracefully")
+        {
+            ResetSessionIfChanged(pid);
+            var closedAt = lineAt ?? DateTime.Now;
+            SessionClosedAt = closedAt;
+            // The close line ends the session but is not a session start; a tail that only
+            // contains it must not invent a session.
+            if (SessionEnd == default || closedAt > SessionEnd) SessionEnd = closedAt;
+            SessionClosed = true;
+            LastEvent = dateText;
+            return;
+        }
         var whisper = Whisper.Match(body);
         if (whisper.Success)
         {
@@ -163,7 +182,7 @@ public class GameLog
                 else if (isMap && dur.TotalSeconds >= 20 && dur.TotalHours < 2)
                 {
                     mapDurations.Add(dur);
-                    MapRuns.Add(new MapRun(zoneName != "" ? zoneName : Area, zoneLevel, dur, entered));
+                    MapRuns.Add(new MapRun(zoneName != "" ? zoneName : Area, zoneLevel, dur, entered, zoneId + "|" + zoneSeed + "|" + AreaEntered.Ticks));
                     MapsRun = mapDurations.Count;
                     AvgMapTime = TimeSpan.FromSeconds(mapDurations.Average(d => d.TotalSeconds));
                     lastRunKey = key;

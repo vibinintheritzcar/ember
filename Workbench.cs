@@ -36,8 +36,10 @@ public partial class MainWindow
         if (loadedCharacter == active) return;
         loadedCharacter = active;
         gearPath = Inventory.Location(active, "@equipped");
-        try { gearStore = Inventory.Read(gearPath); gearReady = true; }
+        try { gearStore = Inventory.Read(gearPath); gearReady = true; if (Inventory.LastNotice != "") Warn(Inventory.LastNotice); }
         catch { gearReady = false; gearStore = new(); Warn("Cannot read saved equipment. Existing data was left intact."); }
+        gearStore.AtlasDone ??= [];
+        gearStore.CampaignDone ??= [];
     }
     bool Commit(Inventory state, string path)
     {
@@ -53,7 +55,7 @@ public partial class MainWindow
         {
             if (gearStore.Equipped.TryGetValue(key, out var equipped) && equipped != raw)
             {
-                savedSlot = key; comparison = equipped; return;
+                savedSlot = key; comparison = equipped; RecordCompareEvaluation(raw, equipped); return;
             }
         }
     }
@@ -82,7 +84,7 @@ public partial class MainWindow
                 if (savedSlot == pair.Key) AutoCompare(item); DrawItems();
             });
             forget.ToolTip = "Forget this equipped item"; DockPanel.SetDock(forget, Dock.Right); row.Children.Add(forget);
-            var use = ActionButton("Use B", () => { comparison = pair.Value; savedSlot = pair.Key; DrawItems(); });
+            var use = ActionButton("Use B", () => { comparison = pair.Value; savedSlot = pair.Key; RecordCompareEvaluation(item, pair.Value); DrawItems(); });
             use.IsEnabled = item != ""; DockPanel.SetDock(use, Dock.Right); row.Children.Add(use);
             row.Children.Add(Line(pair.Key + " · " + Context.ItemTitle(pair.Value), pair.Key == savedSlot)); EquippedList.Children.Add(row);
         }
@@ -129,9 +131,12 @@ public partial class MainWindow
         omenPrices = null; essencePrices = null; omenLeague = "";
         runePrices = null; soulCorePrices = null; runeLeague = "";
         RateRows.Children.Clear(); RateHistory.Children.Clear(); RateHistory.Visibility = Visibility.Collapsed;
+        LiveRows.Children.Clear(); LiveSection.Visibility = Visibility.Collapsed;
+        BaseRows.Children.Clear(); BaseBasis.Text = ""; BaseBasis.Visibility = Visibility.Collapsed;
+        QuoteCard.Visibility = Visibility.Collapsed;
         vaultPath = Inventory.Location("@stash", currentLeague);
         LeagueLine.Text = currentLeague;
-        try { vault = Inventory.Read(vaultPath); stashReady = true; }
+        try { vault = Inventory.Read(vaultPath); stashReady = true; if (Inventory.LastNotice != "") Warn(Inventory.LastNotice); }
         catch { vault = new(); stashReady = false; Warn("Could not load this league’s stash. Changes disabled."); }
         DrawEstimate(); DrawStash(); DrawSavedSearches();
         if (RatesExpander.IsExpanded) EnsureRates();
@@ -844,6 +849,11 @@ public partial class MainWindow
     void CopyGeneratedRegex(object sender, RoutedEventArgs e)
     {
         if (string.IsNullOrWhiteSpace(RegexOutput.Text)) { Warn("Select at least one modifier first."); return; }
+        if (RegexOutput.Text.Length > RegexBuilder.MaxLength)
+        {
+            Warn($"The game accepts up to {RegexBuilder.MaxLength} characters; this filter is {RegexOutput.Text.Length}. Remove an option or shorten the custom term.");
+            return;
+        }
         try { Clipboard.SetText(RegexOutput.Text); CopyRegex.Content = "Copied"; Dispatcher.BeginInvoke(async () => { await Task.Delay(1200); CopyRegex.Content = "Copy filter"; }); }
         catch { Warn("Could not copy to clipboard."); }
     }

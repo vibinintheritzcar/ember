@@ -87,6 +87,9 @@ public record Gear(string Raw, string Title, string Base, string Rarity, string 
     }
     static readonly Regex GradedRoll = new(@"(?<!\d)(-?\d+(?:\.\d+)?)\s*\((-?\d+(?:\.\d+)?)\s*[-–—]\s*(-?\d+(?:\.\d+)?)\)");
     static readonly Regex InvertedStat = new(@"(?i)(?:increased|more)\s+(?:\w+\s+){0,3}(?:damage taken|cost|cooldown|attribute requirements|mana cost|life cost|spirit reservation)|(?:reduced|less)\s+(?:maximum life|maximum mana|energy shield|armour|evasion|movement speed|attack speed|cast speed|rarity|resistances?)|slower start of energy shield recharge|reduced flask charges gained|less recovery rate");
+    /// A modifier where a lower displayed value is better ("increased Damage Taken", "reduced maximum Life").
+    /// Kept public so trade filters can choose the beneficial direction instead of always using a minimum.
+    public static bool IsDownside(string text) => InvertedStat.IsMatch(Roll.Plain(text));
     /// Local roll grading for unique items copied with Ctrl+Alt+C (which includes exact min–max roll intervals).
     public ItemGrade? Grade()
     {

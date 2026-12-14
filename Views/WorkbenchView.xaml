@@ -30,6 +30,20 @@
        <TextBlock x:Name="Delta" Visibility="Collapsed"/>
       </StackPanel>
      </ContentControl>
+     <ContentControl x:Name="VerdictCard" Style="{StaticResource Label}" Margin="0,0,0,12" Visibility="Collapsed">
+      <StackPanel>
+       <DockPanel>
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="10,0,0,0">
+         <TextBlock x:Name="VerdictFigure" FontFamily="{x:Static e:Palette.Label}" FontWeight="Bold" FontSize="24" VerticalAlignment="Center"/>
+         <TextBlock x:Name="VerdictUnit" FontFamily="{x:Static e:Palette.Body}" FontWeight="SemiBold" FontSize="11" Foreground="{x:Static e:Palette.Muted}" VerticalAlignment="Center" Margin="5,2,0,0" Text="SCORE"/>
+        </StackPanel>
+        <TextBlock x:Name="VerdictHeading" FontWeight="SemiBold" Foreground="{x:Static e:Palette.Text}" TextWrapping="Wrap" VerticalAlignment="Center"/>
+       </DockPanel>
+       <TextBlock x:Name="VerdictSummary" TextWrapping="Wrap" LineHeight="20" Foreground="{x:Static e:Palette.Muted}" Margin="0,3,0,4"/>
+       <StackPanel x:Name="VerdictRows"/>
+       <TextBlock Style="{StaticResource Hint}" Margin="0,4,0,0" Text="Heuristic from the copied values. Unique effects and your full character sheet are not simulated."/>
+      </StackPanel>
+     </ContentControl>
      <ContentControl x:Name="GradeCard" Style="{StaticResource Label}" Margin="0,0,0,12" Visibility="Collapsed">
       <StackPanel>
        <TextBlock x:Name="GradeHeading" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,4"/>

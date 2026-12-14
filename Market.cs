@@ -22,6 +22,7 @@ public sealed class Market(HttpClient http, string? cacheFolder = null)
 {
     const string Api = "https://www.pathofexile.com/api/trade2/";
     const string Site = "https://www.pathofexile.com/trade2/search/poe2/";
+    internal const string Agent = "EmberPoE2/1.0.1 (contact: ember@ritzcar.dev)";
     readonly string folder = cacheFolder ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "EmberPoE2", "Cache");
     readonly Dictionary<string, Budget> budgets = new() { ["search"] = new([(5, 10), (15, 60), (30, 300)]), ["fetch"] = new([(12, 4), (16, 12), (50, 300)]) };
     readonly Dictionary<string, (DateTime until, PriceResult result)> recent = [];
@@ -71,7 +72,7 @@ public sealed class Market(HttpClient http, string? cacheFolder = null)
         int wait = budget.Wait();
         if (wait > 4) throw new RateLimited(wait);
         if (wait > 0) await Task.Delay(wait * 1000, ct);
-        request.Headers.UserAgent.ParseAdd("EmberPoE2/2.0 (desktop game companion)");
+        request.Headers.UserAgent.ParseAdd(Agent);
         budget.Sent();
         using var response = await http.SendAsync(request, ct);
         budget.Learn(response);
@@ -87,21 +88,39 @@ public sealed class Market(HttpClient http, string? cacheFolder = null)
     }
 
     /// Reference data (stat ids, currency names) changes only with patches: cached on disk for three days.
+    /// A partial download or hand-edited file must never disable price checks until the TTL expires.
+    static bool Readable(string data)
+    {
+        try { using var _ = JsonDocument.Parse(data); return true; }
+        catch (JsonException) { return false; }
+    }
     async Task<string> Reference(string name, CancellationToken ct)
     {
         var path = Path.Combine(folder, "trade-" + name + ".json");
-        if (File.Exists(path) && File.GetLastWriteTimeUtc(path) > DateTime.UtcNow.AddDays(-3)) return await File.ReadAllTextAsync(path, ct);
+        if (File.Exists(path) && File.GetLastWriteTimeUtc(path) > DateTime.UtcNow.AddDays(-3))
+        {
+            var cached = await File.ReadAllTextAsync(path, ct);
+            if (Readable(cached)) return cached;
+            try { File.Delete(path); } catch { /* fetch a fresh copy below */ }
+        }
         try
         {
             using var request = new HttpRequestMessage(HttpMethod.Get, Api + "data/" + name);
-            request.Headers.UserAgent.ParseAdd("EmberPoE2/2.0 (desktop game companion)");
+            request.Headers.UserAgent.ParseAdd(Agent);
             using var response = await http.SendAsync(request, ct);
             response.EnsureSuccessStatusCode();
             var data = await response.Content.ReadAsStringAsync(ct);
+            if (!Readable(data)) throw new InvalidOperationException("The trade site returned unreadable reference data.");
             Directory.CreateDirectory(folder); await File.WriteAllTextAsync(path, data, ct);
             return data;
         }
-        catch when (File.Exists(path)) { return await File.ReadAllTextAsync(path, ct); }
+        catch when (File.Exists(path))
+        {
+            // Network failed: an older cache is still better than no price check at all.
+            var stale = await File.ReadAllTextAsync(path, ct);
+            if (Readable(stale)) return stale;
+            throw;
+        }
     }
     /// Normalized modifier text ("#% to fire resistance") to trade stat id, explicit and implicit.
     public async Task<Dictionary<string, string>> Stats(CancellationToken ct = default)
@@ -155,7 +174,12 @@ public sealed class Market(HttpClient http, string? cacheFolder = null)
             var values = Roll.Values(r.Text);
             if (values.Length == 0) { picked.Add(new { id }); continue; }
             var average = values.Average();
-            picked.Add(new { id, value = new { min = decimal.Floor(average * share) } });
+            var threshold = decimal.Floor(average * share);
+            // Higher is better for almost every modifier. Downside modifiers ("increased Damage Taken")
+            // are the exception: a buyer wants the smallest value, so filter downwards from the roll.
+            picked.Add(Gear.IsDownside(r.Text) && average > 0
+                ? new { id, value = new { max = threshold } }
+                : new { id, value = new { min = threshold } });
         }
         query["filters"] = filters;
         int count = need <= 0 || need >= picked.Count ? 0 : need;
@@ -171,18 +195,29 @@ public sealed class Market(HttpClient http, string? cacheFolder = null)
         if (string.IsNullOrWhiteSpace(league)) throw new ArgumentException("Choose a league under Trade first.");
         var key = league + "\0" + g.Raw;
         if (recent.TryGetValue(key, out var hit) && hit.until > DateTime.UtcNow) return hit.result;
-        var index = await Stats(ct);
+        bool indexUnavailable = false;
+        Dictionary<string, string> index;
+        if (g.Rarity == "Unique") index = new();
+        else
+        {
+            try { index = await Stats(ct); }
+            catch (Exception ex) when (ex is not OperationCanceledException) { index = new(); indexUnavailable = true; }
+        }
         var (query, mods) = Query(g, index);
         var (id, total, ids) = await Search(league, query, ct);
-        string basis = g.Rarity == "Unique" ? "Same unique, any rolls" : mods == 0 ? "Same base type" : (mods == 1 ? "Its modifier" : mods == 2 ? "Both modifiers" : $"All {mods} modifiers") + " at 85% of their values or more";
+        string direction = g.Rolls.Any(r => Gear.IsDownside(r.Text)) ? " in the beneficial direction" : " at 85% of their values or more";
+        string basis = g.Rarity == "Unique" ? "Same unique, any rolls" : mods == 0 ? (indexUnavailable ? "Same base type · modifier index unavailable" : "Same base type") : (mods == 1 ? "Its modifier" : mods == 2 ? "Both modifiers" : $"All {mods} modifiers") + direction;
         if (total < 5 && mods >= 3 && g.Rarity != "Unique")
         {
             (query, _) = Query(g, index, .85m, mods - 1);
             (id, total, ids) = await Search(league, query, ct);
-            basis = $"Any {mods - 1} of {mods} modifiers at 85% of their values or more";
+            basis = $"Any {mods - 1} of {mods} modifiers" + direction;
         }
         var listings = ids.Length == 0 ? [] : await Fetch(id, ids.Take(10).ToArray(), ct);
-        var result = new PriceResult(Link(league, query), total, listings, Band(listings, rates, await Currencies(ct)), basis);
+        Dictionary<string, string> names;
+        try { names = await Currencies(ct); }
+        catch (Exception ex) when (ex is not OperationCanceledException) { names = new() { ["exalted"] = "Exalted Orb", ["divine"] = "Divine Orb", ["chaos"] = "Chaos Orb" }; }
+        var result = new PriceResult(Link(league, query), total, listings, Band(listings, rates, names), basis);
         recent[key] = (DateTime.UtcNow.AddMinutes(3), result);
         if (recent.Count > 20) foreach (var old in recent.Where(r => r.Value.until < DateTime.UtcNow).Select(r => r.Key).ToList()) recent.Remove(old);
         return result;
@@ -192,7 +227,10 @@ public sealed class Market(HttpClient http, string? cacheFolder = null)
     {
         var (id, total, ids) = await Search(league, query, ct);
         var listings = ids.Length == 0 ? [] : await Fetch(id, ids.Take(10).ToArray(), ct);
-        return new(Link(league, query), total, listings, Band(listings, rates, await Currencies(ct)), basis);
+        Dictionary<string, string> names;
+        try { names = await Currencies(ct); }
+        catch { names = new() { ["exalted"] = "Exalted Orb", ["divine"] = "Divine Orb", ["chaos"] = "Chaos Orb" }; }
+        return new(Link(league, query), total, listings, Band(listings, rates, names), basis);
     }
     async Task<(string id, int total, string[] ids)> Search(string league, Dictionary<string, object> query, CancellationToken ct)
     {

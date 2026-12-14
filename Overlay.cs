@@ -24,6 +24,9 @@ public partial class MainWindow
     {
         try { profile = configuration ?? Profile.Load(); if (profile.Log == "") profile = profile with { Log = Context.Locate() }; }
         catch { Warn("Could not load settings. Open Settings to reconfigure."); }
+        if (configuration == null && Profile.LastLoadNotice != "") Warn(Profile.LastLoadNotice);
+        ledger.Configure(profile.Prefs.SaveSessionHistory, LedgerPolicy.From(profile.Prefs));
+        if (ledger.LastNotice != "") Warn(ledger.LastNotice);
 
         var p = profile.Prefs;
         MinHeight = p.Compact ? 400 : 460;
@@ -51,7 +54,7 @@ public partial class MainWindow
         boundsTimer.Tick += (_, _) => { boundsTimer.Stop(); PersistWindowBounds(); };
         LocationChanged += (_, _) => SchedulePersistBounds();
         SizeChanged += (_, _) => SchedulePersistBounds();
-        Loaded += (_, _) => { Input.Focus(); if (!profile.Prefs.Onboarded && ShowActivated) StartTour(); };
+        Loaded += (_, _) => { Input.Focus(); if (!profile.Prefs.Onboarded && ShowActivated) StartTour(); if (profile.Prefs.UpdateOnStartup) _ = CheckForUpdatesAtStartup(); };
     }
     protected override void OnSourceInitialized(EventArgs e)
     {
@@ -63,6 +66,7 @@ public partial class MainWindow
     }
     protected override void OnClosed(EventArgs e)
     {
+        ledger.Flush();
         focusTimer.Stop(); timer.Stop(); boundsTimer.Stop(); toastTimer.Stop(); miniTimerTick.Stop(); reading?.Cancel(); pending?.Cancel(); for (int i = 1; i <= 5; i++) UnregisterHotKey(handle, i); exiting = true; toast?.Close(); orb?.Close(); miniTimer?.Close(); base.OnClosed(e);
     }
     IntPtr Hook(IntPtr hwnd, int msg, IntPtr w, IntPtr l, ref bool handled)
@@ -84,7 +88,7 @@ public partial class MainWindow
         logError = false;
         try
         {
-            if (profile.IncludeArea || profile.IncludeCharacter)
+            if (profile.IncludeArea || profile.IncludeCharacter || profile.Prefs.SaveSessionHistory)
             {
                 if (File.Exists(profile.Log))
                 {
@@ -101,7 +105,15 @@ public partial class MainWindow
             else { game = new(); stamp = default; }
         }
         catch { game = new(); stamp = default; logError = true; }
-        UpdateGame();
+        try { UpdateGame(); }
+        catch (Exception ex) { Diagnostics.Write("Game context update", ex); logError = true; }
+        try
+        {
+            if (ledger.Update(game, LedgerOwner(), currentLeague, DateTime.Now) && Inspector.IsVisible) DrawSessionHistory();
+            SyncSoldWithLedger();
+            if (Continuity.IsVisible) RefreshContinuity();
+        }
+        catch (Exception ex) { Diagnostics.Write("Session ledger", ex); }
     }
     /// "meta/muse-ember-1.1:free" reads as "muse-ember-1.1"; the router id reads as "auto (free)".
     internal static string ShortModel(string id)
@@ -136,7 +148,7 @@ public partial class MainWindow
             ($"Alt+{p.Capture}", "Capture game screenshot"),
             ($"Alt+{p.Toggle}", "Show or hide overlay"),
             ($"Alt+{p.Pass}", "Toggle click-through"),
-            ("Ctrl+1 – 7", "Switch sidebar panels"),
+            ("Ctrl+1 – 8", "Switch sidebar panels"),
             ("Escape", "Close popup or return to Chat"),
         };
         foreach (var (k, d) in shortcuts)
@@ -162,17 +174,6 @@ public partial class MainWindow
         }
     }
     void Warn(string text = "") { Notice.Text = text; Notice.Visibility = text == "" ? Visibility.Collapsed : Visibility.Visible; }
-    void Settings(object s, RoutedEventArgs e)
-    {
-        if (Options.IsVisible || Editor.IsVisible) return;
-        reading?.Cancel(); Library.Visibility = Toolkit.Visibility = Inspector.Visibility = Visibility.Collapsed;
-        if (pending != null) { Warn("Stop the current request before editing settings."); return; }
-        Warn();
-        try { ApiKey.Password = profile.Key(); } catch { ApiKey.Clear(); Warn("Could not decrypt key. Enter a new one."); }
-        VisionOnly.IsChecked = shot != null; LoadModels(); LoadPreferences(); ShareCharacter.IsChecked = profile.IncludeCharacter; Log.Text = profile.Log; Include.IsChecked = profile.IncludeArea;
-        Chat.Visibility = Visibility.Collapsed; Options.Visibility = Visibility.Visible;
-        ApiKey.Focus();
-    }
     void GetKey(object s, RoutedEventArgs e) => System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("https://openrouter.ai/keys") { UseShellExecute = true });
     void Browse(object s, RoutedEventArgs e)
     {
@@ -181,27 +182,7 @@ public partial class MainWindow
     }
     void Cancel(object s, RoutedEventArgs e)
     {
-        reading?.Cancel(); ApiKey.Clear(); Warn(); Library.Visibility = Toolkit.Visibility = Inspector.Visibility = Editor.Visibility = Options.Visibility = Visibility.Collapsed; Chat.Visibility = Visibility.Visible; Input.Focus();
-    }
-    void Save(object s, RoutedEventArgs e)
-    {
-        var modelId = chosen;
-        if (modelId == "") { Warn("Choose a model from the list."); return; }
-        var prefs = ReadPreferences(); if (prefs == null) return;
-        bool compactToggled = prefs.Compact != profile.Prefs.Compact;
-        if (compactToggled)
-            prefs = prefs with { WindowWidth = null, WindowHeight = null, WindowCompact = prefs.Compact };
-        string startupWarning = "";
-        try { Startup.SetEnabled(StartWithWindows.IsChecked == true); }
-        catch { startupWarning = "Settings saved, but Windows startup could not be updated."; }
-        try
-        {
-            var next = profile with { Options = prefs, Model = modelId, Secret = Profile.Protect(ApiKey.Password.Trim()), Log = Log.Text.Trim(), IncludeArea = Include.IsChecked == true, IncludeCharacter = ShareCharacter.IsChecked == true };
-            next.Save(); profile = next; Refresh(); Cancel(s, e); ApplyDisplay();
-            if (compactToggled && ShouldPersistBounds()) PersistWindowBounds();
-            if (startupWarning != "") Warn(startupWarning);
-        }
-        catch { Warn("Could not save the profile in Local AppData."); }
+        reading?.Cancel(); ApiKey.Clear(); Warn(); Library.Visibility = Toolkit.Visibility = Inspector.Visibility = Editor.Visibility = Options.Visibility = Continuity.Visibility = Visibility.Collapsed; Chat.Visibility = Visibility.Visible; Input.Focus();
     }
 }
 

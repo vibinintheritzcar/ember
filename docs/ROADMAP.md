@@ -2,7 +2,7 @@
 
 This is the shared plan for every agent working on Ember (Claude Code, Antigravity, and others). Read it before starting a milestone. When you ship one, update it in the same commit: move the milestone to "Shipped" and record anything new you learned.
 
-Last updated: 2026-12-14 (v1.0.1).
+Last updated: 2026-12-14 (v1.1.0).
 
 ## Shipped
 
@@ -16,6 +16,13 @@ Last updated: 2026-12-14 (v1.0.1).
 | M6–M8 | `0dbecf8`, `fbf6114`, `7d49374` | Hazard muting, regex generator, Atlas reference, pseudo-stat filters, whisper log, map pace timer, anoints |
 | Tracks 1–11 | `ac7da1d` … `9a1c4de` | Polish, poe.ninja stack pricing, whisper toast, build importer, runes/soul cores, omens/essences, loot tally, mini-timer, packaging, update check, 1.0 exchange parity |
 | Track 12 (v1.0.1) | `70f7f6e` | Map runs count only endgame maps; a portal out and back into the same map instance is one run; update check reads `ember.ritzcar.dev/version.json` first |
+| Stabilization & Continuity v1 (v1.1.0) | `main` | Stabilization (downside trade filters, self-healing trade cache, `.bak` backup/recovery, local crash log, gear upgrade verdict, opt-in startup update check, 4 new poe.ninja 1.0 exchange categories, Campaign Next + Atlas milestones) + new **Journal** panel (`Ctrl+8`, schema-v2 local ledger, Session/History/Trades/Progress tabs, truthful trade provenance/edits/manual entries, item evaluation counts, import/export/clear) |
+
+### v1.1.0 notes & deferred items
+
+- Full product/engineering/QA/UX audit and four-week plan: `docs/30-day-product-development-roadmap.md` (tracker: `docs/30-day-task-tracker.md`).
+- Session continuity & Journal design: `docs/session-continuity.md`, `docs/superpowers/specs/2026-12-14-ember-continuity-journal-design.md`, `docs/superpowers/plans/2026-12-14-ember-continuity-journal.md`. Build import research: `docs/build-import-research.md`. Signing/updater investigation: `docs/signing-and-updates.md`.
+- Deferred from v1.1.0: HTTP body size caps (`P1-10`), price-card retry/scroll (`O-12`), merge-on-import, incremental 4 MiB tailing, active-time analytics, per-session goals, row-level item-check detail, and moving campaign/Atlas editing into Journal. Build import (`M14` / `P1-06`) is the next planned batch.
 
 ## Next milestones (proposed; the user picks the order)
 
@@ -66,3 +73,5 @@ Last updated: 2026-12-14 (v1.0.1).
 - Fetch on demand, cache heavily, no background polling.
 - Update `README.md` with every feature, including Privacy when new data leaves the PC.
 - High polish bar: check empty, loading, error and rate-limited states, and the 360 px and 440 px renders.
+
+

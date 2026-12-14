@@ -44,7 +44,7 @@ class Phase3
         Check(delRates.Count > 0 && Anoints.Price(Anoints.Search("Wild Storm")[0], delRates, rates["Exalted Orb"].Value).divines > 0, "live anoint pricing");
         var multiTierAnoints = Anoints.Recipes.Where(r => r.emotions.Any(e => e.StartsWith("Diluted ") || e.StartsWith("Potent ") || e.StartsWith("Concentrated "))).ToList();
         Check(multiTierAnoints.Count >= 10 && multiTierAnoints.Any(r => Anoints.Price(r, delRates, rates["Exalted Orb"].Value).divines > 0), "live multi-tier anoint pricing");
-        foreach (var exCat in new[] { "Essences", "Breach", "Fragments" })
+        foreach (var exCat in new[] { "Essences", "Breach", "Fragments", "Verisium", "Forgemarks", "UncutGems", "LineageSupportGems" })
             Check(know.Table(league, exCat).GetAwaiter().GetResult().Count > 0, $"live {exCat.ToLowerInvariant()} exchange");
         // Live trade API: anonymous search + fetch of the cheapest listings, converted through poe.ninja rates.
         var market = new Market(new HttpClient(), Path.Combine(Path.GetTempPath(), "ember-trade-test"));
@@ -96,6 +96,7 @@ class Phase3
         Invoke("SetItem", Rare); Set("gearPath", path); Set("gearStore", new Inventory()); Click("ToolsButton"); Click("SaveA");
         Invoke("SetItem", Simple); Invoke("DrawItems");
         Wait(() => Control<TextBlock>("RollStatus").Text.StartsWith("Game"));
+        Check(Control<TextBlock>("RollStatus").Visibility == Visibility.Visible, "modifier status visible");
         Check((string)Read("comparison") == Rare && Control<TextBlock>("Delta").Text.Contains("+38"), "automatic equipped comparison");
         Render("compare3"); Click("Tab1"); Render("craft3");
         Click("Tab2"); Wait(() => Control<ComboBox>("TradeLeague").SelectedValue != null);
@@ -119,7 +120,7 @@ class Phase3
         Click("SnapshotButton"); Wait(() => ((Inventory)Read("vault")).History.Count == 2);
         Check(Inventory.Read(temp).History.Count == 2, "repeat snapshot persistence");
         app.Shutdown();
-        File.Delete(temp); File.Delete(path); tmp.Delete();
+        try { Directory.Delete(tmp.FullName, true); } catch { }
     }
 }
 

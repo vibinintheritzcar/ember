@@ -26,6 +26,7 @@
       <Button x:Name="Inspect" Style="{StaticResource Rail}" ToolTip="Game context  ·  Ctrl+5" AutomationProperties.Name="Game context"><e:Icon Kind="context"/></Button>
       <Button x:Name="BuildBadge" Style="{StaticResource Rail}" ToolTip="My build  ·  Ctrl+6" AutomationProperties.Name="My build"><e:Icon Kind="build"/></Button>
       <Button x:Name="NavSettings" Style="{StaticResource Rail}" ToolTip="Settings  ·  Ctrl+7" AutomationProperties.Name="Settings"><e:Icon Kind="settings"/></Button>
+      <Button x:Name="NavContinuity" Style="{StaticResource Rail}" ToolTip="Journal  ·  Ctrl+8" AutomationProperties.Name="Journal"><e:Icon Kind="journal"/></Button>
      </StackPanel>
     </DockPanel>
    </Border>
@@ -60,6 +61,7 @@
      <v:ContextView x:Name="Inspector" Visibility="Collapsed"/>
      <v:BuildView x:Name="Editor" Visibility="Collapsed"/>
      <v:SettingsView x:Name="Options" Visibility="Collapsed"/>
+     <v:ContinuityView x:Name="Continuity" Visibility="Collapsed"/>
      <Border x:Name="HotkeySheet" Visibility="Collapsed" Background="#D90B0D10" Padding="18">
       <Border Background="{x:Static e:Palette.Raised}" BorderBrush="{x:Static e:Palette.Edge}" BorderThickness="1" CornerRadius="10" Padding="16,14" VerticalAlignment="Center">
        <DockPanel>

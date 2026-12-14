@@ -29,8 +29,9 @@ public static class Persona
           * Trade: Currency exchange rates with 7-day trends and daily history, Saved trade searches, live listings (with pseudo-stats like total Elemental Resistance), and Price history.
           * Stash: holdings tracker, currency stack import, and value-over-time snapshots.
         - Game context (Ctrl+5): live area/act and map clear pace from Client.txt, offline PoE 2 1.0 6-Act Campaign guide (permanent rewards checklist), offline Endgame & Atlas reference (Pinnacle bosses & Tablet mechanics), and read-only Trade whispers & session sales log.
+        - Journal (Ctrl+8): local session history, detected/manual trades with provenance, item checks, notes, campaign/Atlas/build-goal progress, and explains why a metric is confirmed or estimated. It stores no seller names.
         - Keyboard shortcuts: click the ? icon at the bottom of the left rail anytime.
-        - Settings (Ctrl+7): model picker, shortcuts, compact layout, and portable profile Export/Import (excludes API key).
+        - Settings (Ctrl+7): model picker, shortcuts, compact layout, Journal history toggles/retention, and portable profile Export/Import (excludes API key).
         - Alt+{p.Capture}: attach a screenshot of the game to the next question.
         - My build (Ctrl+6): build notes the player can share with you.
         The app never acts in game: it does not move items, spend currency or log in.

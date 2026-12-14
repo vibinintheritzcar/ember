@@ -46,4 +46,21 @@ public static class Campaign
         var list = permanentOnly ? steps.Where(s => s.permanent).ToList() : steps;
         return (list.Count(s => completed.Contains(s.id)), list.Count);
     }
+
+    /// The next unchecked step in an act. A step whose zone matches the current area or recent
+    /// trail is preferred, so the suggestion stays relevant without claiming the game's state.
+    public static CampaignStep? NextStep(int act, HashSet<string> completed, GameLog? log = null, bool permanentOnly = false)
+    {
+        completed ??= [];
+        var steps = Acts.FirstOrDefault(a => a.act == act)?.steps ?? [];
+        var list = permanentOnly ? steps.Where(s => s.permanent).ToList() : steps;
+        var remaining = list.Where(s => !completed.Contains(s.id)).ToList();
+        if (remaining.Count == 0) return null;
+        if (log != null && !string.IsNullOrWhiteSpace(log.Area))
+        {
+            var matching = remaining.FirstOrDefault(s => ZoneVisited(s, log));
+            if (matching != null) return matching;
+        }
+        return remaining[0];
+    }
 }

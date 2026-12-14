@@ -13,22 +13,52 @@ public partial class MainWindow
         CraftToCompare.Click += (_, _) => SelectPage(0); StashToCompare.Click += (_, _) => SelectPage(0);
         Back.Click += AskArea;
         // Rail
-        rail = [NavChat, ToolsButton, NavStash, ChatLog, Inspect, BuildBadge, NavSettings];
+        rail = [NavChat, ToolsButton, NavStash, ChatLog, Inspect, BuildBadge, NavSettings, NavContinuity];
         NavChat.Click += (s, e) => { if (Chat.Visibility != Visibility.Visible) Cancel(s, e); };
         ToolsButton.Click += (s, e) => Go(ShowTools, 0);
         NavStash.Click += (s, e) => Go(ShowTools, 3);
         ChatLog.Click += (s, e) => Go(ShowHistory);
         Inspect.Click += (s, e) => Go(InspectContext);
-        BuildBadge.Click += EditBuild;
-        NavSettings.Click += Settings;
+        BuildBadge.Click += (s, e) => { if (Editor.IsVisible) return; Go(EditBuild); };
+        NavSettings.Click += (s, e) => { if (Options.IsVisible) return; Go(Settings); };
+        NavContinuity.Click += (s, e) => Go(OpenContinuity);
         HelpButton.Click += ToggleHelp; CloseHelp.Click += ToggleHelp; StartTourButton.Click += (_, _) => StartTour();
         TourNext.Click += TourAdvance; TourBack.Click += TourPrevious; TourSkip.Click += TourDismiss; TourBrowseLog.Click += TourBrowse;
         MinimizeButton.Click += Minimize;
         HideButton.Click += Quit;
         Plus.Click += NewChat; ChatHistoryButton.Click += ShowHistory;
-        foreach (var view in new FrameworkElement[] { Chat, Library, Toolkit, Inspector, Editor, Options, StashPage })
+        foreach (var view in new FrameworkElement[] { Chat, Library, Toolkit, Inspector, Editor, Options, Continuity, StashPage })
             DependencyPropertyDescriptor.FromProperty(VisibilityProperty, typeof(UIElement)).AddValueChanged(view, (_, _) => SyncRail());
+        // Opening Settings from the tray bypasses Go(); never leave the Journal underneath it.
+        DependencyPropertyDescriptor.FromProperty(VisibilityProperty, typeof(UIElement)).AddValueChanged(Options, (_, _) => { if (Options.Visibility == Visibility.Visible) Continuity.Visibility = Visibility.Collapsed; });
+        Continuity.SizeChanged += (_, _) => LayoutJournalTabs();
         SyncRail();
+
+        // Journal
+        foreach (var (tab, i) in new[] { Continuity.JournalTab0, Continuity.JournalTab1, Continuity.JournalTab2, Continuity.JournalTab3 }.Select((t, i) => (t, i)))
+            tab.Click += (_, _) => SelectJournalTab(i);
+        Continuity.JournalCopyRecap.Click += (_, _) => CopyJournalRecap();
+        Continuity.JournalSaveNote.Click += (_, _) => SaveJournalNote();
+        Continuity.JournalEndSession.Click += (_, _) => AskEndJournalSession();
+        Continuity.JournalOpenContext.Click += (_, _) => Go(InspectContext);
+        Continuity.JournalOffSettings.Click += (_, _) => Go(Settings);
+        Continuity.JournalHistoryFilter.SelectionChanged += JournalHistoryFilterChanged;
+        Continuity.JournalHistoryLeague.SelectionChanged += JournalHistoryFilterChanged;
+        Continuity.JournalLoadOlder.Click += (_, _) => { historyPage++; RenderJournalHistory(); };
+        Continuity.JournalExport.Click += (_, _) => ExportJournal();
+        Continuity.JournalImport.Click += (_, _) => ImportJournal();
+        Continuity.JournalClear.Click += (_, _) => ClearJournal(all: true);
+        Continuity.JournalClearCharacter.Click += (_, _) => ClearJournal(all: false);
+        foreach (var box in new[] { Continuity.JournalTradeFilterLeague, Continuity.JournalTradeFilterStatus, Continuity.JournalTradeFilterDirection, Continuity.JournalTradeFilterCharacter })
+            box.SelectionChanged += JournalTradeFilterChanged;
+        Continuity.JournalTradeLoadMore.Click += (_, _) => { tradePage++; RenderJournalTrades(); };
+        Continuity.JournalTradeEditSave.Click += (_, _) => SaveTradeActual();
+        Continuity.JournalTradeEditCancel.Click += (_, _) => CloseTradeEditor();
+        Continuity.JournalAddButton.Click += (_, _) => AddManualTrade();
+        Continuity.JournalAddOpen.Click += (_, _) => { Continuity.JournalAddExpander.IsExpanded = true; Continuity.JournalAddExpander.BringIntoView(); };
+        Continuity.JournalProgressCharacter.SelectionChanged += JournalProgressCharacterChanged;
+        Continuity.JournalOpenCampaign.Click += (_, _) => Go(InspectContext);
+        Continuity.JournalOpenBuild.Click += (_, _) => Go(EditBuild);
 
         // Chat
         Setup.Click += Settings;
@@ -37,6 +67,8 @@ public partial class MainWindow
         ShotButton.Click += ChooseImage;
         Send.Click += Submit;
         Input.TextChanged += Typing;
+        Input.GotKeyboardFocus += (_, _) => Composer.BorderBrush = Palette.Amber;
+        Input.LostKeyboardFocus += (_, _) => Composer.BorderBrush = Palette.Edge;
         Input.PreviewKeyDown += Enter;
         foreach (var prompt in new[] { PromptMods, PromptBuild, PromptArea }) prompt.Click += Suggest;
 
@@ -88,14 +120,18 @@ public partial class MainWindow
 
         // Context
         EditBuildButton.Click += EditBuild; TogglePayload.Click += ShowPayload;
+        CopyRecap.Click += CopySessionRecap; Inspector.OpenJournal.Click += (s, e) => Go(OpenContinuity);
         CampaignActBox.SelectionChanged += CampaignActChanged;
         PermanentOnly.Checked += (_, _) => DrawCampaign(); PermanentOnly.Unchecked += (_, _) => DrawCampaign();
         AtlasGroupBox.SelectionChanged += (_, _) => DrawAtlas();
         AtlasExpander.Expanded += (_, _) => DrawAtlas();
         WhispersExpander.Expanded += (_, _) => DrawWhispers();
+        SessionHistoryExpander.Expanded += (_, _) => DrawSessionHistory();
+        ExportSessions.Click += ExportSessionHistory; ClearSessions.Click += ClearSessionHistory;
         ResetSessionButton.Click += (_, _) =>
         {
             sessionResetAt = DateTime.Now;
+            ledger.CloseCurrent(LedgerOwner(), EndedReason.UserEnded, sessionResetAt.Value);
             soldWhispers.Clear();
             RenderInspector();
             if (WhispersExpander.IsExpanded) DrawWhispers();
@@ -112,7 +148,7 @@ public partial class MainWindow
             box.TextChanged += (_, _) => TrackerInputChanged();
 
         // Settings
-        CloseSettings.Click += Cancel; SaveSettings.Click += Save; KeyLink.Click += GetKey; BrowseButton.Click += Browse;
+        CloseSettings.Click += Cancel; SaveSettings.Click += Save; KeyLink.Click += GetKey; BrowseButton.Click += Browse; ResetHotkeys.Click += ResetHotkeyDefaults;
         ExportProfile.Click += ExportBundle; ImportProfile.Click += ImportBundle;
         CheckUpdatesButton.Click += CheckForUpdates;
         VisionOnly.Checked += FilterVision; VisionOnly.Unchecked += FilterVision;
@@ -143,18 +179,20 @@ public partial class MainWindow
         if (rail.Length == 0) return;
         bool Shown(UIElement e) => e.Visibility == Visibility.Visible;
         bool stash = Shown(Toolkit) && Shown(StashPage);
-        var on = new[] { Shown(Chat), Shown(Toolkit) && !stash, stash, Shown(Library), Shown(Inspector), Shown(Editor), Shown(Options) };
+        var on = new[] { Shown(Chat), Shown(Toolkit) && !stash, stash, Shown(Library), Shown(Inspector), Shown(Editor), Shown(Options), Shown(Continuity) };
         for (int i = 0; i < rail.Length; i++) rail[i].Tag = on[i] ? "on" : null;
     }
-    /// Ctrl+1 to Ctrl+7 select rail items, so every panel is reachable from the keyboard.
+    /// Ctrl+1 to Ctrl+8 select rail items, so every panel is reachable from the keyboard.
+    public static int? RailIndex(ModifierKeys modifiers, Key key) =>
+        modifiers == ModifierKeys.Control && key >= Key.D1 && key <= Key.D8 ? (int)key - (int)Key.D1 : null;
     bool RailKey(KeyEventArgs e)
     {
-        if (Keyboard.Modifiers != ModifierKeys.Control || e.Key < Key.D1 || e.Key > Key.D7) return false;
-        var target = rail[e.Key - Key.D1];
+        if (RailIndex(Keyboard.Modifiers, e.Key) is not int index || index >= rail.Length) return false;
+        var target = rail[index];
         if (target.IsEnabled) target.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         return e.Handled = true;
     }
     /// Controls now live inside panel views with their own name scopes; look there too.
     public new object? FindName(string name) =>
-        base.FindName(name) ?? new FrameworkElement[] { Chat, Library, Toolkit, Inspector, Editor, Options }.Select(v => v.FindName(name)).FirstOrDefault(x => x != null);
+        base.FindName(name) ?? new FrameworkElement[] { Chat, Library, Toolkit, Inspector, Editor, Options, Continuity }.Select(v => v.FindName(name)).FirstOrDefault(x => x != null);
 }

@@ -58,7 +58,7 @@ public partial class MainWindow
                 break;
             case 3:
                 TourTitle.Text = "Ready to play";
-                TourBody.Text = "Every overlay tool works offline and without an API key. Add an OpenRouter key in Settings (Ctrl+7) anytime if you also want AI chat. You can replay this tour anytime from the ? button.";
+                TourBody.Text = "Every overlay tool works offline and without an API key. Add an OpenRouter key in Settings (Ctrl+7) anytime if you also want AI chat. Journal (Ctrl+8) keeps your local session, trade and progress history on this PC. You can replay this tour anytime from the ? button.";
                 TourKeySummary.Children.Clear();
                 var p = profile.Prefs;
                 var tips = new (string key, string text)[]
@@ -67,6 +67,7 @@ public partial class MainWindow
                     ($"Alt+{p.Analyze}", "Compare gear, grade uniques, or check Waystone warnings"),
                     ($"Alt+{p.Capture}", "Auto-capture PoE 2 window into Chat or Workbench"),
                     ("Ctrl+5", "Campaign guide (Acts 1–6), Atlas bosses, & trade whispers"),
+                    ("Ctrl+8", "Journal session, trade and progress history"),
                 };
                 foreach (var (k, t) in tips)
                 {

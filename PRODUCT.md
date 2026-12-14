@@ -47,21 +47,22 @@ A full overlay toolset in the vein of established PoE overlays, plus an AI helpe
   - game context inspector;
   - character build editor;
   - settings.
-- Planned additions:
+- Shipped additions:
   - hotkey price check with a cursor card;
   - currency rates with trends;
   - campaign guide;
   - saved searches;
   - waystone warnings;
   - unique roll grading;
-  - price history.
+  - price history;
+  - session recap and local upgrade verdict.
 - Never acts in the game: it equips, moves and spends nothing, and reads no credentials or cookies. AI requests are sent only by an explicit user action. Screenshots are never written to history.
 - Must stay light on CPU and RAM. Fetch on demand and cache.
 - Terminology follows PoE 2 usage: Exile, league, item class, affix tier, Divine/Exalted Orb, waystone, Client.txt.
 
 ## Brand Commitments
 
-None binding. The name Ember and the current visuals (gold diamond mark, ember/fire motifs, Georgia headings) may all change.
+None binding. The name Ember and the current visuals (gold diamond mark, ember/fire motifs, Barlow headings) may all change.
 
 ## Evidence on Hand
 

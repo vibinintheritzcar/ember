@@ -17,10 +17,56 @@ public record Profile(string Model = "openrouter/free", string Secret = "", stri
             : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "EmberPoE2");
     public static string StorageFolder { get; set; } = DefaultFolder();
     static string FileName => Path.Combine(StorageFolder, "profile.json");
-    public static Profile Load() => File.Exists(FileName) ? JsonSerializer.Deserialize<Profile>(File.ReadAllText(FileName)) ?? new() : new();
+    /// Set when Load had to recover or preserve a damaged settings file. The shell shows it as a notice.
+    public static string LastLoadNotice { get; private set; } = "";
+    static Profile? TryRead(string path)
+    {
+        try
+        {
+            if (!File.Exists(path)) return null;
+            var text = File.ReadAllText(path);
+            if (string.IsNullOrWhiteSpace(text)) return null;
+            return JsonSerializer.Deserialize<Profile>(text);
+        }
+        catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException or NotSupportedException)
+        {
+            return null;
+        }
+    }
+    static void TryCopy(string from, string to)
+    {
+        try { File.Copy(from, to, true); } catch { /* best effort: never block startup on a backup */ }
+    }
+    public static Profile Load()
+    {
+        LastLoadNotice = "";
+        var primary = TryRead(FileName);
+        if (primary != null)
+        {
+            // The backup is the last known-good settings file. It is refreshed on every save and load.
+            TryCopy(FileName, FileName + ".bak");
+            return primary;
+        }
+        var backup = TryRead(FileName + ".bak");
+        if (backup != null)
+        {
+            LastLoadNotice = "Settings were recovered from the last good backup.";
+            TryCopy(FileName + ".bak", FileName);
+            return backup;
+        }
+        if (File.Exists(FileName) || File.Exists(FileName + ".bak"))
+        {
+            var stamp = DateTime.Now.ToString("yyyyMMdd-HHmmss");
+            try { if (File.Exists(FileName)) File.Move(FileName, FileName + ".corrupt-" + stamp, true); } catch { }
+            try { if (File.Exists(FileName + ".bak")) File.Move(FileName + ".bak", FileName + ".corrupt-" + stamp + ".bak", true); } catch { }
+            LastLoadNotice = "Settings could not be read. A copy was kept beside profile.json.";
+        }
+        return new();
+    }
     public void Save()
     {
         Directory.CreateDirectory(StorageFolder);
+        if (File.Exists(FileName)) TryCopy(FileName, FileName + ".bak");
         File.WriteAllText(FileName + ".tmp", JsonSerializer.Serialize(this));
         File.Move(FileName + ".tmp", FileName, true);
     }
@@ -51,7 +97,7 @@ public static class Context
     }
 }
 
-public record Preferences(bool Research = true, bool SaveChats = true, string Style = "Friendly coach", string Length = "Balanced", string League = "", double Opacity = 1, bool Compact = false, bool Floating = true, string Toggle = "Q", string Capture = "S", string Analyze = "D", string Pass = "P", string Price = "W", string[]? Favorites = null, bool ShareTools = true, bool Onboarded = false, double? WindowLeft = null, double? WindowTop = null, double? WindowWidth = null, double? WindowHeight = null, bool? WindowCompact = null, bool WhisperToast = true, bool WhisperSound = false, bool MiniTimer = false, double? MiniTimerLeft = null, double? MiniTimerTop = null, string ReplyBusy = "One moment, finishing a map!", string ReplyThanks = "Thanks for the trade, gl!");
+public record Preferences(bool Research = true, bool SaveChats = true, string Style = "Friendly coach", string Length = "Balanced", string League = "", double Opacity = 1, bool Compact = false, bool Floating = true, string Toggle = "Q", string Capture = "S", string Analyze = "D", string Pass = "P", string Price = "W", string[]? Favorites = null, bool ShareTools = true, bool Onboarded = false, double? WindowLeft = null, double? WindowTop = null, double? WindowWidth = null, double? WindowHeight = null, bool? WindowCompact = null, bool WhisperToast = true, bool WhisperSound = false, bool MiniTimer = false, double? MiniTimerLeft = null, double? MiniTimerTop = null, string ReplyBusy = "One moment, finishing a map!", string ReplyThanks = "Thanks for the trade, gl!", bool UpdateOnStartup = false, bool SaveSessionHistory = false, bool SaveTradeHistory = true, bool SaveItemEvaluations = true, bool SaveSessionNotes = true, int HistoryRetentionSessions = 100);
 public record Message(string role, string content);
 public class Router(HttpClient http)
 {

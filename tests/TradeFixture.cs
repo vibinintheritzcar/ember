@@ -11,13 +11,16 @@ class TradeFixture : HttpMessageHandler
     public bool Refuse;
     public bool EmptySearch;
     public bool ChaosNonFlippable;
+    public bool FailReference;
     public bool SentCookie;
+    public const string StatsBody = """{"result":[{"id":"explicit","label":"Explicit","entries":[{"id":"explicit.stat_3299347043","text":"# to maximum Life","type":"explicit"},{"id":"explicit.stat_3372524247","text":"#% to Fire Resistance","type":"explicit"},{"id":"explicit.stat_2250533757","text":"#% increased Movement Speed","type":"explicit"},{"id":"explicit.stat_2991437133","text":"#% increased Damage Taken","type":"explicit"}]},{"id":"implicit","label":"Implicit","entries":[{"id":"implicit.stat_3917489142","text":"#% increased Rarity of Items found","type":"implicit"}]}]}""";
+    public const string StaticBody = """{"result":[{"id":"Currency","label":"Currency","entries":[{"id":"exalted","text":"Exalted Orb"},{"id":"divine","text":"Divine Orb"},{"id":"chaos","text":"Chaos Orb"}]}]}""";
     public static string Seed()
     {
         var folder = Path.Combine(Path.GetTempPath(), "ember-trade-fixture-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(folder);
-        File.WriteAllText(Path.Combine(folder, "trade-stats.json"), """{"result":[{"id":"explicit","label":"Explicit","entries":[{"id":"explicit.stat_3299347043","text":"# to maximum Life","type":"explicit"},{"id":"explicit.stat_3372524247","text":"#% to Fire Resistance","type":"explicit"},{"id":"explicit.stat_2250533757","text":"#% increased Movement Speed","type":"explicit"}]},{"id":"implicit","label":"Implicit","entries":[{"id":"implicit.stat_3917489142","text":"#% increased Rarity of Items found","type":"implicit"}]}]}""");
-        File.WriteAllText(Path.Combine(folder, "trade-static.json"), """{"result":[{"id":"Currency","label":"Currency","entries":[{"id":"exalted","text":"Exalted Orb"},{"id":"divine","text":"Divine Orb"},{"id":"chaos","text":"Chaos Orb"}]}]}""");
+        File.WriteAllText(Path.Combine(folder, "trade-stats.json"), StatsBody);
+        File.WriteAllText(Path.Combine(folder, "trade-static.json"), StaticBody);
         return folder;
     }
     public const string Listings = """
@@ -52,6 +55,10 @@ class TradeFixture : HttpMessageHandler
             if (policy != "") { r.Headers.Add("X-Rate-Limit-Ip", policy); r.Headers.Add("X-Rate-Limit-Ip-State", "1:10:0"); }
             return r;
         }
+        if (url.Contains("api/data/index-state"))
+            return Json("""{"economyLeagues":[{"name":"Standard"},{"name":"Hardcore"}]}""");
+        if (url.Contains("/api/trade2/data/stats") && !FailReference) return Json(StatsBody);
+        if (url.Contains("/api/trade2/data/static") && !FailReference) return Json(StaticBody);
         if (url.Contains("/api/trade2/search/"))
         {
             if (Refuse)

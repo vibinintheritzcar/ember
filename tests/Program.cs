@@ -81,6 +81,7 @@ class Check : HttpMessageHandler
     static void Main(string[] args)
     {
         if (args.Contains("--review")) { Live.Run("stacks"); Live.Run("prices"); return; }
+        if (args.Contains("--journal")) { JournalCoreCheck.Run(); return; }
         if (args.Contains("--phase3")) { Phase3.Run(); return; }
         if (args.Contains("--desktop")) { DesktopCheck.Run(args.Contains("--live")); return; }
         if (args.Contains("--model")) { Live.Run(); return; }
@@ -93,9 +94,11 @@ class Check : HttpMessageHandler
             foreach (var label in new[] { "PoE 2 Wiki", "Draven", "Mysterious Shade", "Galvanic Rounds", "Patch", "Mausoleum", "Skill gems" })
                 if (!result.Any(s => s != null && s.Title.Contains(label) && s.Text.Length > 35 && RichAnswer.Safe(s.Url))) throw new Exception("Missing " + label);
             if (result.Count(s => s != null && s.Title.Contains("poe.ninja")) < 2) throw new Exception("Missing quote");
-            foreach (var src in result) Console.WriteLine(src.Title + " " + src.Text[..Math.Min(125, src.Text.Length)]);
+            foreach (var src in result) if (src != null) Console.WriteLine(src.Title + " " + src.Text[..Math.Min(125, src.Text.Length)]);
             return;
         }
+        if (!Profile.StorageFolder.StartsWith(Path.GetTempPath(), StringComparison.OrdinalIgnoreCase))
+            throw new Exception("Test storage is not isolated under the temporary folder: " + Profile.StorageFolder);
         var path = Context.Locate();
         if (path != "") Console.WriteLine(GameLog.Read(path).Area);
         var file = Path.GetTempFileName();
@@ -105,6 +108,10 @@ class Check : HttpMessageHandler
         File.AppendAllText(file, "\n[DEBUG Client 2] Generating level 10 area \"G1_10\"\n[INFO Client 2] [SCENE] Set Source [Next]\n[INFO Client 2] : Other (Monk) is now level 10");
         game = GameLog.Read(file);
         if (game.Act != "Act 1" || game.Latest != "Other" || game.Characters.Count != 2 || game.Levels != 1 || game.Visits != 1 || game.Trail.Count != 2) throw new Exception();
+        File.WriteAllText(file, "[INFO Client 3] @From Buyer: Hi, I'd like to buy your Storm Band listed for 2 Divine Orbs in Standard");
+        var contraction = GameLog.Read(file);
+        if (contraction.Whispers.Count != 1 || contraction.Whispers[0].Currency != "divine" || contraction.Whispers[0].Amount != 2m)
+            throw new Exception("Whisper contraction parsing failed");
         File.Delete(file);
         string item = "Item Class: Rings\nRarity: Rare\nTest ring\n--------\nmods";
         if (Context.ItemTitle(item) != "Test ring") throw new Exception();
@@ -152,6 +159,13 @@ class Check : HttpMessageHandler
             if (mods != 3 || !text.Contains("\"type\":\"Gold Ring\"") || !text.Contains("\"min\":85") || !text.Contains("\"min\":25") || !text.Contains("\"option\":\"rare\"") || text.Contains("ilvl")) throw new Exception("Rare query " + text);
             var (relaxed, _) = Market.Query(ring, index, .85m, 2);
             if (!System.Text.Json.JsonSerializer.Serialize(relaxed).Contains("\"type\":\"count\"")) throw new Exception("Relaxed query");
+            // Downside modifiers are filtered in the beneficial direction; positive and negative roll signs both work.
+            var downside = Gear.Read("Item Class: Rings\nRarity: Rare\nHazard Ring\nGold Ring\n--------\nItem Level: 70\n--------\n+100 to maximum Life\n10% increased Damage Taken\n-20% to Fire Resistance");
+            var downsideQuery = System.Text.Json.JsonSerializer.Serialize(Market.Query(downside, index).query);
+            if (!downsideQuery.Contains("\"max\":8") || !downsideQuery.Contains("\"min\":-17") || !downsideQuery.Contains("\"min\":85"))
+                throw new Exception("Downside query direction " + downsideQuery);
+            if (!Gear.IsDownside("10% increased Damage Taken") || !Gear.IsDownside("20% reduced maximum Life") || Gear.IsDownside("+100 to maximum Life") || Gear.IsDownside("-20% to Fire Resistance"))
+                throw new Exception("Downside detection");
             var unique = Gear.Read("Item Class: Rings\nRarity: Unique\nGrim Coil\nGold Ring\n--------\n+40 to maximum Life");
             var uq = System.Text.Json.JsonSerializer.Serialize(Market.Query(unique, index).query);
             if (!uq.Contains("\"name\":\"Grim Coil\"") || uq.Contains("stat_")) throw new Exception("Unique query");
@@ -179,7 +193,64 @@ class Check : HttpMessageHandler
             if (Worth.Of(ring, ring.Rolls[0]) != Worth.Demand.Prized || Worth.Of(ring, ring.Rolls[1]) != Worth.Demand.Wanted || Worth.Of(ring, ring.Rolls[2]) != Worth.Demand.None) throw new Exception("Demand hints");
             var boots = Gear.Read("Item Class: Boots\nRarity: Magic\nQuick Boots\nLeather Boots\n--------\n+15% increased Movement Speed");
             if (Worth.Of(boots, boots.Rolls[0]) != Worth.Demand.Wanted) throw new Exception("Boot demand");
+            // A corrupt trade reference cache is replaced instead of breaking price checks until the three-day TTL.
+            var healFolder = TradeFixture.Seed();
+            var healFixture = new TradeFixture();
+            File.WriteAllText(Path.Combine(healFolder, "trade-stats.json"), "{not json");
+            var heal = new Market(new HttpClient(healFixture), healFolder);
+            var healed = heal.Stats().GetAwaiter().GetResult();
+            if (!healed.Values.Contains("explicit.stat_3299347043") || !healFixture.Requests.Any(r => r.Contains("/api/trade2/data/stats")))
+                throw new Exception("Corrupt reference cache was not repaired");
+            if (!File.ReadAllText(Path.Combine(healFolder, "trade-stats.json")).StartsWith("{\"result\""))
+                throw new Exception("Repaired reference cache was not written");
+            var fallbackFolder = TradeFixture.Seed();
+            File.Delete(Path.Combine(fallbackFolder, "trade-stats.json"));
+            File.Delete(Path.Combine(fallbackFolder, "trade-static.json"));
+            var fallbackFixture = new TradeFixture { FailReference = true };
+            var fallbackMarket = new Market(new HttpClient(fallbackFixture), fallbackFolder);
+            var fallback = fallbackMarket.Check(ring, "Standard", rates).GetAwaiter().GetResult();
+            if (fallback.Total != 42 || !fallback.Basis.Contains("modifier index unavailable") || fallback.Band == null)
+                throw new Exception("Reference-data failure fallback: " + fallback.Basis);
+            Directory.Delete(fallbackFolder, true);
+            Directory.Delete(healFolder, true);
             Directory.Delete(folderSeed, true);
+        }
+        // Gear verdict: transparent, build-aware comparison of two items in the same slot.
+        {
+            var better = Gear.Read("Item Class: Rings\nRarity: Rare\nCandidate\nGold Ring\n--------\n+100 to maximum Life\n+30% to Fire Resistance");
+            var worse = Gear.Read("Item Class: Rings\nRarity: Rare\nEquipped\nGold Ring\n--------\n+50 to maximum Life\n+10% to Fire Resistance");
+            var nearCap = new BuildStats(FireRes: 40);
+            var assessment = Upgrade.Compare(better, worse, nearCap)!;
+            if (assessment.Call != UpgradeCall.Upgrade || assessment.Score < 2
+                || !assessment.Reasons.Any(r => r.Text.Contains("maximum Life"))
+                || !assessment.Reasons.Any(r => r.Text.Contains("below cap")))
+                throw new Exception("Upgrade verdict failed: " + System.Text.Json.JsonSerializer.Serialize(assessment));
+            var capped = Upgrade.Compare(better, worse, new BuildStats(FireRes: 55))!;
+            if (capped.Call != UpgradeCall.Upgrade || !capped.Reasons.Any(r => r.Text.Contains("75% cap")))
+                throw new Exception("Upgrade cap-crossing reason failed");
+            var belowCap = Gear.Read("Item Class: Rings\nRarity: Rare\nPlain Ring\nGold Ring\n--------\n+50 to maximum Life");
+            var uncapped = Upgrade.Compare(belowCap, better, new BuildStats(FireRes: 80))!;
+            if (uncapped.Call != UpgradeCall.Downgrade || !uncapped.Reasons.Any(r => r.Text.Contains("below the 75% cap")))
+                throw new Exception("Upgrade cap-breaking reason failed");
+            var spiritDown = Gear.Read("Item Class: Rings\nRarity: Rare\nSpirit Ring\nGold Ring\n--------\n+20 to Spirit");
+            var spiritUp = Gear.Read("Item Class: Rings\nRarity: Rare\nPlain Ring\nGold Ring\n--------\n+100 to maximum Life");
+            var spirit = Upgrade.Compare(spiritDown, spiritUp, new BuildStats(SpiritUsed: 90, SpiritMax: 100))!;
+            if (spirit.Call != UpgradeCall.Downgrade || !spirit.Reasons.Any(r => r.Text.Contains("exceed your Spirit")))
+                throw new Exception("Upgrade Spirit budget reason failed");
+            var downside = Gear.Read("Item Class: Rings\nRarity: Rare\nHazard Ring\nGold Ring\n--------\n20% increased Damage Taken");
+            var clean = Gear.Read("Item Class: Rings\nRarity: Rare\nClean Ring\nGold Ring\n--------\n+20 to maximum Life");
+            var hazard = Upgrade.Compare(downside, clean)!;
+            if (hazard.Call == UpgradeCall.Upgrade || !hazard.Reasons.Any(r => r.Text.Contains("increased Damage Taken")))
+                throw new Exception("Upgrade downside reason failed");
+            var bootsA = Gear.Read("Item Class: Boots\nRarity: Rare\nFast Boots\nLeather Boots\n--------\n+20% increased Movement Speed");
+            var bootsB = Gear.Read("Item Class: Boots\nRarity: Rare\nSlow Boots\nLeather Boots\n--------\n+5% increased Movement Speed");
+            if (Upgrade.Compare(bootsA, bootsB)!.Reasons.All(r => !r.Text.Contains("Movement Speed")))
+                throw new Exception("Upgrade movement speed reason failed");
+            var bowA = Gear.Read("Item Class: Bows\nRarity: Rare\nFast Bow\nComposite Bow\n--------\nPhysical Damage: 80-120\nAttacks per Second: 1.5");
+            var bowB = Gear.Read("Item Class: Bows\nRarity: Rare\nSlow Bow\nComposite Bow\n--------\nPhysical Damage: 40-60\nAttacks per Second: 1.5");
+            if (Upgrade.Compare(bowA, bowB)!.Call != UpgradeCall.Upgrade)
+                throw new Exception("Upgrade weapon DPS reason failed");
+            if (Upgrade.Compare(better, bowA) != null) throw new Exception("Upgrade cross-slot comparison should be null");
         }
         var app = new Application();
         var win = new MainWindow { RefreshModels = false, PersistBounds = false, Startup = new NoopStartupRegistration() };
@@ -335,10 +406,88 @@ class Check : HttpMessageHandler
         if (runLog.MapsRun != 2 || runLog.MapRuns.Count != 2
             || runLog.MapRuns[0].Zone != "Bluff" || runLog.MapRuns[0].Duration != TimeSpan.FromMinutes(5) || runLog.MapRuns[0].FinishedAt != new DateTime(2026, 12, 13, 6, 19, 0)
             || runLog.MapRuns[1].AreaLevel != 80 || runLog.MapRuns[1].Duration != TimeSpan.FromMinutes(4)
-            || runLog.AvgMapTime != TimeSpan.FromSeconds(270))
+            || runLog.AvgMapTime != TimeSpan.FromSeconds(270)
+            || string.IsNullOrEmpty(runLog.MapRuns[0].Key) || runLog.MapRuns[0].Key == runLog.MapRuns[1].Key
+            || !runLog.MapRuns[0].Key.Contains("MapBluff"))
             throw new Exception($"Map run filtering/merge failed: {runLog.MapsRun} · {string.Join(", ", runLog.MapRuns)} · avg {runLog.AvgMapTime}");
         if (MainWindow.ReleaseSources.Length < 2 || !MainWindow.ReleaseSources[0].StartsWith("https://ember.ritzcar.dev/") || MainWindow.ReleaseSources.Any(u => !u.StartsWith("https://")))
             throw new Exception("Update check must try the public site manifest first, over HTTPS");
+        // Session ledger: opt-in persistence, dedupe, trade status, character filtering and recovery.
+        {
+            var ledgerDir = Path.Combine(Path.GetTempPath(), "ember-ledger-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(ledgerDir);
+            var ledgerPath = Path.Combine(ledgerDir, "ledger.json");
+            var logPath = Path.Combine(ledgerDir, "Client.txt");
+            File.WriteAllText(logPath, string.Join("\n",
+            [
+                "2026/12/14 10:00:00 1 1 [INFO Client 9] : Kaelen (Deadeye) is now level 85",
+                "2026/12/14 10:01:00 2 1 [DEBUG Client 9] Generating level 80 area \"MapLedger\" with seed 42",
+                "2026/12/14 10:01:01 3 1 [INFO Client 9] : You have entered Ledger Steppe.",
+                "2026/12/14 10:06:00 4 1 [INFO Client 9] : You have entered Hideout.",
+                "2026/12/14 10:07:00 5 1 [INFO Client 9] @From Buyer: Hi, I'd like to buy your Storm Band listed for 5 Exalted Orbs in Standard"
+            ]));
+            var ledgerLog = GameLog.Read(logPath);
+            var ledger = new SessionLedger(ledgerPath);
+            ledger.Configure(true);
+            if (!ledger.Update(ledgerLog, "Kaelen", "Standard", new DateTime(2026, 12, 14, 10, 10, 0))) throw new Exception("Ledger update did not change");
+            var session = ledger.Store.Sessions.Single();
+            if (session.Character != "Kaelen" || session.AreaLoads != ledgerLog.Visits || session.LevelUps != ledgerLog.Levels
+                || session.Maps.Count != 1 || session.Maps[0].Zone != "Ledger Steppe" || session.Trades.Count != 1
+                || session.Trades[0].State != TradeState.Pending)
+                throw new Exception("Ledger first update failed: " + System.Text.Json.JsonSerializer.Serialize(session));
+            var tradeId = SessionLedger.KeyFor(ledgerLog.Whispers[0].Id);
+            if (ledger.Store.Sessions.Single().Trades[0].Id != tradeId) throw new Exception("Ledger did not hash the trade id");
+            if (File.ReadAllText(ledgerPath).Contains("Buyer")) throw new Exception("Ledger persisted a seller name");
+            if (ledger.Update(ledgerLog, "Kaelen", "Standard", new DateTime(2026, 12, 14, 10, 10, 30)))
+                throw new Exception("Ledger duplicated an unchanged log");
+            if (!ledger.SetTradeState(tradeId, TradeState.Completed, new DateTime(2026, 12, 14, 10, 12, 0))
+                || ledger.StateOf(tradeId) != TradeState.Completed) throw new Exception("Ledger trade status failed");
+            if (!ledger.SetCampaign("Kaelen", ["a1-beira"], new DateTime(2026, 12, 14, 10, 13, 0))
+                || !ledger.SetAtlas("Kaelen", ["Pinnacle bosses|The Arbiter of Ash"], new DateTime(2026, 12, 14, 10, 14, 0)))
+                throw new Exception("Ledger progression snapshot failed");
+            var stats = SessionLedger.Stats(session, new DateTime(2026, 12, 14, 10, 15, 0));
+            if (stats.Maps != 1 || stats.Completed != 1 || stats.Pending != 0 || stats.CampaignDone != 1 || stats.AtlasDone != 1
+                || stats.AverageMap != TimeSpan.FromSeconds(299))
+                throw new Exception("Ledger stats failed: " + stats);
+            session.Trades.Add(new LedgerTrade { Id = "pending-test", Incoming = true, State = TradeState.Pending, At = new DateTime(2026, 12, 14, 10, 8, 0) });
+            session.Trades.Add(new LedgerTrade { Id = "outgoing-test", Incoming = false, State = TradeState.Pending, At = new DateTime(2026, 12, 14, 10, 9, 0) });
+            if (SessionLedger.Stats(session, new DateTime(2026, 12, 14, 10, 15, 0)).Pending != 1)
+                throw new Exception("Ledger pending trade stats included an outgoing whisper");
+            var staleClose = new LedgerSession { StartedAt = new DateTime(2026, 12, 14, 10, 0, 0), LastSeenAt = new DateTime(2026, 12, 14, 10, 15, 0), ClosedAt = new DateTime(2026, 12, 15, 6, 0, 0) };
+            if (SessionLedger.EndOf(staleClose) != staleClose.LastSeenAt) throw new Exception("Ledger stale-close duration clamp failed");
+            if (ledger.ForCharacter("Other").Any()) throw new Exception("Ledger character filter failed");
+            var reloaded = new SessionLedger(ledgerPath); reloaded.Configure(true);
+            if (reloaded.Store.Sessions.Count != 1 || reloaded.StateOf(tradeId) != TradeState.Completed)
+                throw new Exception("Ledger restart persistence failed");
+            reloaded.Update(ledgerLog, "Kaelen", "Standard", new DateTime(2026, 12, 14, 10, 16, 0));
+            if (reloaded.Store.Sessions[0].Maps.Count != 1 || reloaded.Store.Sessions[0].Trades.Count != 1)
+                throw new Exception("Ledger restart re-counted existing maps/trades");
+            var missing = new SessionLedger(Path.Combine(ledgerDir, "missing.json")); missing.Configure(true);
+            if (missing.Store.Sessions.Count != 0) throw new Exception("Missing ledger should load empty");
+            reloaded.Clear();
+            if (File.Exists(ledgerPath) || reloaded.Store.Sessions.Count != 0) throw new Exception("Ledger clear failed");
+            if (!ledger.CloseCurrent("Kaelen", new DateTime(2026, 12, 14, 10, 20, 0))) throw new Exception("Ledger close failed");
+            ledger.Update(ledgerLog, "Kaelen", "Standard", new DateTime(2026, 12, 14, 10, 21, 0));
+            if (ledger.Store.Sessions.Count != 2 || ledger.Store.Sessions[0].ClosedAt == null)
+                throw new Exception("Ledger reset did not start a new session");
+            var disabledPath = Path.Combine(ledgerDir, "disabled.json");
+            var disabled = new SessionLedger(disabledPath); disabled.Configure(false); disabled.Update(ledgerLog, "Kaelen", "Standard", DateTime.Now);
+            if (File.Exists(disabledPath)) throw new Exception("Disabled ledger wrote a file");
+            var corruptPath = Path.Combine(ledgerDir, "corrupt.json");
+            var corrupt = new SessionLedger(corruptPath); corrupt.Configure(true); corrupt.Update(ledgerLog, "Kaelen", "Standard", DateTime.Now); corrupt.Save();
+            corrupt.Load(); File.WriteAllText(corruptPath, "{broken");
+            var recoveredLedger = new SessionLedger(corruptPath); recoveredLedger.Configure(true);
+            if (recoveredLedger.Store.Sessions.Count != 1 || !recoveredLedger.LastNotice.Contains("backup"))
+                throw new Exception("Ledger recovery failed: " + recoveredLedger.LastNotice);
+            File.WriteAllText(corruptPath, "{broken");
+            File.WriteAllText(corruptPath + ".bak", "{broken");
+            var lostLedger = new SessionLedger(corruptPath); lostLedger.Configure(true);
+            if (lostLedger.Store.Sessions.Count != 0 || !lostLedger.LastNotice.Contains("could not be read")
+                || !Directory.EnumerateFiles(ledgerDir, "corrupt.json.corrupt-*").Any())
+                throw new Exception("Ledger both-corrupt preservation failed: " + lostLedger.LastNotice);
+            Directory.Delete(ledgerDir, true);
+        }
+        JournalCoreCheck.Run();
         var siteManifest = Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "site", "version.json");
         if (File.Exists(siteManifest) && MainWindow.ParseReleaseCheck(File.ReadAllText(siteManifest), new Version(0, 9, 0)).message.Contains("unreadable"))
             throw new Exception("site/version.json is not a readable release manifest");
@@ -419,6 +568,10 @@ class Check : HttpMessageHandler
                 throw new Exception("Preferences backwards compat failed");
             if (!new Preferences().WhisperToast)
                 throw new Exception("Preferences.WhisperToast should default true");
+            if (oldPrefs.UpdateOnStartup || new Preferences().UpdateOnStartup || !new Preferences(UpdateOnStartup: true).UpdateOnStartup)
+                throw new Exception("Preferences.UpdateOnStartup default failed");
+            if (oldPrefs.SaveSessionHistory || new Preferences().SaveSessionHistory || !new Preferences(SaveSessionHistory: true).SaveSessionHistory)
+                throw new Exception("Preferences.SaveSessionHistory default failed");
             var oldProfile = System.Text.Json.JsonSerializer.Deserialize<Profile>("{\"Model\":\"openrouter/free\",\"Options\":{\"Compact\":true}}")!;
             if (!oldProfile.Prefs.Compact || oldProfile.Prefs.WindowLeft != null || oldProfile.Prefs.WindowCompact != null || !oldProfile.Prefs.WhisperToast || oldProfile.RegexPresets != null)
                 throw new Exception("Profile Preferences backwards compat failed");
@@ -1404,6 +1557,9 @@ class Check : HttpMessageHandler
                 ("Item Class: Expedition\nRarity: Normal\nExpedition Logbook\n--------\nArea Level: 79", "Expedition"),
                 ("Item Class: Misc\nRarity: Normal\nExotic Coinage\n--------\nStack Size: 10/1000", "Expedition"),
                 ("Item Class: Misc\nRarity: Normal\nBlack Scythe Artifact\n--------\nStack Size: 25/1000", "Expedition"),
+                ("Item Class: Uncut Skill Gems\nRarity: Normal\nUncut Skill Gem (Level 20)\n--------\nStack Size: 1/10", "UncutGems"),
+                ("Item Class: Lineage Support Gems\nRarity: Normal\nLineage Support Gem\n--------\nStack Size: 1/10", "LineageSupportGems"),
+                ("Item Class: Currency\nRarity: Currency\nVerisium\n--------\nStack Size: 12/1000", "Verisium"),
             })
             {
                 var g = Gear.Read(rawItem);
@@ -1414,6 +1570,11 @@ class Check : HttpMessageHandler
             var ultimatum = Gear.Read("Item Class: Inscribed Ultimatums\nRarity: Normal\nInscribed Ultimatum\n--------\nArea Level: 75");
             if (ultimatum.Slot != "" || Knowledge.IsExchangeItem(ultimatum))
                 throw new Exception("Inscribed Ultimatum must NOT be classified as an exchange item");
+            var mergeInventory = new Inventory();
+            mergeInventory.Add(new Holding("Exalted Orb", "Currency", 3, 1m));
+            mergeInventory.Add(new Holding("Exalted Orb", "Currency", 2, 2.5m));
+            if (mergeInventory.Stash.Count != 1 || mergeInventory.Stash[0].Count != 5 || mergeInventory.Stash[0].Manual != 2.5m)
+                throw new Exception("Inventory.Add did not merge a changed manual value");
 
             var fxKnow = new Knowledge(new HttpClient(new TradeFixture()));
             var fxRitual = fxKnow.Table("Standard", "Ritual").GetAwaiter().GetResult();
@@ -1478,6 +1639,13 @@ class Check : HttpMessageHandler
                 || m1Pace.SoldCount != 5 || m1Pace.SoldExalted != 16m || m1Pace.ExaltedPerHour != 32m
                 || m1Pace.UnconvertedSummary != "2 mirror of kalandra")
                 throw new Exception($"SummarizeSession(since:) failed: {m1Pace}");
+            var recap = SessionRecap.Text(m1Log, m1Pace, "Kaelen · Deadeye · Level 85", "Standard", m1Now, m1Cutoff);
+            if (!recap.Contains("Character: Kaelen") || !recap.Contains("Maps: 1") || !recap.Contains("Trades: 5 sold")
+                || !recap.Contains("32 ex/hr") || !recap.Contains("last: Steppe") || recap.Contains("Buyer"))
+                throw new Exception("Session recap failed: " + recap);
+            if (!SessionRecap.Headline(m1Pace, m1Log.Visits).Contains("1 map")
+                || !SessionRecap.Text(new GameLog(), new SessionPace(0, TimeSpan.Zero, 0, 0, 0, 0, ""), "", "", m1Now).Contains("No maps or sales yet."))
+                throw new Exception("Session recap empty/headline state failed");
 
             // 7. RegexBuilder.WaystoneJuice and new WaystoneAvoid options
             var juiceIds = RegexBuilder.WaystoneJuice.Select(o => o.Id).ToHashSet();
@@ -1496,7 +1664,54 @@ class Check : HttpMessageHandler
             if (avoidNewRx != "\"!reflect|less recovery|cooldown\"")
                 throw new Exception($"WaystoneAvoid new options regex failed: {avoidNewRx}");
 
-            // 8. ExportBundleJson / ImportBundleJson without opening Trade first + Inventory.Location isolation
+            // 8. Settings recover from a damaged profile.json instead of silently losing builds and preferences.
+            var profileDir = Directory.CreateTempSubdirectory("EmberProfileTest");
+            var previousStorage = Profile.StorageFolder;
+            try
+            {
+                Profile.StorageFolder = profileDir.FullName;
+                var primaryPath = Path.Combine(profileDir.FullName, "profile.json");
+                var backupPath = primaryPath + ".bak";
+                new Profile(Model: "test/model", Build: "keep this build", Options: new(League: "Standard")).Save();
+                var loadedProfile = Profile.Load();
+                if (loadedProfile.Build != "keep this build" || loadedProfile.Model != "test/model" || !File.Exists(backupPath))
+                    throw new Exception("Profile backup was not created");
+                File.WriteAllText(primaryPath, "{broken");
+                var recovered = Profile.Load();
+                if (recovered.Build != "keep this build" || !Profile.LastLoadNotice.Contains("backup") || !File.ReadAllText(primaryPath).Contains("keep this build"))
+                    throw new Exception("Profile was not recovered from backup: " + Profile.LastLoadNotice);
+                File.WriteAllText(primaryPath, "{broken");
+                File.WriteAllText(backupPath, "{broken");
+                var fallback = Profile.Load();
+                if (fallback.Build != "" || !Profile.LastLoadNotice.Contains("could not be read")
+                    || !Directory.EnumerateFiles(profileDir.FullName, "profile.json.corrupt-*").Any())
+                    throw new Exception("Damaged profile was not preserved: " + Profile.LastLoadNotice);
+                Diagnostics.Write("test", new InvalidOperationException("diagnostic marker"));
+                if (!File.Exists(Diagnostics.LogPath) || !File.ReadAllText(Diagnostics.LogPath).Contains("diagnostic marker"))
+                    throw new Exception("Diagnostic log write failed");
+                // Inventory keeps the same protection: one corrupt file must not erase saved gear/stash data.
+                var inventoryPath = Path.Combine(profileDir.FullName, "inventory.json");
+                new Inventory { Stash = [new Holding("Exalted Orb", "Currency", 3)] }.Save(inventoryPath);
+                if (Inventory.Read(inventoryPath).Stash.Count != 1 || !File.Exists(inventoryPath + ".bak"))
+                    throw new Exception("Inventory backup was not created");
+                File.WriteAllText(inventoryPath, "{broken");
+                var inventoryRecovered = Inventory.Read(inventoryPath);
+                if (inventoryRecovered.Stash.Count != 1 || !Inventory.LastNotice.Contains("backup"))
+                    throw new Exception("Inventory was not recovered from backup: " + Inventory.LastNotice);
+                File.WriteAllText(inventoryPath, "{broken");
+                File.WriteAllText(inventoryPath + ".bak", "{broken");
+                var inventoryFallback = Inventory.Read(inventoryPath);
+                if (inventoryFallback.Stash.Count != 0 || !Inventory.LastNotice.Contains("could not be read")
+                    || !Directory.EnumerateFiles(profileDir.FullName, "inventory.json.corrupt-*").Any())
+                    throw new Exception("Corrupt inventory was not preserved: " + Inventory.LastNotice);
+            }
+            finally
+            {
+                Profile.StorageFolder = previousStorage;
+                Directory.Delete(profileDir.FullName, true);
+            }
+
+            // 9. ExportBundleJson / ImportBundleJson without opening Trade first + Inventory.Location isolation
             var bundleDir = Directory.CreateTempSubdirectory("EmberBundleTest");
             var prevStorage = Profile.StorageFolder;
             try
@@ -1513,7 +1728,8 @@ class Check : HttpMessageHandler
                     [new SavedSearch("b1", "Bundle Ring", "Gold Ring", "Rare", 80, 5, "divine", true, [new("+50 to maximum Life", "explicit.stat_3299347043", 40)])],
                     ["Temporal Chains"],
                     ["a1-beira"],
-                    [new RegexPreset("rp1", "Juice", "juice", ["rarity", "quant"], "")]);
+                    [new RegexPreset("rp1", "Juice", "juice", ["rarity", "quant"], "")],
+                    ["Pinnacle bosses|The Arbiter of Ash"]);
                 var bundleJson = System.Text.Json.JsonSerializer.Serialize(sampleBundle);
 
                 var importWin = new MainWindow(
@@ -1540,6 +1756,7 @@ class Check : HttpMessageHandler
                     || exportedBundle.RegexPresets?.Single().Name != "Juice"
                     || exportedBundle.Builds?.ContainsKey("Ranger") != true
                     || exportedBundle.CampaignDone?.Contains("a1-beira") != true
+                    || exportedBundle.AtlasDone?.Contains("Pinnacle bosses|The Arbiter of Ash") != true
                     || exportedBundle.MutedHazards?.Contains("Temporal Chains") != true)
                     throw new Exception($"ExportBundleJson without opening Trade dropped data: {exportedJson}");
             }

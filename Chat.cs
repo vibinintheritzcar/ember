@@ -18,7 +18,11 @@ public partial class MainWindow
         if (!Chat.IsVisible || pending != null) { Warn("Finish settings or stop the request first."); return; }
         bool hadTurns = history.Count > 0;
         ResetChat();
-        Warn(hadTurns ? "Started a new chat. Your previous conversation is saved in History." : "");
+        Warn(hadTurns
+            ? profile.Prefs.SaveChats
+                ? "Started a new chat. Your previous conversation is saved in History."
+                : "Started a new chat. History saving is off, so the previous conversation was not saved."
+            : "");
         Input.Focus();
     }
     void SetItem(string raw)

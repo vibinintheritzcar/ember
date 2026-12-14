@@ -60,6 +60,8 @@ class DesktopCheck : HttpMessageHandler
     {
         var realProfilePath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "EmberPoE2", "profile.json");
         byte[] realProfileBefore = File.Exists(realProfilePath) ? File.ReadAllBytes(realProfilePath) : null;
+        if (!Profile.StorageFolder.StartsWith(Path.GetTempPath(), StringComparison.OrdinalIgnoreCase))
+            throw new Exception("Desktop test storage is not isolated under the temporary folder: " + Profile.StorageFolder);
         var folder = Directory.CreateTempSubdirectory("EmberCheck");
         var journal = new Journal(folder.FullName);
         var p = live ? Profile.Load() : new Profile(Secret: Profile.Protect("dummy"));
@@ -93,6 +95,9 @@ class DesktopCheck : HttpMessageHandler
         }
         Tick();
         if (!live) Render("preview");
+        var composerInput = Find<TextBox>("Input");
+        composerInput.Focus(); Tick();
+        if (Find<Border>("Composer").BorderBrush != Palette.Amber) throw new Exception("Chat composer focus cue missing");
         var hwnd = new WindowInteropHelper(win).Handle;
         SendMessage(hwnd, 0x312, 4, 0);
         if ((GetWindowLongW(hwnd, -20) & 32) == 0) throw new Exception("Click through");
@@ -125,6 +130,23 @@ class DesktopCheck : HttpMessageHandler
             journal.Remove(otherChat.Id);
             journal.Remove(defaultChat.Id);
             Click("NavChat"); Tick();
+            // B-11: New Chat must not claim history was saved when SaveChats is off.
+            {
+                var profField = typeof(MainWindow).GetField("profile", BindingFlags.Instance | BindingFlags.NonPublic)!;
+                var saved = (Profile)profField.GetValue(win)!;
+                var turns = (List<Message>)typeof(MainWindow).GetField("history", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(win)!;
+                turns.Add(new("user", "fixture question")); turns.Add(new("assistant", "fixture answer"));
+                profField.SetValue(win, saved with { Options = saved.Prefs with { SaveChats = false } });
+                Click("Plus"); Tick();
+                if (!Find<TextBlock>("Notice").Text.Contains("History saving is off"))
+                    throw new Exception("New Chat lied about saving history: " + Find<TextBlock>("Notice").Text);
+                turns.Add(new("user", "fixture question")); turns.Add(new("assistant", "fixture answer"));
+                profField.SetValue(win, saved with { Options = saved.Prefs with { SaveChats = true } });
+                Click("Plus"); Tick();
+                if (!Find<TextBlock>("Notice").Text.Contains("saved in History"))
+                    throw new Exception("New Chat did not report saved history: " + Find<TextBlock>("Notice").Text);
+                profField.SetValue(win, saved);
+            }
             // Track 3: Build snippet/URL importer, deduplication, Resistance & Spirit tracker, and per-character Checklist
             Click("BuildBadge"); Tick();
             Find<Expander>("ImportBuildExpander").IsExpanded = true;
@@ -211,7 +233,13 @@ class DesktopCheck : HttpMessageHandler
             Click("BuildBadge"); Tick();
             if (Find<TextBox>("FireResInput").Text != "62" || Find<StackPanel>("ChecklistRows").Children.Count != 3)
                 throw new Exception("SaveBuild did not persist Checklist or Tracker");
-            Click("Discard");
+            Click("NavSettings"); Tick();
+            if (!Find<FrameworkElement>("Options").IsVisible || Find<FrameworkElement>("Editor").IsVisible)
+                throw new Exception("Settings rail navigation from My build failed");
+            Click("BuildBadge"); Tick();
+            if (!Find<FrameworkElement>("Editor").IsVisible || Find<FrameworkElement>("Options").IsVisible)
+                throw new Exception("My build rail navigation from Settings failed");
+            Click("Discard"); Tick();
         }
         Click("Setup"); Tick();
         if (Find<CheckBox>("WhisperToast").IsChecked != true || Find<CheckBox>("WhisperSound").IsChecked == true || Find<CheckBox>("MiniTimer").IsChecked == true)
@@ -234,21 +262,42 @@ class DesktopCheck : HttpMessageHandler
             priceKey.Text = "O"; Tick();
             if (Find<FrameworkElement>("HotkeyWarning").IsVisible || Find<TextBlock>("HotkeyWarningText").Text != "")
                 throw new Exception("Duplicate hotkey warning did not clear");
+            Click("ResetHotkeys"); Tick();
+            var keyBoxes = new[] { Find<TextBox>("ToggleKey"), Find<TextBox>("CaptureKey"), Find<TextBox>("ItemKey"), Find<TextBox>("PriceKey"), Find<TextBox>("PassKey") };
+            if (string.Join("", keyBoxes.Select(b => b.Text)) != "QSDWP")
+                throw new Exception("ResetHotkeys did not restore Q/S/D/W/P: " + string.Join("", keyBoxes.Select(b => b.Text)));
+            keyBoxes[0].Text = "U"; keyBoxes[1].Text = "I"; keyBoxes[2].Text = "J"; keyBoxes[3].Text = "O"; keyBoxes[4].Text = "K"; Tick();
             var startWin = Find<CheckBox>("StartWithWindows");
             if (startWin.IsChecked == true) throw new Exception("StartWithWindows should start unchecked under NoopStartupRegistration");
             startWin.IsChecked = true;
             Find<CheckBox>("WhisperSound").IsChecked = true;
             Find<CheckBox>("MiniTimer").IsChecked = true;
+            Find<CheckBox>("UpdateOnStartup").IsChecked = true;
+            Find<CheckBox>("SaveSessionHistory").IsChecked = true;
             Tick();
             Click("SaveSettings"); Tick();
             if (Find<FrameworkElement>("Notice").IsVisible) throw new Exception("SaveSettings failed: " + Find<TextBlock>("Notice").Text);
             Click("Setup"); Tick();
             if (Find<CheckBox>("StartWithWindows").IsChecked == true) throw new Exception("StartWithWindows touched registry instead of NoopStartupRegistration");
-            if (Find<CheckBox>("WhisperSound").IsChecked != true || Find<CheckBox>("MiniTimer").IsChecked != true)
-                throw new Exception("WhisperSound or MiniTimer did not persist through Settings save/load");
+            if (Find<CheckBox>("WhisperSound").IsChecked != true || Find<CheckBox>("MiniTimer").IsChecked != true
+                || Find<CheckBox>("UpdateOnStartup").IsChecked != true || Find<CheckBox>("SaveSessionHistory").IsChecked != true)
+                throw new Exception("WhisperSound, MiniTimer, UpdateOnStartup or SaveSessionHistory did not persist through Settings save/load");
             Find<CheckBox>("WhisperSound").IsChecked = false;
             Find<CheckBox>("MiniTimer").IsChecked = false;
+            Find<CheckBox>("UpdateOnStartup").IsChecked = false;
+            Find<CheckBox>("SaveSessionHistory").IsChecked = false;
             Tick(); Click("SaveSettings"); Tick();
+            // B-14: an invalid saved shortcut must fall back instead of throwing at startup/reload.
+            {
+                var profField = typeof(MainWindow).GetField("profile", BindingFlags.Instance | BindingFlags.NonPublic)!;
+                var saved = (Profile)profField.GetValue(win)!;
+                profField.SetValue(win, saved with { Options = saved.Prefs with { Toggle = "", Capture = "!!" } });
+                Private("ConfigureKeys"); Tick();
+                if (!Find<TextBlock>("Notice").Text.Contains("Shortcut settings were invalid"))
+                    throw new Exception("Invalid shortcut fallback notice missing: " + Find<TextBlock>("Notice").Text);
+                profField.SetValue(win, saved);
+                Private("ConfigureKeys"); Tick();
+            }
         }
         else Click("CloseSettings");
         var input = Find<TextBox>("Input");
@@ -291,6 +340,18 @@ class DesktopCheck : HttpMessageHandler
             Part<Button>("CardOpen").RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); Tick(); Thread.Sleep(50); Tick();
             if (cardField.GetValue(win) != null || !Find<FrameworkElement>("TradePage").IsVisible || Find<StackPanel>("LiveRows").Children.Count != 3 || Find<TextBlock>("EstimateFigure").Text != "3") throw new Exception("Card to workbench " + Find<StackPanel>("LiveRows").Children.Count);
             Find<FrameworkElement>("LiveSection").BringIntoView(); Tick(); Render("trade-live");
+            // B-09: switching league clears live/base/quote results from the previous league.
+            {
+                var leagueBox = Find<ComboBox>("TradeLeague");
+                var leagues = leagueBox.Items.Cast<object>().ToList();
+                if (leagues.Count < 2) throw new Exception("League fixture did not provide a second league");
+                var original = leagueBox.SelectedItem;
+                leagueBox.SelectedItem = leagues.First(o => !Equals(o, original)); Tick();
+                if (Find<StackPanel>("LiveRows").Children.Count != 0 || Find<FrameworkElement>("LiveSection").IsVisible
+                    || Find<StackPanel>("BaseRows").Children.Count != 0 || Find<FrameworkElement>("QuoteCard").IsVisible)
+                    throw new Exception("League switch left stale trade results");
+                leagueBox.SelectedItem = original; Tick();
+            }
             // Track 2: Stackable exchange pricing on Alt+W (zero trade API calls, total stack + unit price)
             game.HoveredText = "Item Class: Stackable Currency\nRarity: Currency\nLiquid Despair\n--------\nStack Size: 12/20";
             int tradeCallsBefore = trade.Requests.Count(r => r.Contains("/api/trade2/"));
@@ -428,6 +489,7 @@ class DesktopCheck : HttpMessageHandler
             Private("SetItem", "Item Class: Belts\nRarity: Unique\nIngenuity\nUtility Belt\n--------\nItem Level: 82\n--------\n{ Unique Modifier }\n+72(40-80)% increased bonuses gained from Equipped Rings\n{ Unique Modifier }\n12(10-20)% increased Damage taken");
             Private("DrawItems"); Tick();
             if (!Find<FrameworkElement>("GradeCard").IsVisible || Find<TextBlock>("GradeFigure").Text != "80") throw new Exception("Unique grade card " + Find<TextBlock>("GradeFigure").Text);
+            if (Find<FrameworkElement>("VerdictCard").IsVisible) throw new Exception("Verdict card should be hidden without a second item");
             Render("unique-grade");
             // M4: Waystone dangerous modifier warnings in Compare
             Private("SetItem", "Item Class: Waystones\nRarity: Rare\nDoom Passage\nWaystone (Tier 15)\n--------\nItem Level: 80\n--------\nPlayers have -12% to all maximum Resistances\nPlayers cannot Regenerate Life, Mana or Energy Shield\nMonsters gain 28% of Damage as Extra Cold Damage\n+25% increased Waystone drop chance");
@@ -454,6 +516,10 @@ class DesktopCheck : HttpMessageHandler
                 || Find<TextBlock>("Delta").Text.Contains("Listed hit DPS")
                 || !Visuals<TextBlock>(Find<StackPanel>("FirstItem")).Any(tb => tb.Text.Contains("@20% Q · now 90")))
                 throw new Exception("CompareQuality20 checked state mismatch: " + Find<TextBlock>("DeltaHeading").Text);
+            if (!Find<FrameworkElement>("VerdictCard").IsVisible
+                || !Find<TextBlock>("VerdictHeading").Text.Contains("Sidegrade")
+                || !Visuals<TextBlock>(Find<StackPanel>("VerdictRows")).Any(tb => tb.Text.Contains("Fire Resistance")))
+                throw new Exception("Compare verdict card mismatch: " + Find<TextBlock>("VerdictHeading").Text);
             Render("compare-quality20");
             q20Box.IsChecked = false; Tick();
             if (Find<TextBlock>("DeltaHeading").Text != "A minus B · listed changes"
@@ -491,6 +557,11 @@ class DesktopCheck : HttpMessageHandler
             var tempActions = (StackPanel)((DockPanel)Find<StackPanel>("RegexPresetRows").Children[0]).Children[0];
             ((Button)tempActions.Children[2]).RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); Tick();
             if (Find<StackPanel>("RegexPresetRows").Children.Count != 1) throw new Exception("Delete regex preset failed");
+            // B-13: over-limit filters are blocked before they reach the game.
+            Find<TextBox>("RegexOutput").Text = new string('a', RegexBuilder.MaxLength + 1);
+            Click("CopyRegex"); Tick();
+            if (!Find<TextBlock>("Notice").Text.Contains($"up to {RegexBuilder.MaxLength} characters"))
+                throw new Exception("Over-limit regex copy was not blocked: " + Find<TextBlock>("Notice").Text);
             // Milestone 2: RegexMode Waystone juice (highlight)
             Find<TextBox>("RegexCustom").Text = "";
             Find<ComboBox>("RegexMode").SelectedValue = "juice"; Tick();
@@ -622,12 +693,21 @@ class DesktopCheck : HttpMessageHandler
             Click("Inspect"); Tick();
             Render("context");
             if (Find<ComboBox>("CampaignActBox").Items.Count != 6 || Find<StackPanel>("CampaignSteps").Children.Count < 5) throw new Exception("Campaign guide steps");
+            if (string.IsNullOrWhiteSpace(Find<TextBlock>("CampaignNext").Text) || !Find<TextBlock>("CampaignNext").Text.StartsWith("Next:"))
+                throw new Exception("Campaign next objective missing");
+            var firstRow = Find<StackPanel>("CampaignSteps").Children[0];
+            Private("RenderInspector"); Tick();
+            if (!ReferenceEquals(firstRow, Find<StackPanel>("CampaignSteps").Children[0])) throw new Exception("RenderInspector rebuilt unchanged campaign rows");
             var firstCheck = ((DockPanel)Find<StackPanel>("CampaignSteps").Children[0]).Children.OfType<CheckBox>().Single();
             firstCheck.IsChecked = true; Tick();
             if (!Find<TextBlock>("CampaignSummary").Text.StartsWith("1 of ")) throw new Exception("Campaign summary " + Find<TextBlock>("CampaignSummary").Text);
             Render("campaign-guide");
             Find<Expander>("AtlasExpander").IsExpanded = true; Tick();
             if (Find<StackPanel>("AtlasEntries").Children.Count < 5) throw new Exception("Atlas entries");
+            if (!Find<TextBlock>("AtlasProgress").Text.StartsWith("0 of ")) throw new Exception("Atlas progress initial: " + Find<TextBlock>("AtlasProgress").Text);
+            var atlasCheck = Visuals<CheckBox>(Find<StackPanel>("AtlasEntries")).First();
+            atlasCheck.IsChecked = true; Tick();
+            if (!Find<TextBlock>("AtlasProgress").Text.StartsWith("1 of ")) throw new Exception("Atlas progress after check: " + Find<TextBlock>("AtlasProgress").Text);
             Find<FrameworkElement>("AtlasExpander").BringIntoView(); Tick(); Render("atlas-reference");
             // Track 4: Session tracker deepening (maps/hr, ex/hr, divine->exalted conversion, Invite quick-copy)
             {
@@ -646,8 +726,18 @@ class DesktopCheck : HttpMessageHandler
                 ]));
                 var profField = typeof(MainWindow).GetField("profile", BindingFlags.Instance | BindingFlags.NonPublic)!;
                 var curProf = (Profile)profField.GetValue(win)!;
-                profField.SetValue(win, curProf with { Log = logPath });
+                profField.SetValue(win, curProf with { Log = logPath, Options = curProf.Prefs with { SaveSessionHistory = true } });
+                var ledgerField = typeof(MainWindow).GetField("ledger", BindingFlags.Instance | BindingFlags.NonPublic)!;
+                var ledger = (SessionLedger)ledgerField.GetValue(win)!;
+                // Enabling history does not backfill the log tail. Seed the policy/watermark before the
+                // synthetic session so this fixture tests ingest, not first-enable suppression.
+                ledger.Configure(true, LedgerPolicy.From(curProf.Prefs with { SaveSessionHistory = true }), new DateTime(2026, 12, 13, 4, 0, 0));
                 Private("ReadArea"); Tick();
+                if (ledger.Store.Sessions.Count != 1 || ledger.Store.Sessions[0].Maps.Count != 2 || ledger.Store.Sessions[0].Trades.Count != 2)
+                    throw new Exception("Session ledger did not ingest the desktop session");
+                Find<Expander>("SessionHistoryExpander").IsExpanded = true; Tick();
+                if (!Find<TextBlock>("SessionHistoryStatus").Text.Contains("Local only") || Find<StackPanel>("SessionHistoryRows").Children.Count == 0)
+                    throw new Exception("Session history UI missing: " + Find<TextBlock>("SessionHistoryStatus").Text);
 
                 Find<Expander>("WhispersExpander").IsExpanded = true;
                 var sessionExpander = Visuals<Expander>(Find<FrameworkElement>("Inspector")).First(ex => Equals(ex.Header, "Session & recent areas"));
@@ -671,6 +761,32 @@ class DesktopCheck : HttpMessageHandler
                     throw new Exception("WhisperSummary missing ex/hr or maps/hr: " + wSummary);
                 if (!sRates.Contains("2 sold") || !sRates.Contains("115 ex") || !sRates.Contains("ex/hr") || !sRates.Contains("maps/hr"))
                     throw new Exception("SessionRates missing ex/hr or maps/hr: " + sRates);
+                var recapHead = Find<TextBlock>("SessionHeadline").Text;
+                var recapDetail = Find<TextBlock>("SessionDetail").Text;
+                if (!recapHead.Contains("2 maps") || !recapDetail.Contains("2 sold") || !recapDetail.Contains("115 ex"))
+                    throw new Exception($"Session card mismatch: {recapHead} | {recapDetail}");
+                Click("CopyRecap"); Tick();
+                if (Equals(Find<Button>("CopyRecap").Content, "Copied"))
+                {
+                    try
+                    {
+                        var recapClip = Clipboard.GetText();
+                        if (!recapClip.StartsWith("Ember · session recap") || !recapClip.Contains("Maps: 2")
+                            || !recapClip.Contains("Trades: 2 sold") || !recapClip.Contains("Character: Kaelen") || recapClip.Contains("Buyer"))
+                            throw new Exception("Session recap clipboard mismatch: " + recapClip);
+                    }
+                    catch (COMException) { }
+                }
+                if (ledger.Store.Sessions[0].Trades.Count(t => t.State == TradeState.Completed) != 2)
+                    throw new Exception("Ledger did not record two completed trades");
+                var cancelTrade = Visuals<Button>(Find<StackPanel>("WhisperRows")).First(b => Equals(b.Content, "Cancel"));
+                cancelTrade.RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); Tick();
+                if (!ledger.Store.Sessions[0].Trades.Any(t => t.State == TradeState.Cancelled))
+                    throw new Exception("Ledger did not record a cancelled trade");
+                Find<Expander>("SessionHistoryExpander").IsExpanded = true; Tick();
+                if (!Visuals<TextBlock>(Find<StackPanel>("SessionHistoryTrades")).Any(tb => tb.Text == "Cancelled"))
+                    throw new Exception("Session history did not show the cancelled trade");
+                Find<FrameworkElement>("SessionHistoryExpander").BringIntoView(); Tick(); Render("session-history");
 
                 var inviteBtn = Visuals<Button>(Find<StackPanel>("WhisperRows")).First(b => Equals(b.Content, "Invite"));
                 if (!Visuals<Button>(Find<StackPanel>("WhisperRows")).Any(b => Equals(b.Content, "1m"))
@@ -697,8 +813,9 @@ class DesktopCheck : HttpMessageHandler
                 Click("ResetSessionButton"); Tick();
                 if (Find<StackPanel>("MapRunRows").Children.Count != 0
                     || Find<TextBlock>("Stats").Text.Contains("maps/hr")
-                    || Find<TextBlock>("SessionRates").IsVisible)
-                    throw new Exception($"ResetSessionButton failed: runs={Find<StackPanel>("MapRunRows").Children.Count}, stats='{Find<TextBlock>("Stats").Text}'");
+                    || Find<TextBlock>("SessionRates").IsVisible
+                    || !Find<TextBlock>("SessionHeadline").Text.Contains("no maps yet"))
+                    throw new Exception($"ResetSessionButton failed: runs={Find<StackPanel>("MapRunRows").Children.Count}, stats='{Find<TextBlock>("Stats").Text}', session='{Find<TextBlock>("SessionHeadline").Text}'");
                 typeof(MainWindow).GetField("sessionResetAt", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(win, null);
                 Private("ReadArea"); Tick();
             }
@@ -819,7 +936,15 @@ class DesktopCheck : HttpMessageHandler
             Window small = null; var wait = DateTime.UtcNow.AddSeconds(5);
             var cardSlot = typeof(MainWindow).GetField("card", BindingFlags.Instance | BindingFlags.NonPublic);
             while (DateTime.UtcNow < wait) { Tick(); Thread.Sleep(20); small = (Window)cardSlot.GetValue(win); if (small != null && ((TextBlock)((FrameworkElement)small.Content).FindName("CardFigure")).Text != "") break; }
-            if (small != null) { small.Left = -3000; Tick(); small.UpdateLayout(); var b = new RenderTargetBitmap((int)small.ActualWidth, (int)small.ActualHeight, 96, 96, PixelFormats.Pbgra32); b.Render(small); var en = new PngBitmapEncoder(); en.Frames.Add(BitmapFrame.Create(b)); using (var f = File.Create("obj/price-card-compact.png")) en.Save(f); small.Close(); }
+            if (small != null) { small.Left = -3000; Tick(); small.UpdateLayout(); var b = new RenderTargetBitmap((int)small.ActualWidth, (int)small.ActualHeight, 96, 96, PixelFormats.Pbgra32); b.Render(small); var en = new PngBitmapEncoder(); en.Frames.Add(BitmapFrame.Create(b)); using (var f = File.Create("obj/price-card-compact.png")) en.Save(f); }
+            if (small != null)
+            {
+                var cardView = (FrameworkElement)small.Content;
+                if (((TextBlock)cardView.FindName("CardBasis")).Visibility != Visibility.Visible
+                    || ((Expander)cardView.FindName("CardFiltersExpander")).Visibility != Visibility.Collapsed)
+                    throw new Exception("Compact price card lost the basis or kept filters");
+                small.Close();
+            }
             game.Target = 0; fake.Close();
             Click("Setup"); Tick(); Render("settings-compact");
             Find<FrameworkElement>("PriceKey").BringIntoView(); Tick(); Render("settings-keys-compact"); Click("CloseSettings");
@@ -879,6 +1004,10 @@ class DesktopCheck : HttpMessageHandler
             Visuals<ScrollViewer>(Find<FrameworkElement>("Inspector")).First().ScrollToHome(); Tick();
             Render("context-compact");
             Find<FrameworkElement>("CampaignSteps").BringIntoView(); Tick(); Render("campaign-guide-compact");
+            Find<Expander>("SessionHistoryExpander").IsExpanded = true;
+            Find<FrameworkElement>("SessionHistoryExpander").BringIntoView(); Tick();
+            if (Find<StackPanel>("SessionHistoryRows").Children.Count == 0) throw new Exception("Compact session history missing");
+            Render("session-history-compact");
             // Compact popups & tour steps
             Click("HelpButton"); Tick(); Render("hotkey-sheet-compact");
             Click("StartTourButton"); Tick(); Render("tour-step1-compact");
@@ -931,7 +1060,39 @@ class DesktopCheck : HttpMessageHandler
             Click("Setup"); Tick();
             Find<CheckBox>("MiniTimer").IsChecked = false; Tick();
             Click("SaveSettings"); Tick();
+            // Session history: reload from disk, verify the export payload and clear.
+            {
+                var ledger = (SessionLedger)typeof(MainWindow).GetField("ledger", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(win)!;
+                bool NoSavedRows() => Find<StackPanel>("SessionHistoryRows").Children.Count == 0
+                    || (Find<StackPanel>("SessionHistoryRows").Children.Count == 1
+                        && Find<StackPanel>("SessionHistoryRows").Children[0] is TextBlock placeholder
+                        && placeholder.Text.StartsWith("No saved sessions"));
+                var saved = ledger.Store.Sessions.Count;
+                ledger.Store.Sessions.Clear();
+                Private("DrawSessionHistory"); Tick();
+                if (!NoSavedRows())
+                    throw new Exception("Session history rows survived an empty store");
+                ledger.Load(); Private("DrawSessionHistory"); Tick();
+                if (ledger.Store.Sessions.Count != saved || saved == 0 || Find<StackPanel>("SessionHistoryRows").Children.Count == 0)
+                    throw new Exception("Session history did not reload from disk");
+                var export = JsonSerializer.Serialize(ledger.Store, new JsonSerializerOptions { WriteIndented = true });
+                if (!export.Contains("\"SchemaVersion\"") || export.Contains("Buyer") || export.Contains("Seller"))
+                    throw new Exception("Session export payload is missing the schema or leaks a seller name");
+                ledger.Clear(); Private("DrawSessionHistory"); Tick();
+                if (ledger.Store.Sessions.Count != 0 || !NoSavedRows()
+                    || Find<TextBlock>("SessionHistoryStatus").Text.Contains("saved locally"))
+                    throw new Exception("Session history clear did not empty the ledger or UI");
+            }
         }
+        // The Journal suites open their own overlay windows. Release the main overlay first so the
+        // two windows never compete for the same global Alt+ shortcuts, and keep the shared
+        // Application alive for them (DesktopCheck still owns the final Shutdown).
+        app.ShutdownMode = ShutdownMode.OnExplicitShutdown;
+        typeof(MainWindow).GetField("exiting", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(win, true);
+        win.Close();
+        JournalDesktopCheck.Run();
+        JournalUiCheck.Run();
+        JournalQaCheck.Run();
         journal.Remove(chat.Id); folder.Delete(true); Directory.Delete(tradeFolder, true);
         app.Shutdown();
         byte[] realProfileAfter = File.Exists(realProfilePath) ? File.ReadAllBytes(realProfilePath) : null;
@@ -939,6 +1100,12 @@ class DesktopCheck : HttpMessageHandler
             || (realProfileBefore != null && !realProfileBefore.AsSpan().SequenceEqual(realProfileAfter));
         if (profileMutated)
             throw new Exception("DesktopCheck mutated %LOCALAPPDATA%\\EmberPoE2\\profile.json");
+        try
+        {
+            if (Profile.StorageFolder.StartsWith(Path.GetTempPath(), StringComparison.OrdinalIgnoreCase) && Directory.Exists(Profile.StorageFolder))
+                Directory.Delete(Profile.StorageFolder, true);
+        }
+        catch { }
         Console.WriteLine("Desktop PASS");
     }
     static IEnumerable<T> Visuals<T>(DependencyObject root) where T : DependencyObject
