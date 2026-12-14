@@ -168,6 +168,21 @@
        <StackPanel x:Name="RuneRows" Margin="0,2,0,4"/>
       </StackPanel>
      </Expander>
+     <Expander x:Name="OmensExpander" Header="Omens &amp; Essences" Margin="0,10,0,0">
+      <StackPanel>
+       <Grid Margin="0,6,0,4">
+        <Grid.ColumnDefinitions><ColumnDefinition Width="104"/><ColumnDefinition Width="8"/><ColumnDefinition/></Grid.ColumnDefinitions>
+        <ComboBox x:Name="OmenKind" SelectedValuePath="id" Margin="0" VerticalAlignment="Center" AutomationProperties.Name="Filter omen or essence"/>
+        <Grid Grid.Column="2">
+         <TextBox x:Name="OmenSearch" Padding="32,7,9,7" Margin="0" TextWrapping="NoWrap" MaxLength="60" AutomationProperties.Name="Search omens and essences"/>
+         <e:Icon Kind="search" Width="16" Height="16" HorizontalAlignment="Left" Margin="11,0,0,0" IsHitTestVisible="False" TextElement.Foreground="{x:Static e:Palette.Faint}"/>
+         <TextBlock x:Name="OmenSearchHint" Text="Search omen or essence" Margin="33,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False" Foreground="{x:Static e:Palette.Faint}"/>
+        </Grid>
+       </Grid>
+       <TextBlock x:Name="OmenCount" Style="{StaticResource Hint}" Margin="0,2,0,4"/>
+       <StackPanel x:Name="OmenRows" Margin="0,2,0,4"/>
+      </StackPanel>
+     </Expander>
     </StackPanel>
 
     <StackPanel x:Name="TradePage" Visibility="Collapsed">
@@ -296,6 +311,18 @@
        <TextBlock Style="{StaticResource Hint}" Text="One stack per line, e.g. 12 Exalted Orb or 3 Divine Orb. Imports add to current quantities."/>
        <TextBox x:Name="StackInput" AcceptsReturn="True" Height="70" MaxLength="16000" VerticalScrollBarVisibility="Auto" AutomationProperties.Name="Currency stacks"/>
        <Button x:Name="AddStacks" Content="Add stacks" HorizontalAlignment="Left"/>
+      </StackPanel>
+     </Expander>
+     <Expander x:Name="LootTallyExpander" Header="Quick map-loot tally" Margin="0,2,0,8">
+      <StackPanel>
+       <TextBlock Style="{StaticResource Hint}" Text="Tally loot from a run without changing your saved stash. Paste lines like 14 Exalted Orb or 2 Divine Orb."/>
+       <TextBox x:Name="TallyInput" AcceptsReturn="True" Height="64" MaxLength="12000" VerticalScrollBarVisibility="Auto" AutomationProperties.Name="Map loot tally input"/>
+       <DockPanel Margin="0,6,0,4">
+        <Button x:Name="TallyClear" DockPanel.Dock="Right" Style="{StaticResource Small}" Content="Clear" Margin="8,0,0,0"/>
+        <Button x:Name="TallyAdd" Style="{StaticResource Small}" Content="Add to tally" HorizontalAlignment="Left"/>
+       </DockPanel>
+       <TextBlock x:Name="TallyTotal" FontWeight="SemiBold" Foreground="{x:Static e:Palette.Gain}" Typography.NumeralAlignment="Tabular" Margin="0,4,0,4" Visibility="Collapsed"/>
+       <StackPanel x:Name="TallyRows"/>
       </StackPanel>
      </Expander>
      <StackPanel x:Name="HoldingRows"/>

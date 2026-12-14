@@ -130,6 +130,12 @@ public partial class MainWindow
     TextBlock RuneSearchHint => Toolkit.RuneSearchHint;
     TextBlock RuneCount => Toolkit.RuneCount;
     StackPanel RuneRows => Toolkit.RuneRows;
+    Expander OmensExpander => Toolkit.OmensExpander;
+    ComboBox OmenKind => Toolkit.OmenKind;
+    TextBox OmenSearch => Toolkit.OmenSearch;
+    TextBlock OmenSearchHint => Toolkit.OmenSearchHint;
+    TextBlock OmenCount => Toolkit.OmenCount;
+    StackPanel OmenRows => Toolkit.OmenRows;
     StackPanel TradePage => Toolkit.TradePage;
     TextBlock TradeEmpty => Toolkit.TradeEmpty;
     ContentControl TradeCard => Toolkit.TradeCard;
@@ -200,6 +206,12 @@ public partial class MainWindow
     Expander StackExpander => Toolkit.StackExpander;
     TextBox StackInput => Toolkit.StackInput;
     Button AddStacks => Toolkit.AddStacks;
+    Expander LootTallyExpander => Toolkit.LootTallyExpander;
+    TextBox TallyInput => Toolkit.TallyInput;
+    Button TallyClear => Toolkit.TallyClear;
+    Button TallyAdd => Toolkit.TallyAdd;
+    TextBlock TallyTotal => Toolkit.TallyTotal;
+    StackPanel TallyRows => Toolkit.TallyRows;
     StackPanel HoldingRows => Toolkit.HoldingRows;
     TextBlock HistoryHeading => Toolkit.HistoryHeading;
     StackPanel Snapshots => Toolkit.Snapshots;
@@ -211,6 +223,9 @@ public partial class MainWindow
     TextBlock Identity => Inspector.Identity;
     TextBlock LocationLine => Inspector.LocationLine;
     TextBlock EventTime => Inspector.EventTime;
+    Border ZoneTipCard => Inspector.ZoneTipCard;
+    TextBlock ZoneTipTitle => Inspector.ZoneTipTitle;
+    TextBlock ZoneTipBody => Inspector.ZoneTipBody;
     CheckBox PermanentOnly => Inspector.PermanentOnly;
     ComboBox CampaignActBox => Inspector.CampaignActBox;
     TextBlock CampaignSummary => Inspector.CampaignSummary;

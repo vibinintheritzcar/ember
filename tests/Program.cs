@@ -1224,6 +1224,19 @@ class Check : HttpMessageHandler
             }
             finally { pkgTmp.Delete(true); }
         }
+        // Track 9: Offline Omens & Essences reference and auto zone-entry boss/trial tips.
+        {
+            if (Omens.Entries.Count < 25) throw new Exception($"Omens.Entries too small: {Omens.Entries.Count}");
+            var whittle = Omens.Search("whittling", "Omen");
+            if (whittle.Count != 1 || whittle[0].target != "Chaos Orb") throw new Exception("Omens search failed");
+            var ess = Omens.Search("fire", "Essence");
+            if (ess.Count < 1 || !ess.Any(x => x.name == "Essence of Flames")) throw new Exception("Essence search failed");
+            var bossTip = Atlas.MatchArea("The Burning Monolith");
+            if (bossTip == null || bossTip.Value.Title != "The Arbiter of Ash") throw new Exception("Atlas.MatchArea Arbiter failed");
+            var sekhema = Atlas.MatchArea("Trial of the Sekhemas · Area level 62");
+            if (sekhema == null || !sekhema.Value.Tip.Contains("Honour")) throw new Exception("Atlas.MatchArea Sekhemas failed");
+            if (Atlas.MatchArea("Clearfell Encampment") != null) throw new Exception("Atlas.MatchArea should not match town");
+        }
         app.Shutdown();
         Console.WriteLine("PASS");
     }

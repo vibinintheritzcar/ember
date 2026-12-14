@@ -73,6 +73,9 @@ public partial class MainWindow
         LevelBlock.Visibility = Shown(known != null);
         LevelFigure.Text = known?.Level.ToString() ?? ""; LevelUnit.Text = "LVL";
         LocationLine.Text = (game.Act == "" ? "" : game.Act + " · ") + (area == "" ? "Not in game yet" : area.Replace("Area level ", "Area\u00A0level\u00A0"));
+        var zoneTip = Atlas.MatchArea(area);
+        ZoneTipCard.Visibility = Shown(zoneTip != null);
+        if (zoneTip != null) { ZoneTipTitle.Text = zoneTip.Value.Title; ZoneTipBody.Text = zoneTip.Value.Tip; }
         EventTime.Text = (profile.Pinned == "" ? "Auto-detected from game" : "Selected character") + (game.LastEvent == "" ? "" : " · " + (DateTime.TryParse(game.LastEvent, System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var when) ? Theme.Ago(when) : game.LastEvent));
         var sessionPace = GameLog.SummarizeSession(game, soldWhispers, whisperCurrencyRates);
         var pace = game.MapsRun > 0 ? $"{game.MapsRun} {(game.MapsRun == 1 ? "map" : "maps")} · avg {FormatPace(game.AvgMapTime)} · {sessionPace.MapsPerHour:0.0} maps/hr · " : "";

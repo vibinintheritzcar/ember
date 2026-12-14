@@ -22,6 +22,12 @@
       <TextBlock x:Name="EventTime" Foreground="{x:Static e:Palette.Faint}" FontSize="{DynamicResource SmallSize}" TextWrapping="Wrap" Margin="0,6,0,0"/>
      </StackPanel>
     </ContentControl>
+    <Border x:Name="ZoneTipCard" Visibility="Collapsed" Background="{x:Static e:Palette.Raised}" BorderBrush="{x:Static e:Palette.Amber}" BorderThickness="1" CornerRadius="8" Padding="12,9" Margin="0,10,0,0">
+     <StackPanel>
+      <TextBlock x:Name="ZoneTipTitle" FontWeight="SemiBold" Foreground="{x:Static e:Palette.Amber}" TextWrapping="Wrap"/>
+      <TextBlock x:Name="ZoneTipBody" Foreground="{x:Static e:Palette.Text}" FontSize="{DynamicResource SmallSize}" TextWrapping="Wrap" Margin="0,3,0,0"/>
+     </StackPanel>
+    </Border>
     <TextBlock Style="{StaticResource Section}" Text="Campaign guide"/>
     <DockPanel Margin="0,2,0,2">
      <CheckBox x:Name="PermanentOnly" DockPanel.Dock="Right" Content="Rewards only" VerticalAlignment="Center" Margin="10,2,0,0"/>

@@ -70,6 +70,11 @@ public partial class MainWindow
         RuneKind.SelectionChanged += (_, _) => DrawRunes();
         RuneSearch.TextChanged += (_, _) => { RuneSearchHint.Visibility = Shown(RuneSearch.Text == ""); DrawRunes(); };
         RunesExpander.Expanded += (_, _) => DrawRunes();
+        OmenKind.ItemsSource = new[] { "All", "Omen", "Essence" }.Select(x => new Option(x, x));
+        OmenKind.SelectedIndex = 0;
+        OmenKind.SelectionChanged += (_, _) => DrawOmens();
+        OmenSearch.TextChanged += (_, _) => { OmenSearchHint.Visibility = Shown(OmenSearch.Text == ""); DrawOmens(); };
+        OmensExpander.Expanded += (_, _) => { DrawOmens(); EnsureOmenPrices(); };
         CompareQuality20.Checked += (_, _) => DrawItems();
         CompareQuality20.Unchecked += (_, _) => DrawItems();
         SpiritMax.TextChanged += (_, _) => UpdateSpirit(); SpiritCosts.TextChanged += (_, _) => UpdateSpirit();
@@ -77,6 +82,7 @@ public partial class MainWindow
         ReviewPrice.Click += ReadImage; ReviewStacks.Click += ReadImage;
         EstimateButton.Click += EstimateRare;
         AddStash.Click += AddHolding; AddStacks.Click += BulkStacks; SnapshotButton.Click += Reprice;
+        TallyAdd.Click += AddTallyItems; TallyClear.Click += ClearTally;
         Watch(Quote, QuoteCard); Watch(Delta, DeltaCard); Watch(EstimateLabel, EstimateCard); Watch(TradePendingText, TradePending);
 
         // Context
